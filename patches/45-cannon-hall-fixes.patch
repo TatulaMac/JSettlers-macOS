@@ -1,0 +1,29 @@
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+index 3b3a5e3fd..c913fe3db 100644
+--- a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+@@ -114,7 +114,7 @@
+ 
+ 
+ 	<requestStack dx="5" dy="7" material="PLANK" />
+-	<requestStack dx="4" dy="6" material="IRON" />
++	<requestStack dx="2" dy="5" material="IRON" />
+ 	<requestStack dx="6" dy="5" material="GUN_POWDER" />
+ 	<bricklayer dx="-3" dy="1" direction="NORTH_EAST" />
+ 	<bricklayer dx="-2" dy="2" direction="NORTH_EAST" />
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index 98d71c926..74487ddf0 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -166,6 +166,11 @@ MELTER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 84, 60, 1
+ 
+ SETTLER_MATERIAL(MELTER, IRON, 31, 83)
+ 
++# The Cannon Hall worker (a MELTER) also carries planks and gunpowder. The melter has no pictures for these,
++# so use the carrying pictures of the bearer (otherwise the default picture, a flying bearer, is shown).
++SETTLER_MATERIAL(MELTER, PLANK, 30, 1)
++SETTLER_MATERIAL(MELTER, GUN_POWDER, 30, 39)
++
+ # GUNPOWDER_WORKER movables (the worker with the green-red headband, file 31 sequences 163-171)
+ # fallbacks (lower priority than the specific lines below): never show the default bearer picture
+ GUNPOWDER_WORKER, *, *, * = 31, 169, 0, 1

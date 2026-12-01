@@ -1,0 +1,50 @@
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+index c27b2dd3b..451cd80c1 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+@@ -399,11 +399,35 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 			addSettlersInfo(layout.background, true);
+ 		} else if (building.getFreeSettlersForSoldiers() >= 0) {
+ 			addSettlersInfo(layout.background, false);
++		} else if (building.getBuildingVariant().isVariantOf(EBuildingType.CANNON_HALL)) {
++			addCannonHallIcons(layout.background);
+ 		}
+ 
+ 		return layout._root;
+ 	}
+ 
++	/**
++	 * Adds the row with the small icons of the cannon and of the cannon ammunition below the picture of the Cannon Hall. In the original game
++	 * these are big buttons on the left of the picture; here the picture stays where it is and the icons have the size of the material icons.
++	 * They use the same place as the workers of a construction site / the settlers info of other buildings.
++	 */
++	private void addCannonHallIcons(UIPanel background) {
++		int guiFile = building.getPlayer().getCivilisation().getFileIndex() * 10 + 4;
++		float top = 1 - (INFO_TOP_PX + 1) / PANEL_HEIGHT_PX;
++		float iconHeight = CANNON_ICON_PX / PANEL_HEIGHT_PX;
++		float iconWidth = CANNON_ICON_PX / PANEL_WIDTH_PX;
++		float gap = CANNON_ICON_GAP_PX / PANEL_WIDTH_PX;
++		float left = (1 - (2 * iconWidth + gap)) / 2;
++
++		UIPanel cannon = new UIPanel();
++		cannon.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, 243, 0));
++		background.addChild(cannon, left, top - iconHeight, left + iconWidth, top);
++
++		UIPanel ammo = new UIPanel();
++		ammo.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, 249, 0));
++		background.addChild(ammo, left + iconWidth + gap, top - iconHeight, left + 2 * iconWidth + gap, top);
++	}
++
+ 	/**
+ 	 * Adds the line with the settlers that are still coming out of a residential building (it disappears when all are out) or the free settlers
+ 	 * of a barracks. It uses the same place as the workers of a construction site.
+@@ -462,6 +486,9 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	private static final float INFO_TOP_PX = 352 - 219;
+ 	private static final float INFO_HEIGHT_PX = 26;
+ 	private static final float INFO_ICON_WIDTH_PX = 14.6f;
++	/** Size of the cannon / ammunition icons of the Cannon Hall (same as the material icons) and the gap between them. */
++	private static final float CANNON_ICON_PX = 24;
++	private static final float CANNON_ICON_GAP_PX = 8;
+ 
+ 	/**
+ 	 * Adds the numbers of diggers and bricklayers (working / limit) of a construction site with the arrows to change the limits.

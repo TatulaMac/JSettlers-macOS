@@ -1,0 +1,18 @@
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index b1f615a38..98d71c926 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -167,6 +167,13 @@ MELTER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 84, 60, 1
+ SETTLER_MATERIAL(MELTER, IRON, 31, 83)
+ 
+ # GUNPOWDER_WORKER movables (the worker with the green-red headband, file 31 sequences 163-171)
++# fallbacks (lower priority than the specific lines below): never show the default bearer picture
++GUNPOWDER_WORKER, *, *, * = 31, 169, 0, 1
++SETTLER_MATERIAL(GUNPOWDER_WORKER, *, 31, 169)
++GUNPOWDER_WORKER, BEND_DOWN, *, * = 31, 170, 0,  4
++GUNPOWDER_WORKER, RAISE_UP, *, *  = 31, 170, 3, -4
++GUNPOWDER_WORKER, ACTION1, *, *   = 31, 169, 0,  1
++
+ SETTLER_MATERIAL(GUNPOWDER_WORKER, NO_MATERIAL, 31, 169)
+ SETTLER_MATERIAL(GUNPOWDER_WORKER, COAL, 31, 165)
+ SETTLER_MATERIAL(GUNPOWDER_WORKER, SULFUR, 31, 167)

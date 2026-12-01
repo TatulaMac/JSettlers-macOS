@@ -1,0 +1,221 @@
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+index 5ced23bb3..5fe4630bf 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+@@ -408,8 +408,8 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	}
+ 
+ 	/**
+-	 * Adds the row with the small icons of the cannon and of the cannon ammunition below the picture of the Cannon Hall. In the original game
+-	 * these are big buttons on the left of the picture; here the picture stays where it is and the icons have the size of the material icons.
++	 * Adds the row with the small buttons of the cannon and of the cannon ammunition below the picture of the Cannon Hall. In the original game
++	 * these are big buttons on the left of the picture; here the picture stays where it is and the buttons have the size of the material icons.
+ 	 * They use the same place as the workers of a construction site / the settlers info of other buildings.
+ 	 */
+ 	private void addCannonHallIcons(UIPanel background) {
+@@ -422,46 +422,41 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	}
+ 
+ 	/**
+-	 * The cannon or the ammunition icon of a Cannon Hall with the number of finished pieces / pieces still ordered and arrows to order more
+-	 * (or fewer). The worker of the building does the orders one after the other.
++	 * The button of the cannon or of the cannon ammunition of a Cannon Hall. Like in the original game the button is pressed (dark picture) as
++	 * long as the building works on the order and it is released when the job is done. A click on a pressed button cancels the order. When both
++	 * buttons are pressed the job that was ordered first is done first.
+ 	 */
+ 	public static class CannonHallOrderPanel extends UIPanel {
+ 		private static final float CELL_WIDTH_PX = 59;
+-		private static final float ICON_WIDTH = CANNON_ICON_PX / CELL_WIDTH_PX;
+-		private static final float ARROWS_WIDTH = 12f / CELL_WIDTH_PX;
+-		private static final float LABEL_WIDTH = 1f - ICON_WIDTH - ARROWS_WIDTH;
++		private static final float BUTTON_WIDTH = CANNON_ICON_PX / CELL_WIDTH_PX;
+ 
+ 		private final IBuilding building;
+ 		private final boolean cannon;
+-		private final Label label = new Label("", EFontSize.NORMAL);
+-		private String shownText = null;
++		private final Button button;
++		private Boolean shownPressed = null;
+ 
+ 		public CannonHallOrderPanel(IBuilding building, boolean cannon) {
+ 			this.building = building;
+ 			this.cannon = cannon;
+ 
+ 			int guiFile = building.getPlayer().getCivilisation().getFileIndex() * 10 + 4;
+-			UIPanel icon = new UIPanel();
+-			icon.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, cannon ? 243 : 249, 0));
++			// the original GUI has a normal and a dark (pressed) picture of each button
++			OriginalImageLink normal = new OriginalImageLink(EImageLinkType.GUI, guiFile, cannon ? 243 : 249, 0);
++			OriginalImageLink pressed = new OriginalImageLink(EImageLinkType.GUI, guiFile, cannon ? 246 : 252, 0);
++			String description = cannon ? Labels.getName(EMovableType.CANNON) : Labels.getName(EMaterialType.CANNON_AMMO, true);
++			button = new Button(null, normal, pressed, description);
+ 
+-			CountArrows arrows = new CountArrows(
+-					() -> new SetCannonHallOrderAction(building.getPosition(), cannon, 1),
+-					() -> new SetCannonHallOrderAction(building.getPosition(), cannon, -1));
+-
+-			float left = 0;
+-			addChild(icon, left, 0f, left += ICON_WIDTH, 1f);
+-			addChild(label, left, 0f, left += LABEL_WIDTH, 1f);
+-			addChild(arrows, left, 0f, left += ARROWS_WIDTH, 1f);
++			float left = (1f - BUTTON_WIDTH) / 2;
++			addChild(button, left, 0f, left + BUTTON_WIDTH, 1f);
+ 		}
+ 
+ 		@Override
+ 		public void drawAt(GLDrawContext gl) {
+-			int finished = cannon ? building.getStoredCannons() : building.getStoredCannonAmmo();
+-			int ordered = cannon ? building.getOrderedCannons() : building.getOrderedAmmoBatches();
+-			String text = finished + "/" + ordered;
+-			if (!text.equals(shownText)) {
+-				shownText = text;
+-				label.setText(text);
++			boolean pressed = (cannon ? building.getOrderedCannons() : building.getOrderedAmmoBatches()) > 0;
++			if (shownPressed == null || shownPressed != pressed) {
++				shownPressed = pressed;
++				button.setActive(pressed);
++				button.setAction(new SetCannonHallOrderAction(building.getPosition(), cannon, pressed ? -1 : 1));
+ 			}
+ 			super.drawAt(gl);
+ 		}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index c6ac3c1cd..c1f977826 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -55,8 +55,13 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	private int storedCannons = 0;
+ 	/** Cannons that have already left the building. */
+ 	private int releasedCannons = 0;
++	/** Orders: 1 = the button is pressed (the cannon / a batch of cannonballs is wanted), 0 = not ordered. */
+ 	private int orderedCannons = 0;
+ 	private int orderedAmmoBatches = 0;
++	/** The order of the clicks: the job that was ordered first is done first. */
++	private int orderCounter = 0;
++	private int cannonOrderSerial = 0;
++	private int ammoOrderSerial = 0;
+ 	private int ammoIron = 0;
+ 	private int ammoGunpowder = 0;
+ 	private int cannonPlanks = 0;
+@@ -66,8 +71,14 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	private static final int CANNON_RELEASE_PERIOD = 1500;
+ 	private static final int CANNON_RELEASE_RETRY_PERIOD = 200;
+ 
+-	/** The player cannot order more than this at a time. */
+-	private static final int MAX_CANNON_HALL_ORDERS = 9;
++	/**
++	 * The open hangar in the front of the Cannon Hall (relative to the position of the building): the cannons leave the building here and the
++	 * cannonballs are put down on the left of it.
++	 */
++	private static final int HANGAR_DX = 0;
++	private static final int HANGAR_DY = 5;
++	private static final int BALLS_DX = -1;
++	private static final int BALLS_DY = 5;
+ 
+ 	/**
+ 	 * Points where we need to clean up pigs or donkeys.
+@@ -98,15 +109,30 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		return orderedAmmoBatches;
+ 	}
+ 
+-	/** Changes the number of cannons or batches of ammunition the Cannon Hall is ordered to produce. */
++	/** The number of the click that ordered the cannon / the batch of ammunition (smaller = ordered earlier). */
++	public int getOrderSerial(boolean cannon) {
++		return cannon ? cannonOrderSerial : ammoOrderSerial;
++	}
++
++	/**
++	 * Presses (change &gt; 0) or releases (change &lt;= 0) the button of the cannon or of the cannonballs of the Cannon Hall. The button is released
++	 * again when the job is done.
++	 */
+ 	public void changeCannonHallOrder(boolean cannon, int change) {
+ 		if (getBuildingVariant().getType() != EBuildingType.CANNON_HALL) {
+ 			return;
+ 		}
++		boolean order = change > 0;
+ 		if (cannon) {
+-			orderedCannons = Math.max(0, Math.min(MAX_CANNON_HALL_ORDERS, orderedCannons + change));
++			if (order && orderedCannons == 0) {
++				cannonOrderSerial = ++orderCounter;
++			}
++			orderedCannons = order ? 1 : 0;
+ 		} else {
+-			orderedAmmoBatches = Math.max(0, Math.min(MAX_CANNON_HALL_ORDERS, orderedAmmoBatches + change));
++			if (order && orderedAmmoBatches == 0) {
++				ammoOrderSerial = ++orderCounter;
++			}
++			orderedAmmoBatches = order ? 1 : 0;
+ 		}
+ 	}
+ 
+@@ -152,10 +178,10 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	/** A cannon (together with a batch of cannonballs) or a batch of cannonballs is finished. */
+ 	public void completeHallJob(boolean cannon, int cannonballs) {
+ 		storedCannonAmmo += cannonballs;
+-		ShortPoint2D door = getDoor();
++		ShortPoint2D balls = new ShortPoint2D(pos.x + BALLS_DX, pos.y + BALLS_DY);
+ 		for (int i = 0; i < cannonballs; i++) {
+-			// no offer: nobody carries the cannonballs away, they lie on the ground next to the building
+-			grid.getMapObjectsManager().pushMaterialForced(door.x, door.y, EMaterialType.CANNON_AMMO);
++			// no offer: nobody carries the cannonballs away, they lie on the ground on the left of the hangar
++			grid.getMapObjectsManager().pushMaterialForced(balls.x, balls.y, EMaterialType.CANNON_AMMO);
+ 		}
+ 		if (cannon) {
+ 			storedCannons++;
+@@ -192,11 +218,15 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 			return -1;
+ 		}
+ 
+-		if (grid.getMovable(getDoor()) != null) {
+-			return CANNON_RELEASE_RETRY_PERIOD; // the door is not free, try again soon
++		ShortPoint2D exit = new ShortPoint2D(pos.x + HANGAR_DX, pos.y + HANGAR_DY);
++		if (!grid.getMovableGrid().isInBounds(exit.x, exit.y) || grid.getMovableGrid().isBlocked(exit.x, exit.y)) {
++			exit = getDoor(); // the hangar is not usable (e.g. water or a tree), use the door
++		}
++		if (grid.getMovable(exit) != null) {
++			return CANNON_RELEASE_RETRY_PERIOD; // the exit is not free, try again soon
+ 		}
+ 
+-		Movable cannon = Movable.createMovable(EMovableType.CANNON, getPlayer(), getDoor(), grid.getMovableGrid());
++		Movable cannon = Movable.createMovable(EMovableType.CANNON, getPlayer(), exit, grid.getMovableGrid());
+ 		storedCannons--;
+ 		releasedCannons++;
+ 		cannon.leavePosition();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index fab2c632d..dfdb90474 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -173,20 +173,27 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	}
+ 
+ 	/**
+-	 * Decides what the worker fetches next: jobs that are already started come first, then cannons, then ammunition. Only jobs that the player
+-	 * ordered are done, and only while the building has room for more cannonballs.
++	 * Decides what the worker fetches next: a job that is already started comes first, then the job whose button was pressed first. Only jobs
++	 * that the player ordered are done.
+ 	 *
+ 	 * @return true if there is something to fetch (hallMaterial and hallCannon are set then).
+ 	 */
+ 	private boolean chooseHallMaterial() {
+ 		hallMaterial = null;
+ 		WorkerBuilding hall = (WorkerBuilding) building;
+-		boolean[] jobs = { true, false, true, false };
+-		for (int i = 0; i < jobs.length; i++) {
+-			boolean cannon = jobs[i];
+-			boolean started = i < 2;
++		boolean cannonFirst;
++		boolean cannonStarted = hallJobStarted(true);
++		boolean ammoStarted = hallJobStarted(false);
++		if (cannonStarted != ammoStarted) {
++			cannonFirst = cannonStarted;
++		} else {
++			cannonFirst = hall.getOrderSerial(true) <= hall.getOrderSerial(false);
++		}
++
++		boolean[] jobs = { cannonFirst, !cannonFirst };
++		for (boolean cannon : jobs) {
+ 			int ordered = cannon ? hall.getOrderedCannons() : hall.getOrderedAmmoBatches();
+-			if (ordered <= 0 || hallJobStarted(cannon) != started) {
++			if (ordered <= 0) {
+ 				continue;
+ 			}
+ 			for (EMaterialType material : HALL_MATERIALS) {

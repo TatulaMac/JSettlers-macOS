@@ -1,0 +1,162 @@
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+index 4e2e76126..9437375b2 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+@@ -83,6 +83,9 @@ public enum EMovableType {
+ 	DISTILLER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 	ALCHEMIST(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 	MEAD_BREWER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
++
++	/** Worker of the Asian Gunpowder Maker (appended at the end to keep save/network ordinals stable). */
++	GUNPOWDER_WORKER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 	;
+ 
+ 	/**
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
+index 1038ed633..f0e555190 100644
+--- a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.1" encoding="UTF-8"?><!DOCTYPE building SYSTEM "../building.dtd">
+-<building worker="MELTER" workradius="0">
++<building worker="GUNPOWDER_WORKER" workradius="0">
+ 
+   	<ground groundtype="GRASS" />
+ 	<ground groundtype="EARTH" />
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/SettlersStatisticsPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/SettlersStatisticsPanel.java
+index 6b06018ed..748e0d692 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/SettlersStatisticsPanel.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/SettlersStatisticsPanel.java
+@@ -164,7 +164,8 @@ public class SettlersStatisticsPanel extends AbstractContentProvider implements
+ 				EMovableType.WINEGROWER, EMovableType.CHARCOAL_BURNER,
+ 				EMovableType.STONECUTTER, EMovableType.BREWER,
+ 				EMovableType.RICE_FARMER, EMovableType.DISTILLER,
+-				EMovableType.ALCHEMIST, EMovableType.MEAD_BREWER);
++				EMovableType.ALCHEMIST, EMovableType.MEAD_BREWER,
++				EMovableType.GUNPOWDER_WORKER);
+ 	}
+ 
+ 	private int calculateMovableCount(ISettlerInformation settlerInformation, Set<EMovableType> movableTypes) {
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index 6a76a4c09..c4c2fca2d 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -402,6 +402,7 @@ movable_STONECUTTER = Kameník
+ movable_SAWMILLER = Pilař
+ movable_FORESTER = Lesník
+ movable_MELTER = Hutník
++movable_GUNPOWDER_WORKER = Výrobce střelného prachu
+ movable_MINER = Horník
+ movable_FISHERMAN = Rybář
+ movable_FARMER = Farmář
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+index b63f1d455..d1442c33a 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+@@ -398,6 +398,7 @@ movable_STONECUTTER = Steinmetz
+ movable_SAWMILLER = Sägewerker
+ movable_FORESTER = Förster
+ movable_MELTER = Schmelzer
++movable_GUNPOWDER_WORKER = Pulvermacher
+ movable_MINER = Minenarbeiter
+ movable_FISHERMAN = Fischer
+ movable_FARMER = Bauer
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index 86b4c3ac3..ee59f4e5b 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -408,6 +408,7 @@ movable_STONECUTTER = Stonecutter
+ movable_SAWMILLER = Sawmiller
+ movable_FORESTER = Forester
+ movable_MELTER = Metallurgist
++movable_GUNPOWDER_WORKER = Gunpowder Maker
+ movable_MINER = Miner
+ movable_FISHERMAN = Fisherman
+ movable_FARMER = Farmer
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index ba8e7dba3..b1f615a38 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -166,14 +166,38 @@ MELTER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 84, 60, 1
+ 
+ SETTLER_MATERIAL(MELTER, IRON, 31, 83)
+ 
+-# Gunpowder maker (placeholder sprites: sulfur is shown like iron ore, gunpowder like iron)
+-SETTLER_MATERIAL(MELTER, SULFUR, 31, 80)
+-SETTLER_MATERIAL(MELTER, GUN_POWDER, 31, 83)
+-
+-MELTER, BEND_DOWN, SULFUR, NORTH_WEST = 31, 81, 0,  4
+-MELTER, RAISE_UP, SULFUR, NORTH_WEST  = 31, 81, 3, -4
+-MELTER, BEND_DOWN, SULFUR, NORTH_EAST = 31, 82, 0,  4
+-MELTER, RAISE_UP, SULFUR, NORTH_EAST  = 31, 82, 3, -4
++# GUNPOWDER_WORKER movables (the worker with the green-red headband, file 31 sequences 163-171)
++SETTLER_MATERIAL(GUNPOWDER_WORKER, NO_MATERIAL, 31, 169)
++SETTLER_MATERIAL(GUNPOWDER_WORKER, COAL, 31, 165)
++SETTLER_MATERIAL(GUNPOWDER_WORKER, SULFUR, 31, 167)
++SETTLER_MATERIAL(GUNPOWDER_WORKER, GUN_POWDER, 31, 163)
++
++GUNPOWDER_WORKER, BEND_DOWN, NO_MATERIAL, NORTH_WEST = 31, 170, 0,  4
++GUNPOWDER_WORKER, RAISE_UP, NO_MATERIAL, NORTH_WEST  = 31, 170, 3, -4
++GUNPOWDER_WORKER, BEND_DOWN, NO_MATERIAL, NORTH_EAST = 31, 171, 0,  4
++GUNPOWDER_WORKER, RAISE_UP, NO_MATERIAL, NORTH_EAST  = 31, 171, 3, -4
++
++GUNPOWDER_WORKER, BEND_DOWN, COAL, NORTH_WEST = 31, 166, 0,  9
++GUNPOWDER_WORKER, RAISE_UP, COAL, NORTH_WEST  = 31, 166, 8, -9
++GUNPOWDER_WORKER, BEND_DOWN, COAL, NORTH_EAST = 31, 166, 0,  9
++GUNPOWDER_WORKER, RAISE_UP, COAL, NORTH_EAST  = 31, 166, 8, -9
++
++GUNPOWDER_WORKER, BEND_DOWN, SULFUR, NORTH_WEST = 31, 168, 0,  9
++GUNPOWDER_WORKER, RAISE_UP, SULFUR, NORTH_WEST  = 31, 168, 8, -9
++GUNPOWDER_WORKER, BEND_DOWN, SULFUR, NORTH_EAST = 31, 168, 0,  9
++GUNPOWDER_WORKER, RAISE_UP, SULFUR, NORTH_EAST  = 31, 168, 8, -9
++
++GUNPOWDER_WORKER, BEND_DOWN, GUN_POWDER, NORTH_WEST = 31, 164, 7, -4
++GUNPOWDER_WORKER, RAISE_UP, GUN_POWDER, NORTH_WEST  = 31, 164, 4,  4
++GUNPOWDER_WORKER, BEND_DOWN, GUN_POWDER, NORTH_EAST = 31, 164, 7, -4
++GUNPOWDER_WORKER, RAISE_UP, GUN_POWDER, NORTH_EAST  = 31, 164, 4,  4
++
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, SOUTH_WEST = 31, 169,  0, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, WEST       = 31, 169, 12, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, NORTH_WEST = 31, 169, 24, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, NORTH_EAST = 31, 169, 36, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, EAST       = 31, 169, 48, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 169, 60, 1
+ 
+ SETTLER_MATERIAL(MELTER, COAL, 31, 122)
+ 
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java
+index e16706af5..3c5ede856 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java
+@@ -1115,6 +1115,9 @@ public abstract class Movable implements ILogicMovable, FoWTask {
+ 			case MELTER:
+ 				return new MelterMovable(grid, position, player, movable);
+ 
++			case GUNPOWDER_WORKER:
++				return new MelterMovable(grid, EMovableType.GUNPOWDER_WORKER, position, player, movable);
++
+ 			case MINER:
+ 				return new MinerMovable(grid, position, player, movable);
+ 
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index 408109abe..91c457b7a 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -21,11 +21,16 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	private static final long serialVersionUID = 1L;
+ 
+ 	public MelterMovable(AbstractMovableGrid grid, ShortPoint2D position, Player player, Movable replace) {
+-		super(grid, EMovableType.MELTER, position, player, replace);
++		this(grid, EMovableType.MELTER, position, player, replace);
++	}
++
++	public MelterMovable(AbstractMovableGrid grid, EMovableType movableType, ShortPoint2D position, Player player, Movable replace) {
++		super(grid, movableType, position, player, replace);
+ 	}
+ 
+ 	static {
+ 		MovableManager.registerBehaviour(EMovableType.MELTER, new Root<>(createMelterBehaviour()));
++		MovableManager.registerBehaviour(EMovableType.GUNPOWDER_WORKER, new Root<>(createMelterBehaviour()));
+ 	}
+ 
+ 	/** The Cannon Hall stores at most this many pieces of ammunition. */

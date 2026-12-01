@@ -1,0 +1,861 @@
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+index 907163043..a7eb281fd 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+@@ -179,6 +179,11 @@ public enum EMapObjectType {
+ 	HIVE_HARVESTABLE,
+ 
+ 	SWAMP_DECORATION,
++
++	/**
++	 * A cannonball flying from a cannon to a tower. Map objects with this type must implement {@link ICannonBallMapObject}.
++	 */
++	CANNON_BALL(false),
+ 	;
+ 
+ 	public static final EMapObjectType[] VALUES = EMapObjectType.values();
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/ICannonBallMapObject.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/ICannonBallMapObject.java
+new file mode 100644
+index 000000000..34d2962cd
+--- /dev/null
++++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/ICannonBallMapObject.java
+@@ -0,0 +1,15 @@
++package jsettlers.common.mapobject;
++
++/**
++ * A cannonball flying from the cannon to a tower. It is an arrow-like flying object, but the cannon plays its firing animation first, so the ball only
++ * leaves the cannon when {@link #getStateProgress()} has reached {@link #getLaunchFraction()}.
++ * <p>
++ * Map objects with type {@link EMapObjectType#CANNON_BALL} must implement this interface.
++ */
++public interface ICannonBallMapObject extends IArrowMapObject {
++
++	/**
++	 * @return The part of the whole duration (0..1) that passes before the ball leaves the cannon.
++	 */
++	float getLaunchFraction();
++}
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/material/EMaterialType.java b/jsettlers.common/src/main/java/jsettlers/common/material/EMaterialType.java
+index ea2f647df..25ffdb566 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/material/EMaterialType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/material/EMaterialType.java
+@@ -149,6 +149,14 @@ public enum EMaterialType {
+ 		return stackIndex;
+ 	}
+ 
++	/**
++	 * Gets the number of elements that fit on one stack of this material on the map. The pictures of the stacks of siege weapon ammo have only 6
++	 * frames instead of 8, so these stacks hold 6 elements only.
++	 */
++	public int getMaxStackSize() {
++		return this == CANNON_AMMO || this == BALLISTA_AMMO || this == CATAPULT_AMMO ? 6 : 8;
++	}
++
+ 	/**
+ 	 * Gets an icon that is used in the GUI for this material.
+ 	 *
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+index 3a56dd940..ec723cac4 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+@@ -88,7 +88,7 @@ public enum EMovableType {
+ 	GUNPOWDER_WORKER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 
+ 	/** Cannon produced by the Asian Cannon Hall (appended at the end to keep save/network ordinals stable). */
+-	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.CANNONS, false, true, 1.2, 150f, 0f),
++	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.CANNONS, false, true, 1.2, 250f, 0f),
+ 	;
+ 
+ 	/**
+@@ -248,6 +248,8 @@ public enum EMovableType {
+ 				return 0; // only padding view
+ 			case THIEF:
+ 				return 14;
++			case CANNON:
++				return 50; // a little further than the firing range of the cannon (46 positions), so the player sees where the cannonballs hit
+ 			default:
+ 				return 8;
+ 		}
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index 47a4364e7..d28e4754d 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -33,6 +33,7 @@ import jsettlers.common.images.ImageLink;
+ import jsettlers.common.images.OriginalImageLink;
+ import jsettlers.common.mapobject.EMapObjectType;
+ import jsettlers.common.mapobject.IArrowMapObject;
++import jsettlers.common.mapobject.ICannonBallMapObject;
+ import jsettlers.common.mapobject.IAttackableTowerMapObject;
+ import jsettlers.common.mapobject.IMannaBowlObject;
+ import jsettlers.common.mapobject.IMapObject;
+@@ -445,6 +446,9 @@ public class MapObjectDrawer {
+ 			case ARROW:
+ 				drawArrow(context, (IArrowMapObject) object, color);
+ 				break;
++			case CANNON_BALL:
++				drawCannonBall(context, (ICannonBallMapObject) object, color);
++				break;
+ 			case TREE_ADULT:
+ 				drawTree(x, y, color);
+ 				break;
+@@ -1054,6 +1058,54 @@ public class MapObjectDrawer {
+ 		image.drawAt(context.getGl(), viewX, viewY + 20 * progress * (1 - progress) + 20, getZ(onGround?BACKGROUND_Z:0, y), null, color);
+ 	}
+ 
++	/** File and sequence of the cannonball pictures (2 pictures per direction, in the order SW, W, NW, NE, E, SE). */
++	private static final int CANNON_BALL_FILE = 32;
++	private static final int CANNON_BALL_SEQUENCE = 8;
++
++	/**
++	 * Draws a cannonball flying from the cannon to the tower in a high arc. It is hidden while the cannon is still firing (before the launch).
++	 */
++	private void drawCannonBall(MapDrawContext context, ICannonBallMapObject object, float color) {
++		float progress = object.getStateProgress();
++		float launch = object.getLaunchFraction();
++		if (progress < launch || progress >= 1) {
++			return;
++		}
++		float flight = (progress - launch) / (1 - launch);
++
++		int directionIndex;
++		switch (object.getDirection()) {
++			case SOUTH_WEST: directionIndex = 0; break;
++			case WEST: directionIndex = 1; break;
++			case NORTH_WEST: directionIndex = 2; break;
++			case NORTH_EAST: directionIndex = 3; break;
++			case EAST: directionIndex = 4; break;
++			default: directionIndex = 5; break;
++		}
++
++		int startX = object.getSourceX();
++		int startY = object.getSourceY();
++		int destinationX = object.getTargetX();
++		int destinationY = object.getTargetY();
++		float startHeight = this.context.getHeight(startX, startY);
++		float destinationHeight = this.context.getHeight(destinationX, destinationY);
++
++		float x = startX + flight * (destinationX - startX);
++		float y = startY + flight * (destinationY - startY);
++		float h = startHeight + flight * (destinationHeight - startHeight);
++
++		float distance = (float) Math.hypot(destinationX - startX, destinationY - startY);
++		float arcHeight = Math.min(90f, 3f * distance);
++
++		MapCoordinateConverter converter = this.context.getConverter();
++		float viewX = converter.getViewX(x, y, h);
++		float viewY = converter.getViewY(x, y, h);
++
++		Image image = this.imageProvider.getSettlerSequence(CANNON_BALL_FILE, CANNON_BALL_SEQUENCE)
++				.getImageSafe(directionIndex * 2, () -> "cannon-ball-" + object.getDirection());
++		image.drawAt(context.getGl(), viewX, viewY + 25 + arcHeight * 4 * flight * (1 - flight), getZ(0, y), null, color);
++	}
++
+ 	private void drawStones(int x, int y, int availableStones, float color) {
+ 		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(OBJECTS_FILE, STONE);
+ 		int stones = seq.length() - availableStones - 1;
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index 32d5e6993..504236a0e 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -519,3 +519,11 @@ CANNON, *, *, NORTH_WEST = 32, 0, 2, 1
+ CANNON, *, *, NORTH_EAST = 32, 0, 3, 1
+ CANNON, *, *, EAST       = 32, 0, 4, 1
+ CANNON, *, *, SOUTH_EAST = 32, 0, 5, 1
++
++# Cannon firing: sequences 2-7 of file 32 hold the firing animation (18 pictures, the flash is at about the 7th) for each direction.
++CANNON, ACTION1, *, SOUTH_WEST = 32, 2, 0, 18
++CANNON, ACTION1, *, WEST       = 32, 3, 0, 18
++CANNON, ACTION1, *, NORTH_WEST = 32, 4, 0, 18
++CANNON, ACTION1, *, NORTH_EAST = 32, 5, 0, 18
++CANNON, ACTION1, *, EAST       = 32, 6, 0, 18
++CANNON, ACTION1, *, SOUTH_EAST = 32, 7, 0, 18
+diff --git a/jsettlers.logic/src/main/java/jsettlers/algorithms/fogofwar/HiddenMapObjectCreator.java b/jsettlers.logic/src/main/java/jsettlers/algorithms/fogofwar/HiddenMapObjectCreator.java
+index c5b27a9fe..b4db6bd89 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/algorithms/fogofwar/HiddenMapObjectCreator.java
++++ b/jsettlers.logic/src/main/java/jsettlers/algorithms/fogofwar/HiddenMapObjectCreator.java
+@@ -18,6 +18,7 @@ public class HiddenMapObjectCreator {
+ 			case BUILDING_DECONSTRUCTION_SMOKE:
+ 			case ATTACKABLE_TOWER:
+ 			case INFORMABLE_MAP_OBJECT:
++			case CANNON_BALL: // flying cannonballs are not remembered in the fog of war
+ 			case EYE:
+ 			case SPELL_EFFECT:
+ 				return null;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+index 4a35703a3..fb54ca5a2 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+@@ -53,6 +53,7 @@ import jsettlers.logic.map.grid.movable.MovableGrid;
+ import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
+ import jsettlers.logic.movable.interfaces.IAttackable;
+ import jsettlers.logic.movable.interfaces.IAttackableMovable;
++import jsettlers.logic.movable.interfaces.ICannonTarget;
+ import jsettlers.logic.movable.interfaces.ILogicMovable;
+ import jsettlers.logic.movable.interfaces.ISoldierMovable;
+ import jsettlers.logic.objects.StandardMapObject;
+@@ -67,6 +68,17 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 	private static final long serialVersionUID = 5267249978497095473L;
+ 
+ 	private static final int TIMER_PERIOD = 500;
++
++	/** Number of cannonballs that destroy a (small) tower. */
++	public static final int CANNON_BALLS_TOWER = 4;
++	/** Number of cannonballs that destroy a big tower. */
++	public static final int CANNON_BALLS_BIG_TOWER = 6;
++	/** Number of cannonballs that destroy a castle. */
++	public static final int CANNON_BALLS_CASTLE = 8;
++	/** The cannon damage is repaired when the building has not been hit for this long (milliseconds). */
++	private static final int CANNON_REPAIR_DELAY = 20000;
++	/** Cannon damage repaired per timer period (500 ms) after the delay: one cannonball in one minute. */
++	private static final float CANNON_REPAIR_PER_TICK = 1f / 120f;
+ 	/** Number of timer periods (500 ms each) without any soldier before the player is warned: 5 seconds. */
+ 	private static final int NO_SOLDIER_WARNING_TICKS = 10;
+ 	/** The warning is repeated after this many timer periods (2 minutes) while the building is still empty. */
+@@ -84,6 +96,14 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 	private boolean occupiedArea;
+ 	private int unoccupiedTicks = 0;
+ 	private float doorHealth = 50f;
++
++	/**
++	 * Cannon damage. Soldiers wear down the door and then fight the defenders one by one; cannons ignore this: every cannonball that hits the building
++	 * adds one point of damage, and the building is destroyed (its soldiers come out alive) when the damage reaches the number of cannonballs
++	 * its type can take: {@link #CANNON_BALLS_TOWER}, {@link #CANNON_BALLS_BIG_TOWER} or {@link #CANNON_BALLS_CASTLE}.
++	 */
++	private float cannonDamage = 0;
++	private int lastCannonHitTime = 0;
+ 	private boolean inFight = false;
+ 	private AttackableTowerMapObject attackableTowerObject = null;
+ 
+@@ -148,6 +168,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		comingSoldiers.put(attackingSoldier, searchedSoldiers.removeOne(attackingSoldier.getMovableType().getSoldierType()));
+ 
+ 		doorHealth = 0.1f;
++		cannonDamage = 0;
+ 		inFight = false;
+ 		setOccupied(false);
+ 
+@@ -179,6 +200,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 	@Override
+ 	protected final int subTimerEvent() {
+ 		increaseDoorHealth();
++		repairCannonDamage();
+ 		releaseNextSoldierIfNeeded();
+ 		searchSoldiersIfNeeded();
+ 		warnIfNoSoldierAvailable();
+@@ -203,6 +225,38 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		}
+ 	}
+ 
++	/** @return the number of cannonballs this building can take before it is destroyed. */
++	private int getCannonBallsToDestroy() {
++		switch (type) {
++		case CASTLE:
++			return CANNON_BALLS_CASTLE;
++		case BIG_TOWER:
++			return CANNON_BALLS_BIG_TOWER;
++		default:
++			return CANNON_BALLS_TOWER;
++		}
++	}
++
++	private void receiveCannonHit(ShortPoint2D shooterPos, IPlayer shooterPlayer) {
++		if (isDestroyed()) {
++			return;
++		}
++
++		cannonDamage += 1;
++		lastCannonHitTime = MatchConstants.clock().getTime();
++		getPlayer().showMessage(SimpleMessage.attacked(shooterPlayer.getPlayerId(), shooterPos));
++
++		if (cannonDamage >= getCannonBallsToDestroy()) {
++			kill();
++		}
++	}
++
++	private void repairCannonDamage() {
++		if (cannonDamage > 0 && MatchConstants.clock().getTime() - lastCannonHitTime > CANNON_REPAIR_DELAY) {
++			cannonDamage = Math.max(0, cannonDamage - CANNON_REPAIR_PER_TICK);
++		}
++	}
++
+ 	private void increaseDoorHealth() {
+ 		if (doorHealth < 1 && !inFight) {
+ 			doorHealth = Math.min(1, doorHealth + Constants.TOWER_DOOR_REGENERATION);
+@@ -570,7 +624,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		return null;
+ 	}
+ 
+-	private static class AttackableTowerMapObject extends StandardMapObject implements IAttackable, IAttackableTowerMapObject {
++	private static class AttackableTowerMapObject extends StandardMapObject implements IAttackable, IAttackableTowerMapObject, ICannonTarget {
+ 		private static final long serialVersionUID = -2172130724577350091L;
+ 		private OccupyingBuilding occupyingBuilding;
+ 		private TowerOccupier currDefender;
+@@ -633,6 +687,16 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 			}
+ 		}
+ 
++		@Override
++		public boolean canBeHitByCannon() {
++			return !occupyingBuilding.isDestroyed();
++		}
++
++		@Override
++		public void receiveCannonHit(ShortPoint2D shooterPos, IPlayer shooterPlayer) {
++			occupyingBuilding.receiveCannonHit(shooterPos, shooterPlayer);
++		}
++
+ 		@Override
+ 		public boolean isAlive() {
+ 			return occupyingBuilding.doorHealth > 0 || currDefender != null && currDefender.getMovable().isAlive();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index ce1fd16a4..983248001 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -134,6 +134,8 @@ import jsettlers.logic.movable.interfaces.IFerryMovable;
+ import jsettlers.logic.movable.interfaces.ILogicMovable;
+ import jsettlers.logic.movable.interfaces.ISoldierMovable;
+ import jsettlers.logic.objects.arrow.ArrowObject;
++import jsettlers.logic.objects.arrow.CannonBallObject;
++import jsettlers.logic.movable.interfaces.ICannonTarget;
+ import jsettlers.logic.objects.stack.StackMapObject;
+ import jsettlers.logic.player.Player;
+ import jsettlers.logic.player.PlayerSetting;
+@@ -1054,6 +1056,17 @@ public final class MainGrid implements Serializable {
+ 			}
+ 		}
+ 
++		@Override
++		public void hitWithCannonBallAt(CannonBallObject cannonBall) {
++			Object target = objectsGrid.getMapObjectAt(cannonBall.getTargetX(), cannonBall.getTargetY(), EMapObjectType.ATTACKABLE_TOWER);
++			if (target instanceof ICannonTarget) {
++				ICannonTarget tower = (ICannonTarget) target;
++				if (tower.canBeHitByCannon() && MovableGrid.isEnemy(cannonBall.getShooterPlayer(), tower)) {
++					tower.receiveCannonHit(cannonBall.getSourcePos(), cannonBall.getShooterPlayer());
++				}
++			}
++		}
++
+ 		@Override
+ 		public void spawnDonkey(ShortPoint2D position, Player player) {
+ 			Player realPlayer = partitionsGrid.getPlayer(player.getPlayerId());
+@@ -1625,7 +1638,7 @@ public final class MainGrid implements Serializable {
+ 		}
+ 
+ 		private boolean isMilitary(EMovableType type) {
+-			return EMovableType.SOLDIERS.contains(type) || type == EMovableType.MAGE;
++			return EMovableType.SOLDIERS.contains(type) || type == EMovableType.MAGE || type == EMovableType.CANNON;
+ 		}
+ 
+ 		private IAttackable searchEnemyInArea(final ShortPoint2D position, final IPlayer searchingPlayer, final short minSearchRadius, final short maxSearchRadius, boolean isBowman, boolean includeTowers, boolean ignoreFarCivilians) {
+@@ -1674,6 +1687,37 @@ public final class MainGrid implements Serializable {
+ 			return result;
+ 		}
+ 
++		@Override
++		public ICannonTarget getEnemyCannonTargetInArea(ShortPoint2D centerPos, IPlayer player, int minRadius, int maxRadius) {
++			int minDistance = Integer.MAX_VALUE;
++			ICannonTarget result = null;
++
++			HexGridArea.HexGridAreaIterator area = new HexGridArea(centerPos.x, centerPos.y, minRadius, maxRadius).iterator();
++			for (; area.hasNext(); area.nextPoint()) {
++				short x = area.currX();
++				short y = area.currY();
++				if (!isInBounds(x, y)) continue;
++
++				Object object = objectsGrid.getMapObjectAt(x, y, EMapObjectType.ATTACKABLE_TOWER);
++				if (!(object instanceof ICannonTarget)) continue;
++
++				ICannonTarget target = (ICannonTarget) object;
++				if (!target.canBeHitByCannon() || !MovableGrid.isEnemy(player, target)) continue;
++
++				int distance = target.getPosition().getOnGridDistTo(centerPos);
++				if (distance < minDistance) {
++					minDistance = distance;
++					result = target;
++				}
++			}
++			return result;
++		}
++
++		@Override
++		public void addCannonBallObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, ShortPoint2D attackedPos, float launchDelay) {
++			mapObjectsManager.addCannonBallObject(attackedPos, shooterPos, shooterPlayer, launchDelay);
++		}
++
+ 		@Override
+ 		public void addArrowObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, float hitStrength, ShortPoint2D attackedPos) {
+ 			mapObjectsManager.addArrowObject(attackedPos, shooterPos, shooterPlayer, hitStrength);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+index deefd3ff1..c8ec03088 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+@@ -43,6 +43,7 @@ import jsettlers.logic.objects.SoundableSelfDeletingObject;
+ import jsettlers.logic.objects.StandardMapObject;
+ import jsettlers.logic.objects.MannaBowlMapObject;
+ import jsettlers.logic.objects.arrow.ArrowObject;
++import jsettlers.logic.objects.arrow.CannonBallObject;
+ import jsettlers.logic.objects.building.BuildingWorkAreaMarkObject;
+ import jsettlers.logic.objects.building.ConstructionMarkObject;
+ import jsettlers.logic.objects.building.InformableMapObject;
+@@ -370,6 +371,19 @@ public final class MapObjectsManager implements IScheduledTimerable, Serializabl
+ 		schedule(arrow, arrow.getEndTime() + ArrowObject.MIN_DECOMPOSE_DELAY * (1 + MatchConstants.random().nextFloat()), true);
+ 	}
+ 
++	/**
++	 * Adds a cannonball that flies to the given position. It hits the position when it arrives and is removed shortly after.
++	 *
++	 * @param launchDelay
++	 * 		time in seconds the cannon needs to fire before the ball leaves it
++	 */
++	public void addCannonBallObject(ShortPoint2D attackedPos, ShortPoint2D shooterPos, IPlayer shooterPlayer, float launchDelay) {
++		CannonBallObject ball = new CannonBallObject(grid, attackedPos, shooterPos, shooterPlayer, launchDelay);
++		addMapObject(attackedPos, ball);
++		schedule(ball, ball.getEndTime(), false);
++		schedule(ball, ball.getEndTime() + CannonBallObject.REMOVE_DELAY, true);
++	}
++
+ 	public void addSimpleMapObject(ShortPoint2D pos, EMapObjectType objectType, boolean blocking, Player player) {
+ 		addMapObject(pos, new StandardMapObject(objectType, blocking, player));
+ 	}
+@@ -560,7 +574,7 @@ public final class MapObjectsManager implements IScheduledTimerable, Serializabl
+ 		if (size == 0) {
+ 			return !grid.isProtected(x, y); // if there is no stack yet, don't create a stack on protected locations
+ 		} else {
+-			return size < Constants.STACK_SIZE; // if there is a stack of this material already, check if it is not full
++			return size < Math.min(Constants.STACK_SIZE, materialType.getMaxStackSize()); // if there is a stack of this material already, check if it is not full
+ 		}
+ 	}
+ 
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractStrategyGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractStrategyGrid.java
+index 6e2e1a76f..9edbb1dfc 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractStrategyGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractStrategyGrid.java
+@@ -239,6 +239,24 @@ public abstract class AbstractStrategyGrid implements Serializable {
+ 	 */
+ 	public abstract void addArrowObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, float hitStrength, ShortPoint2D attackedPos);
+ 
++	/**
++	 * Searches the nearest tower (tower, big tower or castle) of an enemy of the given player that a cannon can shoot at.
++	 *
++	 * @return the target or null if there is none between minRadius and maxRadius
++	 */
++	public ICannonTarget getEnemyCannonTargetInArea(ShortPoint2D centerPos, IPlayer player, int minRadius, int maxRadius) {
++		return null;
++	}
++
++	/**
++	 * Adds a cannonball flying to the given position.
++	 *
++	 * @param launchDelay
++	 *            time in seconds the cannon needs to fire before the ball leaves it
++	 */
++	public void addCannonBallObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, ShortPoint2D attackedPos, float launchDelay) {
++	}
++
+ 	public abstract boolean hasNoMovableAt(int x, int y);
+ 
+ 	/**
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/ICannonTarget.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/ICannonTarget.java
+new file mode 100644
+index 000000000..68aa64b12
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/ICannonTarget.java
+@@ -0,0 +1,39 @@
++/*******************************************************************************
++ * Copyright (c) 2015 - 2017
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ *******************************************************************************/
++package jsettlers.logic.movable.interfaces;
++
++import jsettlers.common.player.IPlayer;
++import jsettlers.common.position.ShortPoint2D;
++
++/**
++ * Something a cannon can shoot at: the door of a tower, a big tower or a castle.
++ */
++public interface ICannonTarget extends IAttackable {
++
++	/**
++	 * @return true while the building behind the target stands and can be hit by cannonballs.
++	 */
++	boolean canBeHitByCannon();
++
++	/**
++	 * A cannonball hits the building.
++	 *
++	 * @param shooterPos
++	 *            the position of the cannon
++	 * @param shooterPlayer
++	 *            the owner of the cannon
++	 */
++	void receiveCannonHit(ShortPoint2D shooterPos, IPlayer shooterPlayer);
++}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index 5158ad14c..c9436148d 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -4,18 +4,40 @@ import static jsettlers.algorithms.simplebehaviortree.BehaviorTreeHelper.*;
+ 
+ import jsettlers.algorithms.simplebehaviortree.Node;
+ import jsettlers.algorithms.simplebehaviortree.Root;
++import jsettlers.common.action.EMoveToType;
+ import jsettlers.common.material.EMaterialType;
++import jsettlers.common.movable.EDirection;
++import jsettlers.common.movable.EMovableAction;
+ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
++import jsettlers.logic.buildings.military.occupying.OccupyingBuilding;
++import jsettlers.logic.constants.Constants;
++import jsettlers.logic.constants.MatchConstants;
++import jsettlers.logic.map.grid.movable.MovableGrid;
+ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.MovableManager;
+ import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
++import jsettlers.logic.movable.interfaces.ICannonTarget;
+ import jsettlers.logic.movable.other.AttackableHumanMovable;
+ import jsettlers.logic.player.Player;
+ 
+ /**
+  * A cannon produced by the Asian Cannon Hall. It carries its cannonballs as a number. It can be loaded with cannonballs that lie on the map (within
+- * {@link #LOAD_RADIUS} positions) and it can put its cannonballs down on the map again. It does not fire yet.
++ * {@link #LOAD_RADIUS} positions) and it can put its cannonballs down on the map again.
++ * <p>
++ * The cannon shoots at enemy towers only (tower, big tower, castle - see the number of cannonballs in {@link OccupyingBuilding}). It never attacks
++ * soldiers or other units.
++ * <ul>
++ * <li>Whenever it stands still, has cannonballs and an enemy tower is between {@link #MIN_RANGE} and {@link #MAX_RANGE} positions away, it fires one
++ * ball per {@link #FIRE_DURATION} + {@link #RELOAD_TIME} milliseconds at it and keeps firing until the tower is destroyed (then it looks for the
++ * next tower in range).</li>
++ * <li>When the player sends the cannon to an enemy tower (right click on it), the cannon does not walk to the tower. It walks to a position
++ * {@link #STANDOFF} positions in front of the tower and starts to fire there.</li>
++ * <li>Balance: the bowmen inside of a tower can shoot {@link Constants#BOWMAN_IN_TOWER_ATTACK_RADIUS} positions far, measured from their place in the
++ * building, which is at most 10 positions away from the door (checked in the building xml files of all races). {@link #MIN_RANGE} is
++ * larger than that, so the soldiers in the attacked tower can never shoot back at the cannon. The owner of the tower has to send soldiers
++ * to attack the cannon (it has {@link EMovableType#CANNON} health and no weapons to defend itself).</li>
++ * </ul>
+  */
+ public class CannonMovable extends AttackableHumanMovable {
+ 
+@@ -28,11 +50,32 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	/** The cannon looks for a place to put its cannonballs down within this distance. */
+ 	private static final int UNLOAD_RADIUS = 8;
+ 
++	/** The cannon cannot hit a tower that is closer than this (in positions). */
++	public static final int MIN_RANGE = Constants.BOWMAN_IN_TOWER_ATTACK_RADIUS + 10 + 3;
++	/** The cannon does not hit a tower that is further away than this (in positions). */
++	public static final int MAX_RANGE = MIN_RANGE + 8;
++	/** When sent to a tower, the cannon stops at this distance (in positions) in front of it. */
++	private static final int STANDOFF = MIN_RANGE + 2;
++	/** Clicking this close to the door of an enemy tower (positions) means the cannon is sent to attack the tower. */
++	private static final int CLICK_RADIUS = 5;
++	/** Duration of the firing animation in milliseconds (18 pictures). */
++	private static final short FIRE_DURATION = 1800;
++	/** The ball leaves the cannon this many seconds after the firing animation started (the flash is the 7th of the 18 pictures). */
++	private static final float LAUNCH_DELAY = 0.6f;
++	/** Time in milliseconds the crew needs to load the cannon again after it fired. */
++	private static final int RELOAD_TIME = 3000;
++	/** An idle cannon looks for a tower to shoot at this often (milliseconds). */
++	private static final int TARGET_SEARCH_PERIOD = 1000;
++
+ 	private ShortPoint2D goToTarget = null;
+ 	private int ammo = 0;
+ 	private boolean loading = false;
+ 	private boolean unloading = false;
+ 	private ShortPoint2D ammoTarget = null;
++	private transient ICannonTarget cannonTarget = null;
++	/** The tower the player sent the cannon to; it is shot at first. */
++	private transient ICannonTarget assignedTower = null;
++	private int nextTargetSearch = 0;
+ 
+ 	public CannonMovable(AbstractMovableGrid grid, ShortPoint2D position, Player player, Movable movable) {
+ 		super(grid, EMovableType.CANNON, position, player, movable);
+@@ -75,6 +118,108 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		unloading = ammo > 0;
+ 	}
+ 
++	@Override
++	public void moveTo(ShortPoint2D targetPosition, EMoveToType moveToType) {
++		if (!playerControlled) return;
++
++		assignedTower = grid.getEnemyCannonTargetInArea(targetPosition, player, 0, CLICK_RADIUS);
++		if (assignedTower != null) {
++			targetPosition = getFiringPosition(assignedTower.getPosition());
++			cannonTarget = null;
++			nextTargetSearch = 0;
++		}
++		super.moveTo(targetPosition, moveToType);
++	}
++
++	@Override
++	public void stopOrStartWorking(boolean stop) {
++		if (stop) assignedTower = null;
++		super.stopOrStartWorking(stop);
++	}
++
++	/**
++	 * Calculates where the cannon has to stand to shoot at the tower with the given door position: on the line from the door to the cannon, {@link #STANDOFF}
++	 * positions away from the door (the cannon stays where it is if it is in firing distance already).
++	 */
++	private ShortPoint2D getFiringPosition(ShortPoint2D door) {
++		int distance = door.getOnGridDistTo(position);
++		if (distance >= MIN_RANGE && distance <= MAX_RANGE) {
++			return position;
++		}
++
++		double dx = position.x - door.x;
++		double dy = position.y - door.y;
++		if (distance == 0) {
++			dx = 1;
++			distance = 1;
++		}
++		double factor = (double) STANDOFF / distance;
++		int wantedX = (int) Math.round(door.x + dx * factor);
++		int wantedY = (int) Math.round(door.y + dy * factor);
++
++		ShortPoint2D best = null;
++		int bestDistance = Integer.MAX_VALUE;
++		for (int x = wantedX - 6; x <= wantedX + 6; x++) {
++			for (int y = wantedY - 6; y <= wantedY + 6; y++) {
++				if (!grid.isValidPosition(this, x, y) || !grid.isFreePosition(x, y)) continue;
++
++				int doorDistance = door.getOnGridDistTo(x, y);
++				if (doorDistance <= MIN_RANGE || doorDistance >= MAX_RANGE - 1) continue;
++
++				int wantedDistance = Math.abs(x - wantedX) + Math.abs(y - wantedY);
++				if (wantedDistance < bestDistance) {
++					bestDistance = wantedDistance;
++					best = new ShortPoint2D(x, y);
++				}
++			}
++		}
++		return best != null ? best : new ShortPoint2D(wantedX, wantedY);
++	}
++
++	/** @return true if the cannon has cannonballs and an enemy tower in range to shoot at (searches for one if needed). */
++	private boolean canShoot() {
++		if (ammo <= 0) return false;
++
++		if (assignedTower != null) {
++			if (!assignedTower.canBeHitByCannon() || !MovableGrid.isEnemy(player, assignedTower)) {
++				assignedTower = null; // destroyed or conquered
++			} else if (isTargetInRange(assignedTower)) {
++				cannonTarget = assignedTower;
++				return true;
++			}
++		}
++
++		if (cannonTarget != null && !isTargetInRange(cannonTarget)) {
++			cannonTarget = null;
++		}
++
++		if (cannonTarget == null) {
++			int now = MatchConstants.clock().getTime();
++			if (now < nextTargetSearch) return false;
++			nextTargetSearch = now + TARGET_SEARCH_PERIOD;
++
++			cannonTarget = grid.getEnemyCannonTargetInArea(position, player, MIN_RANGE, MAX_RANGE);
++		}
++		return cannonTarget != null;
++	}
++
++	private boolean isTargetInRange(ICannonTarget target) {
++		if (!target.canBeHitByCannon() || !MovableGrid.isEnemy(player, target)) return false;
++
++		int distance = target.getPosition().getOnGridDistTo(position);
++		return distance >= MIN_RANGE && distance <= MAX_RANGE;
++	}
++
++	private void turnToTarget() {
++		setDirection(EDirection.getApproxDirection(position, cannonTarget.getPosition()));
++	}
++
++	/** The cannon fires: one cannonball is used up and flies to the door of the tower. */
++	private void fireAtTarget() {
++		ammo--;
++		grid.addCannonBallObject(position, player, cannonTarget.getPosition(), LAUNCH_DELAY);
++	}
++
+ 	private void stopLoadingAndUnloading() {
+ 		loading = false;
+ 		unloading = false;
+@@ -168,6 +313,14 @@ public class CannonMovable extends AttackableHumanMovable {
+ 						action(mov -> mov.goToTarget = null)
+ 					)
+ 				),
++				guard(CannonMovable::canShoot,
++					sequence(
++						action(CannonMovable::turnToTarget),
++						action(CannonMovable::fireAtTarget),
++						playAction(EMovableAction.ACTION1, FIRE_DURATION),
++						sleep(RELOAD_TIME)
++					)
++				),
+ 				doingNothingGuard()
+ 		);
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/CannonBallObject.java b/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/CannonBallObject.java
+new file mode 100644
+index 000000000..a3fa72d5f
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/CannonBallObject.java
+@@ -0,0 +1,122 @@
++/*******************************************************************************
++ * Copyright (c) 2015 - 2017
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ *******************************************************************************/
++package jsettlers.logic.objects.arrow;
++
++import jsettlers.common.mapobject.EMapObjectType;
++import jsettlers.common.mapobject.ICannonBallMapObject;
++import jsettlers.common.movable.EDirection;
++import jsettlers.common.player.IPlayer;
++import jsettlers.common.position.ShortPoint2D;
++import jsettlers.common.utils.MathUtils;
++import jsettlers.logic.objects.ProgressingSoundableObject;
++
++/**
++ * A cannonball flying from a cannon to the door of a tower. When it arrives, it hits the tower (see {@link IArrowAttackableGrid#hitWithCannonBallAt}).
++ */
++public final class CannonBallObject extends ProgressingSoundableObject implements ICannonBallMapObject {
++	private static final long serialVersionUID = 1L;
++
++	/** The flight time of a cannonball per position of distance (a cannonball is a lot slower than an arrow). */
++	private static final float SECONDS_PER_TILE = 0.06f;
++	/** The ball stays on the map for this long after its impact (seconds) so the last drawn frame is never skipped. */
++	public static final float REMOVE_DELAY = 0.2f;
++
++	private final short sourceX;
++	private final short sourceY;
++	private final IPlayer shooterPlayer;
++	private final float launchFraction;
++	private final IArrowAttackableGrid grid;
++
++	/**
++	 * @param launchDelay
++	 *            time in seconds the cannon needs to fire before the ball leaves it
++	 */
++	public CannonBallObject(IArrowAttackableGrid grid, ShortPoint2D targetPos, ShortPoint2D shooterPos, IPlayer shooterPlayer, float launchDelay) {
++		super(targetPos);
++
++		this.grid = grid;
++		this.sourceX = shooterPos.x;
++		this.sourceY = shooterPos.y;
++		this.shooterPlayer = shooterPlayer;
++
++		float flightTime = Math.max(0.2f, SECONDS_PER_TILE * (float) MathUtils.hypot(shooterPos.x - targetPos.x, shooterPos.y - targetPos.y));
++		float totalTime = launchDelay + flightTime;
++		this.launchFraction = launchDelay / totalTime;
++		super.setDuration(totalTime);
++	}
++
++	@Override
++	public EMapObjectType getObjectType() {
++		return EMapObjectType.CANNON_BALL;
++	}
++
++	@Override
++	public boolean cutOff() {
++		throw new UnsupportedOperationException();
++	}
++
++	@Override
++	public boolean isBlocking() {
++		return false;
++	}
++
++	@Override
++	public EDirection getDirection() {
++		return EDirection.getApproxDirection(getSourceX(), getSourceY(), getTargetX(), getTargetY());
++	}
++
++	@Override
++	public boolean canBeCut() {
++		return false;
++	}
++
++	@Override
++	protected void changeState() {
++		grid.hitWithCannonBallAt(this);
++	}
++
++	@Override
++	public float getLaunchFraction() {
++		return launchFraction;
++	}
++
++	@Override
++	public short getSourceX() {
++		return sourceX;
++	}
++
++	@Override
++	public short getSourceY() {
++		return sourceY;
++	}
++
++	@Override
++	public short getTargetX() {
++		return super.getX();
++	}
++
++	@Override
++	public short getTargetY() {
++		return super.getY();
++	}
++
++	public ShortPoint2D getSourcePos() {
++		return new ShortPoint2D(sourceX, sourceY);
++	}
++
++	public IPlayer getShooterPlayer() {
++		return shooterPlayer;
++	}
++}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/IArrowAttackableGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/IArrowAttackableGrid.java
+index 5353fe2e8..5820ac0a8 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/IArrowAttackableGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/IArrowAttackableGrid.java
+@@ -30,4 +30,10 @@ public interface IArrowAttackableGrid {
+ 	 */
+ 	void hitWithArrowAt(ArrowObject arrowObject);
+ 
++	/**
++	 * A cannonball has arrived at its target. If an enemy tower stands there, it is hit.
++	 */
++	default void hitWithCannonBallAt(CannonBallObject cannonBall) {
++	}
++
+ }
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/objects/stack/StackMapObject.java b/jsettlers.logic/src/main/java/jsettlers/logic/objects/stack/StackMapObject.java
+index 5931b5b8f..a1d6f8fc3 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/objects/stack/StackMapObject.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/objects/stack/StackMapObject.java
+@@ -43,7 +43,7 @@ public final class StackMapObject extends AbstractHexMapObject implements IStack
+ 	}
+ 
+ 	public final boolean isFull() {
+-		return size >= Constants.STACK_SIZE;
++		return size >= Math.min(Constants.STACK_SIZE, EMaterialType.VALUES[materialType].getMaxStackSize());
+ 	}
+ 
+ 	public final void incrementStolenMarks() {

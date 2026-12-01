@@ -6,7 +6,7 @@
 > This project is not affiliated with, endorsed by or supported by Ubisoft, Blue Byte or the upstream JSettlers project.
 > The game data (graphics and sound) of *The Settlers III* is **not included** - you need your own copy (see below).
 
-Current version: **0.6.5-alpha** (alpha: expect bugs; saved games may become invalid in future versions).
+Current version: **0.6.6-alpha** (alpha: expect bugs; saved games may become invalid in future versions).
 See the [changelog](CHANGELOG.md) for everything that differs from upstream.
 
 ## What you need
@@ -17,7 +17,7 @@ See the [changelog](CHANGELOG.md) for everything that differs from upstream.
   Tested with the GOG version 1.60 data.
 
 ## Installation
-1. Download `JSettlers-macOS-v0.6.5-alpha-arm64.dmg` from the [Releases](../../releases) page.
+1. Download `JSettlers-macOS-v0.6.6-alpha-arm64.dmg` from the [Releases](../../releases) page.
 2. Open the DMG and drag **JSettlers** to the **Applications** folder.
 3. Start JSettlers. macOS may say the app is damaged or from an unidentified developer. It is not signed by Apple (it is signed ad hoc),
    so you have to allow it once. Do **one** of these:
@@ -91,7 +91,7 @@ better colours, otherwise a built-in enlarger is used.
 - The **zoom** is shown at the top right, left of the frame rate (100% = original size, one image pixel per screen pixel).
 - Click on a message at the bottom of the screen to jump to the place it is about.
 - LAN game: the host opens the LAN tab, clicks "Start local server" and creates a game; the others see it in the list.
-  All players must use the same version (0.6.5-alpha added game commands, so it cannot play with older versions).
+  All players must use the same version (0.6.6-alpha added game commands, so it cannot play with older versions).
 - **Player colors:** in the lobby (single player and LAN) every player has a **Color** selection in the last column of the player list; the colors
   are sent to the other players and used in the game. The preview map shows the numbers of the start positions.
 - **Load a saved game in LAN:** the host opens the LAN tab, chooses **Load game** next to **New match** and selects a saved game. Position, nation and team
@@ -102,6 +102,15 @@ better colours, otherwise a built-in enlarger is used.
   The message appears for all players with the name and in the color of the sender.
 - **Shared player (LAN only):** players who choose the same color **and** the same nation play together as one player and share the
   position.
+- **Asian Gunpowder Maker and Cannon Hall:** the Gunpowder Maker (5 planks, 3 stones) turns coal and sulfur into gunpowder. The Cannon Hall (military
+  buildings, 9 planks, 3 stones) makes **cannons** (3 planks, 8 iron, 6 gunpowder; a new cannon is loaded with 6 cannonballs) and **cannonballs** (3 iron and
+  6 gunpowder make 6 balls, lying at the left edge of the building). In the panel of the Cannon Hall press the cannon or the cannonball button to order it;
+  the button stays pressed until the product is finished. The cannons drive out of the open hangar at the front.
+- **Cannons:** they are selected separately from soldiers. The panel shows the cannonballs of the cannon (up to 24); **Load** takes cannonballs lying within 12
+  positions, **Unload** puts them down nearby. Cannons shoot **only at enemy towers, big towers and castles**, never at soldiers: with cannons selected, a
+  two-finger click on an enemy tower makes them stop about 40 positions in front of it and shoot until it is destroyed (small tower: 4 cannonballs,
+  big tower: 6, castle: 8; the soldiers come out alive). A cannon outranges the bowmen of the towers, but it is weak against soldiers and cannot
+  defend itself, so protect it. Nothing is shot during the peace time.
 - The upstream [manual](https://github.com/jsettlers/settlers-remake/wiki/JSettlers-Manual) describes the controls.
 
 ## Reporting bugs
@@ -116,12 +125,12 @@ the Amazon and Asian storage/market buildings, a language selection (English, Cz
 (Control + number), a selectable peace time, optional HD graphics, an automatic work area, faster growth of crops, more messages
 about missing tools and settlers, a much better LAN lobby (player colors, loading saved games, in-game chat, a shared player, the peace time
 shown to all players), construction workers per site, settlers still to come, finding a building from the build menu, saving before the Q key leaves the game and
-a fix for the black terrain.
+a fix for the black terrain, and the Asian Gunpowder Maker, Cannon Hall and cannons that destroy enemy towers.
 
 ## Other platforms
 Only the macOS build (Apple Silicon) is built and tested here. The patches change the shared game code and the desktop (Swing) user interface, so the
 source code should also build for Windows and Linux with the normal upstream instructions, but this is untested. The Android app has its own menus:
-the new lobby features (colors, loading a saved game, chat) do not appear there, and a 0.6.5-alpha network game is not compatible with other versions.
+the new lobby features (colors, loading a saved game, chat) do not appear there, and a 0.6.6-alpha network game is not compatible with other versions.
 
 ## Building it yourself
 You need a Mac with Apple Silicon, git, Xcode command line tools and JDK 17 (`brew install --cask temurin@17`).

@@ -4,6 +4,54 @@ All notable changes of **JSettlers macOS** compared to upstream
 [settlers-remake](https://github.com/paulwedeck/settlers-remake) are listed here, newest version first.
 The version numbers are specific to this macOS build; upstream does not number its versions (it only shows the git commit).
 
+## [0.6.6-alpha] - Asian Gunpowder Maker, Cannon Hall and cannons
+
+Same upstream base as before ([PR #92](https://github.com/paulwedeck/settlers-remake/pull/92), commit `47d1d4e`). New patches: `37-gunpowder-maker-cannon-hall.patch`,
+`38-cannon-hall-icons.patch`, `39-cannon-hall-worker.patch`, `40-gunpowder-worker.patch`, `41-gunpowder-worker-fallback.patch`,
+`42-gunpowder-old-saves.patch`, `43-cannon-ammo-production.patch`, `44-cannon-hall-orders.patch`, `45-cannon-hall-fixes.patch`,
+`46-cannon-units.patch`, `47-cannon-hall-hangar.patch`, `48-cannon-ammo-and-controls.patch`, `49-cannon-selection-and-log.patch`,
+`50-cannon-hall-left-edge.patch`, `51-cannon-attack-on-towers.patch`.
+
+The two Asian buildings that were missing from the game (the Gunpowder Maker and the Cannon Hall) work now, and the Asians can build **cannons** that
+destroy enemy towers. The costs follow the original game as far as known; production times, ranges and the number of cannonballs per tower are our own balance.
+
+**Compatibility:** new buildings, units and game commands were added, so **all players of a LAN game must use 0.6.6-alpha**. Saved games of older versions
+can still be loaded (the new buildings only appear in new games, or when you build them); saved games that contain the new buildings or cannons should
+not be loaded by older versions.
+
+### Added
+- **Gunpowder Maker** (Asian, patches 37, 40, 41, 42): a new building that turns coal and sulfur into gunpowder. It costs 5 planks and 3 stones, has its own
+  worker (a settler with a headband, shown in the settlers statistics), takes coal and sulfur from the stacks on its left and puts the gunpowder on the stack
+  on its right. Games saved by a test build in which the Gunpowder Maker still used a smelter show the new worker pictures; the worker never looks like a plain carrier.
+- **Cannon Hall** (Asian, patches 37 to 39, 43 to 45, 47, 50): a new military building (9 planks, 3 stones). It has a worker who fetches the material from the
+  stacks and carries it into the building (so production takes some time, not one second). It makes two products:
+  - a **cannon**: 3 planks, 8 iron and 6 gunpowder; the cannon leaves the open hangar at the front of the building and is already loaded with 6 cannonballs;
+  - a **batch of cannonballs**: 3 iron and 6 gunpowder make 6 cannonballs, which are put down at the left edge of the building (the cannons roll out on the other side).
+  The flag of the building is on the same row, one position further left. Cannonballs on the ground lie in stacks of at most 6 (the picture of a stack has
+  only 6 frames); the Cannon Hall does not start another batch while a pile of its cannonballs still lies at the building (the button cannot be pressed until the pile has been
+  taken away by a cannon).
+- **Orders of the Cannon Hall** (patches 38, 44, 48): the panel of the building has two buttons next to each other, a cannon and a cannonball, in the size of the
+  material icons. A button is **pressed** while that product is ordered or being made and **springs back** when it is finished, as in the original game. Several
+  orders can wait: press the cannon, then the cannonballs, and they are made one after the other.
+- **Cannons** (patches 46, 48, 49): a new unit with its own pictures (it turns in 6 directions and has a firing animation). It has 250 health and no weapon to
+  defend itself. Cannons are selected **separately** from soldiers (like ships); the selection panel shows the number of cannonballs it carries (up to 24) and, above
+  the usual *Kill* and *Stop* buttons, **Load** and **Unload**: *Load* takes cannonballs lying on the map within 12 positions of the cannon, *Unload* puts them down
+  on the nearest free place on the map. Cannons see farther than other units (50 positions) so that you can see where the balls hit.
+- **Cannons destroy towers** (patch 51): a cannon shoots only at enemy military buildings that expand the borders: the small tower, the big tower and the castle.
+  - When it stands still, has cannonballs and an enemy tower is 38 to 46 positions away, it shoots at the nearest one, again and again (one shot about every
+    5 seconds, a cannonball flies in an arc), until the building is destroyed; then it looks for the next one in range.
+  - **Right click on an enemy tower** (or castle) with cannons selected: the cannons do not walk to the building, they stop about 40 positions in front of it
+    and start to shoot. A right click anywhere else is the normal move command; a cannon never fires while it walks.
+  - **Cannonballs needed:** small tower 4, big tower 6, castle 8. The soldiers of a destroyed building come out alive. Damage is repaired when the building was not
+    hit for 20 seconds, by one cannonball per minute. A conquered building starts without damage. Nothing is shot during the peace time.
+  - **Balance:** the bowmen in a tower can shoot 25 positions far, measured from their place in the building (at most 10 positions from the door in all buildings of all
+    nations). The cannon stays at least 38 positions from the door, so the bowmen of the attacked building can never hit it. The owner of the tower has to send soldiers
+    against the cannon, and outside soldiers now treat a cannon as a military unit (they attack it from far away, not only when it stands next to them).
+  Every cannon shoots on its own, so several cannons destroy a building faster.
+
+### Changed
+- The Cannon Hall writes `[CannonHall]` lines to the game log (what the worker waits for, deliveries, how long a job took). They help to find errors; please attach the log to bug reports.
+
 ## [0.6.5-alpha] - Construction workers, settlers info, black terrain fix
 
 Same upstream base as before ([PR #92](https://github.com/paulwedeck/settlers-remake/pull/92), commit `47d1d4e`). New patches: `29-fix-black-terrain.patch`,

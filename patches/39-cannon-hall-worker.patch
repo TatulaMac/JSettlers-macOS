@@ -1,0 +1,165 @@
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+index 288dc2ccc..3b3a5e3fd 100644
+--- a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <!DOCTYPE building SYSTEM "../building.dtd" >
+-<building worker="" workradius="0">
++<building worker="MELTER" workradius="0">
+ 	<ground groundtype="GRASS"/>
+ 	<ground groundtype="EARTH"/>
+ 	<ground groundtype="FLATTENED"/>
+@@ -113,8 +113,8 @@
+ 
+ 
+ 
+-	<requestStack dx="0" dy="3" material="PLANK" />
+-	<requestStack dx="2" dy="5" material="IRON" />
++	<requestStack dx="5" dy="7" material="PLANK" />
++	<requestStack dx="4" dy="6" material="IRON" />
+ 	<requestStack dx="6" dy="5" material="GUN_POWDER" />
+ 	<bricklayer dx="-3" dy="1" direction="NORTH_EAST" />
+ 	<bricklayer dx="-2" dy="2" direction="NORTH_EAST" />
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+index ee16b7a7d..7b43ce795 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+@@ -944,6 +944,7 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 		case LABORATORY:
+ 		case MEAD_BREWERY:
+ 		case GUNPOWDER_MAKER:
++		case CANNON_HALL:
+ 			return new WorkerBuilding(type, player, position, buildingsGrid);
+ 
+ 		case DOCKYARD:
+@@ -989,7 +990,6 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 			return new BigTemple(player, position, buildingsGrid);
+ 
+ 		case LOOKOUT_TOWER:
+-		case CANNON_HALL:
+ 			return new DefaultBuilding(type, player, position, buildingsGrid);
+ 
+ 		default:
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index a7f86b8ed..48366640a 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -42,6 +42,11 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 
+ 	private IManageableWorker worker;
+ 
++	/**
++	 * Cannon ammunition produced inside of a Cannon Hall (the worker carries gunpowder and iron in, nothing is carried out).
++	 */
++	private int storedCannonAmmo = 0;
++
+ 	/**
+ 	 * Points where we need to clean up pigs or donkeys.
+ 	 */
+@@ -51,6 +56,14 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		super(type, player, position, buildingsGrid);
+ 	}
+ 
++	public int getStoredCannonAmmo() {
++		return storedCannonAmmo;
++	}
++
++	public void addStoredCannonAmmo() {
++		storedCannonAmmo++;
++	}
++
+ 	@Override
+ 	public final EMapObjectType getFlagType() {
+ 		return EMapObjectType.FLAG_ROOF;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index a51b5d3de..408109abe 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -8,6 +8,7 @@ import jsettlers.common.movable.EDirection;
+ import jsettlers.common.movable.EMovableAction;
+ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
++import jsettlers.logic.buildings.workers.WorkerBuilding;
+ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.MovableManager;
+ import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
+@@ -27,8 +28,46 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 		MovableManager.registerBehaviour(EMovableType.MELTER, new Root<>(createMelterBehaviour()));
+ 	}
+ 
++	/** The Cannon Hall stores at most this many pieces of ammunition. */
++	private static final int MAX_CANNON_AMMO = 20;
++	private static final int CANNON_AMMO_PRODUCTION_TIME = 4000;
++
+ 	private static Node<MelterMovable> createMelterBehaviour() {
+-		return busyWorkCycle(MelterMovable::melterWorkPreconditions,
++		return busyWorkCycle(MelterMovable::workPreconditions,
++				selector(
++						sequence(condition(MelterMovable::isCannonHall), createCannonHallWork()),
++						sequence(condition(mov -> !mov.isCannonHall()), createMeltWork())
++				)
++		);
++	}
++
++	/**
++	 * The worker of the Cannon Hall fetches iron and gunpowder from the stacks in front of the building, carries them inside and comes out again.
++	 * Preliminary: one iron and one gunpowder become one piece of ammunition that is stored in the building (planks are for the cannons later).
++	 */
++	private static Node<MelterMovable> createCannonHallWork() {
++		return sequence(
++				goToInputStack(EMaterialType.IRON),
++				setDirectionNode(EDirection.NORTH_WEST),
++				take(mov -> EMaterialType.IRON, true),
++				enterHome(),
++				setMaterialNode(EMaterialType.NO_MATERIAL),
++				sleep(1000),
++				show(),
++
++				goToInputStack(EMaterialType.GUN_POWDER),
++				setDirectionNode(EDirection.NORTH_WEST),
++				take(mov -> EMaterialType.GUN_POWDER, true),
++				enterHome(),
++				setMaterialNode(EMaterialType.NO_MATERIAL),
++				sleep(CANNON_AMMO_PRODUCTION_TIME),
++				action(MelterMovable::addCannonAmmo),
++				show()
++		);
++	}
++
++	private static Node<MelterMovable> createMeltWork() {
++		return (
+ 				sequence(
+ 					goToInputStack(MelterMovable::getInputMaterial),
+ 					setDirectionNode(EDirection.NORTH_WEST),
+@@ -56,6 +95,30 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 		);
+ 	}
+ 
++	private static Node<MelterMovable> workPreconditions() {
++		return selector(
++				sequence(condition(MelterMovable::isCannonHall), cannonHallWorkPreconditions()),
++				sequence(condition(mov -> !mov.isCannonHall()), melterWorkPreconditions())
++		);
++	}
++
++	private static Node<MelterMovable> cannonHallWorkPreconditions() {
++		return sequence(
++				isAllowedToWork(),
++				inputStackNotEmpty(EMaterialType.IRON),
++				inputStackNotEmpty(EMaterialType.GUN_POWDER),
++				condition(mov -> ((WorkerBuilding) mov.building).getStoredCannonAmmo() < MAX_CANNON_AMMO)
++		);
++	}
++
++	private boolean isCannonHall() {
++		return building != null && building.getBuildingVariant().getType() == EBuildingType.CANNON_HALL;
++	}
++
++	private void addCannonAmmo() {
++		((WorkerBuilding) building).addStoredCannonAmmo();
++	}
++
+ 	private static Node<MelterMovable> dropIntoMeltingPot() {
+ 		return sequence(
+ 				goToPos(MelterMovable::getInputPoint),

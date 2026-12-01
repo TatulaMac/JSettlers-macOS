@@ -1,0 +1,35 @@
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/settlerimages/SettlerImageMap.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/settlerimages/SettlerImageMap.java
+index de975a306..ca997a30c 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/settlerimages/SettlerImageMap.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/settlerimages/SettlerImageMap.java
+@@ -21,10 +21,13 @@ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ 
+ import jsettlers.common.CommonConstants;
++import jsettlers.common.buildings.EBuildingType;
++import jsettlers.common.buildings.IBuilding;
+ import jsettlers.common.material.EMaterialType;
+ import jsettlers.common.movable.EDirection;
+ import jsettlers.common.movable.EMovableAction;
+ import jsettlers.common.movable.EMovableType;
++import jsettlers.common.movable.IGraphicsBuildingWorker;
+ import jsettlers.common.movable.IGraphicsMovable;
+ import jsettlers.common.player.ECivilisation;
+ import jsettlers.graphics.image.Image;
+@@ -321,7 +324,15 @@ public final class SettlerImageMap {
+ 				progress += .5f;
+ 			}
+ 		}
+-		return getImageForSettler(stealthCiv!=null?stealthCiv:movable.getPlayer().getCivilisation(), stealthCiv!=null?EMovableType.BEARER:movable.getMovableType(),
++		EMovableType type = stealthCiv != null ? EMovableType.BEARER : movable.getMovableType();
++		if (type == EMovableType.MELTER && movable instanceof IGraphicsBuildingWorker) {
++			// Games saved before the Gunpowder Maker got its own worker still contain smelters working in it: show them with the gunpowder worker pictures
++			IBuilding home = ((IGraphicsBuildingWorker) movable).getGarrisonedBuilding();
++			if (home != null && home.getBuildingVariant().isVariantOf(EBuildingType.GUNPOWDER_MAKER)) {
++				type = EMovableType.GUNPOWDER_WORKER;
++			}
++		}
++		return getImageForSettler(stealthCiv!=null?stealthCiv:movable.getPlayer().getCivilisation(), type,
+ 				movable.getAction(), movable.getMaterial(),
+ 				movable.getDirection(), progress);
+ 	}

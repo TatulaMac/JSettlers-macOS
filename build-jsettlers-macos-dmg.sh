@@ -10,8 +10,8 @@
 #
 # What the script needs: a Mac with Apple Silicon, git, JDK 17 (brew install --cask temurin@17) and an internet
 # connection (Gradle downloads the dependencies). The results are placed in:
-#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.5-alpha-arm64.dmg       (the app, this is what users download)
-#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.5-alpha-source.zip      (complete, already patched source code)
+#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.6-alpha-arm64.dmg       (the app, this is what users download)
+#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.6-alpha-source.zip      (complete, already patched source code)
 #
 # How it works: it downloads the upstream source code (https://github.com/paulwedeck/settlers-remake, the state of
 # pull request #92 "Apple Silicon support", commit 47d1d4e), applies the patches embedded below (the same patches
@@ -19,7 +19,7 @@
 #
 set -euo pipefail
 
-RELEASE_VERSION="0.6.5-alpha"   # shown in the game (window title and top right corner) and used in the file names
+RELEASE_VERSION="0.6.6-alpha"   # shown in the game (window title and top right corner) and used in the file names
 
 say() { printf '\n==> %s\n' "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
@@ -146,6 +146,11 @@ find . -name CommitInfo.java -path "*generated*" -delete   # make sure the label
 # 34 Lobby player slots: after the number of players was lowered and raised again, the slots stayed "unavailable" (no circle with the number in the map preview, wrong start settings). They are available again now.
 # 35 Quit key: the key Q saves the game before it is left (a second press leaves at once), so a key pressed by accident does not lose the game.
 # 36 Workers of a construction site: below the limit/total numbers a second line shows (workers on the site), e.g. "(3)" (a one-line variant "(2)4/20" exists in the code: TWO_LINES).
+# 37 New Asian buildings: Gunpowder Maker (coal + sulfur -> gunpowder, uses the metallurgist; placeholder worker sprites) and Cannon Hall (building only, needs planks, iron and gunpowder; cannons are not produced yet).
+# 38 Cannon Hall panel: small cannon and ammunition icons below the picture of the building (display only for now).
+# 39 Cannon Hall: stacks moved in front of the building and a worker (metallurgist skin) who fetches iron and gunpowder, walks inside and comes out again; provisional ammunition counter.
+# 40 Gunpowder Maker worker: own worker type with the original sprites from file 31 (green-red headband worker carrying coal, sulfur and gunpowder).
+# 41 Gunpowder worker: fallback sprites for every action/material/direction so the default bearer picture is never shown.
 say "Applying the patches"
 mkdir -p "$WORK/patches"
 cat > "$WORK/patches/01-lan-multiplayer-broadcast.patch" <<'PATCH_EOF'
@@ -12653,7 +12658,3978 @@ index 1f44cfa84..c27b2dd3b 100644
  				shownText = text;
  				label.setText(text);
 PATCH_EOF
-PATCH_NAMES="01-lan-multiplayer-broadcast 02-endgame-player-names 03-gifts-of-the-gods-spell 04-soldiers-ignore-far-civilians 05-font-quality-and-size 06-building-cost-tooltip 07-tooltip-position 08-in-game-messages 09-messages-layout-and-settings-file 10-game-speed-and-fps-limit 11-amazon-storage-shadow 12-language-selection-czech 13-thief-fixes 14-zoom-indicator 15-control-groups 16-peacetime 17-hd-graphics 18-smithy-output 19-auto-work-area 20-convert-specialists-to-bearers 21-faster-growth 22-settler-messages-and-tool-demand 23-lobby-colors-and-positions 24-lan-load-game 25-shared-player 26-save-game-improvements 27-ingame-chat 28-lobby-peace-time-and-layout 29-fix-black-terrain 30-construction-workers 31-settlers-info-in-buildings 32-peace-time-thieves 33-find-building-from-menu 34-lobby-slots-available 35-quit-key-saves-game 36-workers-real-count"
+cat > "$WORK/patches/37-gunpowder-maker-cannon-hall.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/buildings/EBuildingType.java b/jsettlers.common/src/main/java/jsettlers/common/buildings/EBuildingType.java
+index afbd02d81..6e8fd15e9 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/buildings/EBuildingType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/buildings/EBuildingType.java
+@@ -87,6 +87,11 @@ public enum EBuildingType {
+ 	DISTILLERY,
+ 	LABORATORY,
+ 	MEAD_BREWERY,
++
++	/** Asian gunpowder production (coal + sulfur -> gunpowder). Appended at the end to keep save/network ordinals stable. */
++	GUNPOWDER_MAKER,
++	/** Asian cannon hall (needs planks, iron and gunpowder). Appended at the end to keep save/network ordinals stable. */
++	CANNON_HALL,
+ 	;
+ 
+ 	/**
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+new file mode 100644
+index 000000000..288dc2ccc
+--- /dev/null
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+@@ -0,0 +1,143 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE building SYSTEM "../building.dtd" >
++<building worker="" workradius="0">
++	<ground groundtype="GRASS"/>
++	<ground groundtype="EARTH"/>
++	<ground groundtype="FLATTENED"/>
++
++	<blocked dx="0" dy="0" />
++	<blocked dx="1" dy="1" />
++	<blocked dx="1" dy="2" />
++	<blocked dx="0" dy="1" />
++	<blocked dx="-1" dy="0" />
++	<blocked dx="-2" dy="-1" />
++	<blocked dx="-2" dy="-2" />
++	<blocked dx="-1" dy="-2" />
++	<blocked dx="-1" dy="-3" />
++	<blocked dx="0" dy="-3" />
++	<blocked dx="1" dy="-3" />
++	<blocked dx="2" dy="-2" />
++	<blocked dx="3" dy="-1" />
++	<blocked dx="4" dy="1" />
++	<blocked dx="-1" dy="-1" />
++	<blocked dx="0" dy="-1" />
++	<blocked dx="0" dy="-2" />
++	<blocked dx="1" dy="-2" />
++	<blocked dx="1" dy="-1" />
++	<blocked dx="1" dy="0" />
++	<blocked dx="2" dy="-1" />
++	<blocked dx="2" dy="0" />
++	<blocked dx="-2" dy="-3" />
++	<blocked dx="-1" dy="-4" />
++	<blocked dx="-2" dy="-4" />
++	<blocked dx="-2" dy="-5" />
++	<blocked dx="3" dy="0" />
++	<blocked dx="3" dy="1" />
++	<blocked dx="4" dy="4" />
++	<blocked dx="4" dy="3" />
++	<blocked dx="5" dy="3" />
++	<blocked dx="3" dy="2" />
++	<blocked dx="3" dy="3" />
++	<blocked dx="5" dy="2" />
++	<blocked dx="5" dy="1" />
++	<blocked dx="4" dy="0" />
++	<blocked dx="-3" dy="-6" />
++	<blocked dx="-3" dy="-5" />
++	<blocked dx="-4" dy="-6" />
++	<blocked dx="-4" dy="-5" />
++	<blocked dx="-4" dy="-4" />
++	<blocked dx="-4" dy="-3" />
++	<blocked dx="-4" dy="-2" />
++	<blocked dx="-3" dy="-1" />
++	<blocked dx="-2" dy="0" />
++	<blocked dx="-1" dy="1" />
++	<blocked dx="-3" dy="-4" />
++	<blocked dx="-3" dy="-3" />
++	<blocked dx="-3" dy="-2" />
++	<blocked dx="2" dy="1" />
++	<blocked dx="2" dy="2" />
++	<blocked dx="2" dy="3" />
++	<blocked dx="4" dy="2" />
++	<blocked dx="-1" dy="2" />
++	<blocked dx="-2" dy="1" />
++	<blocked dx="-3" dy="0" />
++	<blocked dx="0" dy="2" />
++	<blocked dx="1" dy="3" />
++	<blocked dx="5" dy="4" />
++	<blocked dx="5" dy="5" />
++	<blocked dx="-4" dy="-1" />
++
++	<blocked dx="0" dy="3" block="false" />
++	<blocked dx="1" dy="-4" block="false" />
++	<blocked dx="2" dy="-3" block="false" />
++	<blocked dx="6" dy="1" block="false" />
++	<blocked dx="6" dy="2" block="false" />
++	<blocked dx="-2" dy="-6" block="false" />
++	<blocked dx="-2" dy="2" block="false" />
++	<blocked dx="-1" dy="3" block="false" />
++	<blocked dx="1" dy="4" block="false" />
++	<blocked dx="2" dy="4" block="false" />
++	<blocked dx="3" dy="4" block="false" />
++	<blocked dx="6" dy="3" block="false" />
++	<blocked dx="3" dy="5" block="false" />
++	<blocked dx="4" dy="6" block="false" />
++	<blocked dx="4" dy="5" block="false" />
++	<blocked dx="5" dy="6" block="false" />
++	<blocked dx="5" dy="7" block="false" />
++	<blocked dx="5" dy="0" block="false" />
++	<blocked dx="4" dy="-1" block="false" />
++	<blocked dx="3" dy="-2" block="false" />
++	<blocked dx="6" dy="4" block="false" />
++	<blocked dx="6" dy="5" block="false" />
++	<blocked dx="-5" dy="-3" block="false" />
++	<blocked dx="-5" dy="-5" block="false" />
++	<blocked dx="-5" dy="-6" block="false" />
++	<blocked dx="-5" dy="-7" block="false" />
++	<blocked dx="-5" dy="-8" block="false" />
++	<blocked dx="-4" dy="-7" block="false" />
++	<blocked dx="-3" dy="-7" block="false" />
++	<blocked dx="-5" dy="-4" block="false" />
++	<blocked dx="-5" dy="-2" block="false" />
++	<blocked dx="-3" dy="1" block="false" />
++	<blocked dx="2" dy="5" block="false" />
++	<blocked dx="-4" dy="0" block="false" />
++	<blocked dx="6" dy="6" block="false" />
++	<blocked dx="0" dy="-4" block="false" />
++	<blocked dx="-1" dy="-5" block="false" />
++	<blocked dx="-5" dy="-1" block="false" />
++
++	<door dx="3" dy="4" />
++
++	<constructionStack dx="5" dy="7" material="PLANK" buildrequired="9" />
++	<constructionStack dx="6" dy="6" material="STONE" buildrequired="3" />
++
++
++
++	<requestStack dx="0" dy="3" material="PLANK" />
++	<requestStack dx="2" dy="5" material="IRON" />
++	<requestStack dx="6" dy="5" material="GUN_POWDER" />
++	<bricklayer dx="-3" dy="1" direction="NORTH_EAST" />
++	<bricklayer dx="-2" dy="2" direction="NORTH_EAST" />
++	<bricklayer dx="-1" dy="3" direction="NORTH_EAST" />
++	<bricklayer dx="2" dy="4" direction="NORTH_EAST" />
++	<bricklayer dx="6" dy="5" direction="NORTH_WEST" />
++	<bricklayer dx="6" dy="3" direction="NORTH_WEST" />
++
++	<flag dx="-2" dy="2" />
++
++	<buildmark dx="4" dy="2" />
++	<buildmark dx="-3" dy="0" />
++	<buildmark dx="-3" dy="-5" />
++	<buildmark dx="4" dy="5" />
++	<buildmark dx="5" dy="1" />
++	<buildmark dx="-4" dy="-2" />
++
++
++	<workcenter dx="-1" dy="3"/>
++
++	<image file="34" type="GUI" for="GUI" image="0" sequence="111"/>
++    <image file="33" type="SETTLER" for="FINAL" image="0" sequence="34"/>
++    <image file="33" type="SETTLER" for="BUILD" image="1" sequence="34"/>
++    <image file="33" type="SETTLER" for="FINAL" image="2" sequence="34"/>
++
++</building>
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
+new file mode 100644
+index 000000000..1038ed633
+--- /dev/null
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
+@@ -0,0 +1,141 @@
++<?xml version="1.1" encoding="UTF-8"?><!DOCTYPE building SYSTEM "../building.dtd">
++<building worker="MELTER" workradius="0">
++
++  	<ground groundtype="GRASS" />
++	<ground groundtype="EARTH" />
++	<ground groundtype="FLATTENED" />
++
++	<blocked dx="2" dy="0" />
++	<blocked dx="1" dy="0" />
++	<blocked dx="1" dy="1" />
++	<blocked dx="0" dy="0" />
++	<blocked dx="0" dy="-1" />
++	<blocked dx="0" dy="-2" />
++	<blocked dx="1" dy="-1" />
++	<blocked dx="2" dy="-1" />
++	<blocked dx="1" dy="-2" />
++	<blocked dx="0" dy="-3" />
++	<blocked dx="-1" dy="-4" />
++	<blocked dx="-2" dy="-5" />
++	<blocked dx="-3" dy="-2" />
++	<blocked dx="-3" dy="-1" />
++	<blocked dx="-3" dy="0" />
++	<blocked dx="-2" dy="1" />
++	<blocked dx="-1" dy="2" />
++	<blocked dx="0" dy="3" />
++	<blocked dx="1" dy="3" />
++	<blocked dx="1" dy="2" />
++	<blocked dx="0" dy="1" />
++	<blocked dx="0" dy="2" />
++	<blocked dx="-1" dy="-3" />
++	<blocked dx="-2" dy="-4" />
++	<blocked dx="-2" dy="-3" />
++	<blocked dx="-1" dy="-2" />
++	<blocked dx="-2" dy="-2" />
++	<blocked dx="-1" dy="-1" />
++	<blocked dx="-2" dy="-1" />
++	<blocked dx="-1" dy="0" />
++	<blocked dx="-2" dy="0" />
++	<blocked dx="-1" dy="1" />
++	<blocked dx="-3" dy="1" />
++	<blocked dx="3" dy="0" />
++	<blocked dx="3" dy="1" />
++	<blocked dx="2" dy="1" />
++	<blocked dx="2" dy="2" />
++	<blocked dx="2" dy="3" />
++	<blocked dx="2" dy="4" />
++	<blocked dx="2" dy="5" />
++	<blocked dx="1" dy="4" />
++	<blocked dx="1" dy="5" />
++	<blocked dx="0" dy="4" />
++	<blocked dx="0" dy="5" />
++	<blocked dx="-1" dy="3" />
++	<blocked dx="-2" dy="2" />
++	<blocked dx="-2" dy="3" />
++	<blocked dx="-3" dy="2" />
++	<blocked dx="0" dy="-4" />
++	<blocked dx="1" dy="-3" />
++	<blocked dx="2" dy="-2" />
++	<blocked dx="3" dy="-1" />
++	<blocked dx="-1" dy="-5" />
++	<blocked dx="1" dy="6" />
++	<blocked dx="-3" dy="3" />
++	<blocked dx="-1" dy="4" />
++	<blocked dx="-1" dy="5" />
++	<blocked dx="0" dy="6" />
++
++	<blocked dx="3" dy="2" block="false" />
++	<blocked dx="3" dy="3" block="false" />
++	<blocked dx="-3" dy="-6" block="false" />
++	<blocked dx="-2" dy="-6" block="false" />
++	<blocked dx="-4" dy="-3" block="false" />
++	<blocked dx="3" dy="5" block="false" />
++	<blocked dx="3" dy="4" block="false" />
++	<blocked dx="4" dy="0" block="false" />
++	<blocked dx="4" dy="1" block="false" />
++	<blocked dx="4" dy="2" block="false" />
++	<blocked dx="-4" dy="0" block="false" />
++	<blocked dx="-4" dy="-1" block="false" />
++	<blocked dx="-4" dy="-2" block="false" />
++	<blocked dx="-3" dy="-3" block="false" />
++	<blocked dx="-3" dy="-4" block="false" />
++	<blocked dx="-3" dy="-5" block="false" />
++	<blocked dx="-1" dy="-6" block="false" />
++	<blocked dx="0" dy="-5" block="false" />
++	<blocked dx="1" dy="-4" block="false" />
++	<blocked dx="2" dy="-3" block="false" />
++	<blocked dx="3" dy="-2" block="false" />
++	<blocked dx="4" dy="-1" block="false" />
++	<blocked dx="3" dy="6" block="false" />
++	<blocked dx="1" dy="7" block="false" />
++	<blocked dx="2" dy="7" block="false" />
++	<blocked dx="-2" dy="4" block="false" />
++	<blocked dx="-3" dy="4" block="false" />
++	<blocked dx="-4" dy="3" block="false" />
++	<blocked dx="-4" dy="1" block="false" />
++	<blocked dx="-4" dy="2" block="false" />
++	<blocked dx="3" dy="7" block="false" />
++	<blocked dx="4" dy="3" block="false" />
++	<blocked dx="4" dy="4" block="false" />
++	<blocked dx="4" dy="5" block="false" />
++	<blocked dx="-2" dy="5" block="false" />
++	<blocked dx="-1" dy="6" block="false" />
++	<blocked dx="0" dy="7" block="false" />
++	<blocked dx="2" dy="6" block="false" />
++
++	<door dx="3" dy="2" />
++
++	<constructionStack dx="3" dy="5" material="STONE" buildrequired="3" />
++	<constructionStack dx="2" dy="6" material="PLANK" buildrequired="5" />
++	<requestStack dx="-4" dy="3" material="COAL" />
++	<requestStack dx="4" dy="5" material="SULFUR" />
++	<offerStack dx="4" dy="1" material="GUN_POWDER" />
++
++	<bricklayer dx="3" dy="5" direction="NORTH_WEST" />
++	<bricklayer dx="3" dy="4" direction="NORTH_WEST" />
++	<bricklayer dx="3" dy="3" direction="NORTH_WEST" />
++	<bricklayer dx="4" dy="1" direction="NORTH_WEST" />
++	<bricklayer dx="-2" dy="5" direction="NORTH_EAST" />
++	<bricklayer dx="-1" dy="6" direction="NORTH_EAST" />
++
++	<flag dx="0" dy="-3" />
++
++	<buildmark dx="-3" dy="1" />
++	<buildmark dx="-3" dy="-5" />
++	<buildmark dx="-2" dy="-5" />
++	<buildmark dx="3" dy="-1" />
++	<buildmark dx="2" dy="4" />
++	<buildmark dx="1" dy="6" />
++
++	<smokePosition dx="-2" dy="1"/>
++
++	<moltenMetal dx="0" dy="0"/>
++
++	<meltInput dx="-2" dy="4" direction="NORTH_EAST" material="SULFUR"/>
++	<meltOutput dx="2" dy="7" direction="NORTH_WEST" material="GUN_POWDER"/>
++
++	<image file="34" for="GUI" type="GUI" sequence="105" image="0"/>
++    <image file="33" type="SETTLER" for="FINAL" image="0" sequence="28"/>
++    <image file="33" type="SETTLER" for="BUILD" image="1" sequence="28"/>
++
++</building>
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/EBuildingsCategory.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/EBuildingsCategory.java
+index ae1963a8d..4869767e0 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/EBuildingsCategory.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/EBuildingsCategory.java
+@@ -37,7 +37,8 @@ public enum EBuildingsCategory {
+ 			EBuildingType.TOOLSMITH,
+ 			EBuildingType.CHARCOAL_BURNER,
+ 			EBuildingType.SULFURMINE,
+-			EBuildingType.GEMSMINE),
++			EBuildingType.GEMSMINE,
++			EBuildingType.GUNPOWDER_MAKER),
+ 	BUILDINGS_CATEGORY_FOOD(
+ 			EBuildingType.FISHER,
+ 			EBuildingType.FARM,
+@@ -61,7 +62,8 @@ public enum EBuildingsCategory {
+ 			EBuildingType.WEAPONSMITH,
+ 			EBuildingType.BARRACK,
+ 			EBuildingType.DOCKYARD,
+-			EBuildingType.HOSPITAL),
++			EBuildingType.HOSPITAL,
++			EBuildingType.CANNON_HALL),
+ 	BUILDINGS_CATEGORY_SOCIAL(
+ 			EBuildingType.SMALL_LIVINGHOUSE,
+ 			EBuildingType.MEDIUM_LIVINGHOUSE,
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index 8f25f5b22..47a4364e7 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -900,7 +900,7 @@ public class MapObjectDrawer {
+ 
+ 			IBuilding building = ((IGraphicsBuildingWorker)movable).getGarrisonedBuilding();
+ 
+-			if(building != null) {
++			if(building != null && !building.getBuildingVariant().isVariantOf(EBuildingType.GUNPOWDER_MAKER)) {
+ 				ShortPoint2D position = building.getBuildingVariant().getMoltenMetalPosition().calculatePoint(building.getPosition());
+ 				int metalHeight = context.getHeight(position.x, position.y);
+ 
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index 56f93c4dc..6a76a4c09 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -57,6 +57,8 @@ building_BEEKEEPING    = Včelín
+ building_DISTILLERY    = Palírna
+ building_LABORATORY    = Laboratoř
+ building_MEAD_BREWERY  = Medovírna
++building_GUNPOWDER_MAKER = Výrobna střelného prachu
++building_CANNON_HALL   = Dělová dílna
+ 
+ # soldiers
+ soldier_SWORDSMAN = Šermíř
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+index e9e15c254..b63f1d455 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+@@ -63,6 +63,8 @@ building_BEEKEEPING    = Imkerei
+ building_DISTILLERY    = Destille
+ building_LABORATORY    = Laboratorium
+ building_MEAD_BREWERY  = Metwinzerei
++building_GUNPOWDER_MAKER = Pulvermacherei
++building_CANNON_HALL   = Kanonenwerkstatt
+ 
+ # manna
+ soldier_SWORDSMAN = Schwertkämpfer
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index 63c977cfd..86b4c3ac3 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -63,6 +63,8 @@ building_BEEKEEPING    = Beekeeping
+ building_DISTILLERY    = Distillery
+ building_LABORATORY    = Laboratory
+ building_MEAD_BREWERY  = Mead Winery
++building_GUNPOWDER_MAKER = Gunpowder Maker
++building_CANNON_HALL   = Cannon Hall
+ 
+ # manna
+ soldier_SWORDSMAN = Swordsman
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index f4e336c82..ba8e7dba3 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -165,6 +165,16 @@ MELTER, ACTION1, NO_MATERIAL, EAST       = 31, 84, 48, 1
+ MELTER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 84, 60, 1
+ 
+ SETTLER_MATERIAL(MELTER, IRON, 31, 83)
++
++# Gunpowder maker (placeholder sprites: sulfur is shown like iron ore, gunpowder like iron)
++SETTLER_MATERIAL(MELTER, SULFUR, 31, 80)
++SETTLER_MATERIAL(MELTER, GUN_POWDER, 31, 83)
++
++MELTER, BEND_DOWN, SULFUR, NORTH_WEST = 31, 81, 0,  4
++MELTER, RAISE_UP, SULFUR, NORTH_WEST  = 31, 81, 3, -4
++MELTER, BEND_DOWN, SULFUR, NORTH_EAST = 31, 82, 0,  4
++MELTER, RAISE_UP, SULFUR, NORTH_EAST  = 31, 82, 3, -4
++
+ SETTLER_MATERIAL(MELTER, COAL, 31, 122)
+ 
+ MELTER, BEND_DOWN, COAL, NORTH_WEST = 31, 123, 3, -4
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+index 91c360cd5..ee16b7a7d 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+@@ -943,6 +943,7 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 		case DISTILLERY:
+ 		case LABORATORY:
+ 		case MEAD_BREWERY:
++		case GUNPOWDER_MAKER:
+ 			return new WorkerBuilding(type, player, position, buildingsGrid);
+ 
+ 		case DOCKYARD:
+@@ -988,6 +989,7 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 			return new BigTemple(player, position, buildingsGrid);
+ 
+ 		case LOOKOUT_TOWER:
++		case CANNON_HALL:
+ 			return new DefaultBuilding(type, player, position, buildingsGrid);
+ 
+ 		default:
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapBuildingType.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapBuildingType.java
+index 937b9f6ec..fec9590da 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapBuildingType.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapBuildingType.java
+@@ -63,7 +63,7 @@ public enum EOriginalMapBuildingType {
+ 	GEMSMINE(EBuildingType.GEMSMINE),
+ 	Brauerei(EBuildingType.BREWERY),
+ 	CHARCOAL_BURNER(EBuildingType.CHARCOAL_BURNER),
+-	Pulvermacherei(null),
++	Pulvermacherei(EBuildingType.GUNPOWDER_MAKER),
+ 	Pyramide(EBuildingType.BIG_TEMPLE),
+ 	Sphinx(EBuildingType.TEMPLE),
+ 	BIG_TEMPLE(EBuildingType.BIG_TEMPLE), // TODO : does not work?!
+@@ -71,7 +71,7 @@ public enum EOriginalMapBuildingType {
+ 	grosse_Pagode(EBuildingType.BIG_TEMPLE),
+ 	kleine_Pagode(EBuildingType.TEMPLE),
+ 	Ballistenwerkstatt(null),
+-	Kanonenwerkstatt(null),
++	Kanonenwerkstatt(EBuildingType.CANNON_HALL),
+ 	DONKEY_FARM(EBuildingType.DONKEY_FARM),
+ 	grosser_Gong(null),
+ 	BEEKEEPING(EBuildingType.BEEKEEPING),
+PATCH_EOF
+cat > "$WORK/patches/38-cannon-hall-icons.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+index c27b2dd3b..451cd80c1 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+@@ -399,11 +399,35 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 			addSettlersInfo(layout.background, true);
+ 		} else if (building.getFreeSettlersForSoldiers() >= 0) {
+ 			addSettlersInfo(layout.background, false);
++		} else if (building.getBuildingVariant().isVariantOf(EBuildingType.CANNON_HALL)) {
++			addCannonHallIcons(layout.background);
+ 		}
+ 
+ 		return layout._root;
+ 	}
+ 
++	/**
++	 * Adds the row with the small icons of the cannon and of the cannon ammunition below the picture of the Cannon Hall. In the original game
++	 * these are big buttons on the left of the picture; here the picture stays where it is and the icons have the size of the material icons.
++	 * They use the same place as the workers of a construction site / the settlers info of other buildings.
++	 */
++	private void addCannonHallIcons(UIPanel background) {
++		int guiFile = building.getPlayer().getCivilisation().getFileIndex() * 10 + 4;
++		float top = 1 - (INFO_TOP_PX + 1) / PANEL_HEIGHT_PX;
++		float iconHeight = CANNON_ICON_PX / PANEL_HEIGHT_PX;
++		float iconWidth = CANNON_ICON_PX / PANEL_WIDTH_PX;
++		float gap = CANNON_ICON_GAP_PX / PANEL_WIDTH_PX;
++		float left = (1 - (2 * iconWidth + gap)) / 2;
++
++		UIPanel cannon = new UIPanel();
++		cannon.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, 243, 0));
++		background.addChild(cannon, left, top - iconHeight, left + iconWidth, top);
++
++		UIPanel ammo = new UIPanel();
++		ammo.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, 249, 0));
++		background.addChild(ammo, left + iconWidth + gap, top - iconHeight, left + 2 * iconWidth + gap, top);
++	}
++
+ 	/**
+ 	 * Adds the line with the settlers that are still coming out of a residential building (it disappears when all are out) or the free settlers
+ 	 * of a barracks. It uses the same place as the workers of a construction site.
+@@ -462,6 +486,9 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	private static final float INFO_TOP_PX = 352 - 219;
+ 	private static final float INFO_HEIGHT_PX = 26;
+ 	private static final float INFO_ICON_WIDTH_PX = 14.6f;
++	/** Size of the cannon / ammunition icons of the Cannon Hall (same as the material icons) and the gap between them. */
++	private static final float CANNON_ICON_PX = 24;
++	private static final float CANNON_ICON_GAP_PX = 8;
+ 
+ 	/**
+ 	 * Adds the numbers of diggers and bricklayers (working / limit) of a construction site with the arrows to change the limits.
+PATCH_EOF
+cat > "$WORK/patches/39-cannon-hall-worker.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+index 288dc2ccc..3b3a5e3fd 100644
+--- a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <!DOCTYPE building SYSTEM "../building.dtd" >
+-<building worker="" workradius="0">
++<building worker="MELTER" workradius="0">
+ 	<ground groundtype="GRASS"/>
+ 	<ground groundtype="EARTH"/>
+ 	<ground groundtype="FLATTENED"/>
+@@ -113,8 +113,8 @@
+ 
+ 
+ 
+-	<requestStack dx="0" dy="3" material="PLANK" />
+-	<requestStack dx="2" dy="5" material="IRON" />
++	<requestStack dx="5" dy="7" material="PLANK" />
++	<requestStack dx="4" dy="6" material="IRON" />
+ 	<requestStack dx="6" dy="5" material="GUN_POWDER" />
+ 	<bricklayer dx="-3" dy="1" direction="NORTH_EAST" />
+ 	<bricklayer dx="-2" dy="2" direction="NORTH_EAST" />
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+index ee16b7a7d..7b43ce795 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+@@ -944,6 +944,7 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 		case LABORATORY:
+ 		case MEAD_BREWERY:
+ 		case GUNPOWDER_MAKER:
++		case CANNON_HALL:
+ 			return new WorkerBuilding(type, player, position, buildingsGrid);
+ 
+ 		case DOCKYARD:
+@@ -989,7 +990,6 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 			return new BigTemple(player, position, buildingsGrid);
+ 
+ 		case LOOKOUT_TOWER:
+-		case CANNON_HALL:
+ 			return new DefaultBuilding(type, player, position, buildingsGrid);
+ 
+ 		default:
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index a7f86b8ed..48366640a 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -42,6 +42,11 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 
+ 	private IManageableWorker worker;
+ 
++	/**
++	 * Cannon ammunition produced inside of a Cannon Hall (the worker carries gunpowder and iron in, nothing is carried out).
++	 */
++	private int storedCannonAmmo = 0;
++
+ 	/**
+ 	 * Points where we need to clean up pigs or donkeys.
+ 	 */
+@@ -51,6 +56,14 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		super(type, player, position, buildingsGrid);
+ 	}
+ 
++	public int getStoredCannonAmmo() {
++		return storedCannonAmmo;
++	}
++
++	public void addStoredCannonAmmo() {
++		storedCannonAmmo++;
++	}
++
+ 	@Override
+ 	public final EMapObjectType getFlagType() {
+ 		return EMapObjectType.FLAG_ROOF;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index a51b5d3de..408109abe 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -8,6 +8,7 @@ import jsettlers.common.movable.EDirection;
+ import jsettlers.common.movable.EMovableAction;
+ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
++import jsettlers.logic.buildings.workers.WorkerBuilding;
+ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.MovableManager;
+ import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
+@@ -27,8 +28,46 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 		MovableManager.registerBehaviour(EMovableType.MELTER, new Root<>(createMelterBehaviour()));
+ 	}
+ 
++	/** The Cannon Hall stores at most this many pieces of ammunition. */
++	private static final int MAX_CANNON_AMMO = 20;
++	private static final int CANNON_AMMO_PRODUCTION_TIME = 4000;
++
+ 	private static Node<MelterMovable> createMelterBehaviour() {
+-		return busyWorkCycle(MelterMovable::melterWorkPreconditions,
++		return busyWorkCycle(MelterMovable::workPreconditions,
++				selector(
++						sequence(condition(MelterMovable::isCannonHall), createCannonHallWork()),
++						sequence(condition(mov -> !mov.isCannonHall()), createMeltWork())
++				)
++		);
++	}
++
++	/**
++	 * The worker of the Cannon Hall fetches iron and gunpowder from the stacks in front of the building, carries them inside and comes out again.
++	 * Preliminary: one iron and one gunpowder become one piece of ammunition that is stored in the building (planks are for the cannons later).
++	 */
++	private static Node<MelterMovable> createCannonHallWork() {
++		return sequence(
++				goToInputStack(EMaterialType.IRON),
++				setDirectionNode(EDirection.NORTH_WEST),
++				take(mov -> EMaterialType.IRON, true),
++				enterHome(),
++				setMaterialNode(EMaterialType.NO_MATERIAL),
++				sleep(1000),
++				show(),
++
++				goToInputStack(EMaterialType.GUN_POWDER),
++				setDirectionNode(EDirection.NORTH_WEST),
++				take(mov -> EMaterialType.GUN_POWDER, true),
++				enterHome(),
++				setMaterialNode(EMaterialType.NO_MATERIAL),
++				sleep(CANNON_AMMO_PRODUCTION_TIME),
++				action(MelterMovable::addCannonAmmo),
++				show()
++		);
++	}
++
++	private static Node<MelterMovable> createMeltWork() {
++		return (
+ 				sequence(
+ 					goToInputStack(MelterMovable::getInputMaterial),
+ 					setDirectionNode(EDirection.NORTH_WEST),
+@@ -56,6 +95,30 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 		);
+ 	}
+ 
++	private static Node<MelterMovable> workPreconditions() {
++		return selector(
++				sequence(condition(MelterMovable::isCannonHall), cannonHallWorkPreconditions()),
++				sequence(condition(mov -> !mov.isCannonHall()), melterWorkPreconditions())
++		);
++	}
++
++	private static Node<MelterMovable> cannonHallWorkPreconditions() {
++		return sequence(
++				isAllowedToWork(),
++				inputStackNotEmpty(EMaterialType.IRON),
++				inputStackNotEmpty(EMaterialType.GUN_POWDER),
++				condition(mov -> ((WorkerBuilding) mov.building).getStoredCannonAmmo() < MAX_CANNON_AMMO)
++		);
++	}
++
++	private boolean isCannonHall() {
++		return building != null && building.getBuildingVariant().getType() == EBuildingType.CANNON_HALL;
++	}
++
++	private void addCannonAmmo() {
++		((WorkerBuilding) building).addStoredCannonAmmo();
++	}
++
+ 	private static Node<MelterMovable> dropIntoMeltingPot() {
+ 		return sequence(
+ 				goToPos(MelterMovable::getInputPoint),
+PATCH_EOF
+cat > "$WORK/patches/40-gunpowder-worker.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+index 4e2e76126..9437375b2 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+@@ -83,6 +83,9 @@ public enum EMovableType {
+ 	DISTILLER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 	ALCHEMIST(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 	MEAD_BREWER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
++
++	/** Worker of the Asian Gunpowder Maker (appended at the end to keep save/network ordinals stable). */
++	GUNPOWDER_WORKER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 	;
+ 
+ 	/**
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
+index 1038ed633..f0e555190 100644
+--- a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.1" encoding="UTF-8"?><!DOCTYPE building SYSTEM "../building.dtd">
+-<building worker="MELTER" workradius="0">
++<building worker="GUNPOWDER_WORKER" workradius="0">
+ 
+   	<ground groundtype="GRASS" />
+ 	<ground groundtype="EARTH" />
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/SettlersStatisticsPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/SettlersStatisticsPanel.java
+index 6b06018ed..748e0d692 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/SettlersStatisticsPanel.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/SettlersStatisticsPanel.java
+@@ -164,7 +164,8 @@ public class SettlersStatisticsPanel extends AbstractContentProvider implements
+ 				EMovableType.WINEGROWER, EMovableType.CHARCOAL_BURNER,
+ 				EMovableType.STONECUTTER, EMovableType.BREWER,
+ 				EMovableType.RICE_FARMER, EMovableType.DISTILLER,
+-				EMovableType.ALCHEMIST, EMovableType.MEAD_BREWER);
++				EMovableType.ALCHEMIST, EMovableType.MEAD_BREWER,
++				EMovableType.GUNPOWDER_WORKER);
+ 	}
+ 
+ 	private int calculateMovableCount(ISettlerInformation settlerInformation, Set<EMovableType> movableTypes) {
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index 6a76a4c09..c4c2fca2d 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -402,6 +402,7 @@ movable_STONECUTTER = Kameník
+ movable_SAWMILLER = Pilař
+ movable_FORESTER = Lesník
+ movable_MELTER = Hutník
++movable_GUNPOWDER_WORKER = Výrobce střelného prachu
+ movable_MINER = Horník
+ movable_FISHERMAN = Rybář
+ movable_FARMER = Farmář
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+index b63f1d455..d1442c33a 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+@@ -398,6 +398,7 @@ movable_STONECUTTER = Steinmetz
+ movable_SAWMILLER = Sägewerker
+ movable_FORESTER = Förster
+ movable_MELTER = Schmelzer
++movable_GUNPOWDER_WORKER = Pulvermacher
+ movable_MINER = Minenarbeiter
+ movable_FISHERMAN = Fischer
+ movable_FARMER = Bauer
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index 86b4c3ac3..ee59f4e5b 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -408,6 +408,7 @@ movable_STONECUTTER = Stonecutter
+ movable_SAWMILLER = Sawmiller
+ movable_FORESTER = Forester
+ movable_MELTER = Metallurgist
++movable_GUNPOWDER_WORKER = Gunpowder Maker
+ movable_MINER = Miner
+ movable_FISHERMAN = Fisherman
+ movable_FARMER = Farmer
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index ba8e7dba3..b1f615a38 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -166,14 +166,38 @@ MELTER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 84, 60, 1
+ 
+ SETTLER_MATERIAL(MELTER, IRON, 31, 83)
+ 
+-# Gunpowder maker (placeholder sprites: sulfur is shown like iron ore, gunpowder like iron)
+-SETTLER_MATERIAL(MELTER, SULFUR, 31, 80)
+-SETTLER_MATERIAL(MELTER, GUN_POWDER, 31, 83)
+-
+-MELTER, BEND_DOWN, SULFUR, NORTH_WEST = 31, 81, 0,  4
+-MELTER, RAISE_UP, SULFUR, NORTH_WEST  = 31, 81, 3, -4
+-MELTER, BEND_DOWN, SULFUR, NORTH_EAST = 31, 82, 0,  4
+-MELTER, RAISE_UP, SULFUR, NORTH_EAST  = 31, 82, 3, -4
++# GUNPOWDER_WORKER movables (the worker with the green-red headband, file 31 sequences 163-171)
++SETTLER_MATERIAL(GUNPOWDER_WORKER, NO_MATERIAL, 31, 169)
++SETTLER_MATERIAL(GUNPOWDER_WORKER, COAL, 31, 165)
++SETTLER_MATERIAL(GUNPOWDER_WORKER, SULFUR, 31, 167)
++SETTLER_MATERIAL(GUNPOWDER_WORKER, GUN_POWDER, 31, 163)
++
++GUNPOWDER_WORKER, BEND_DOWN, NO_MATERIAL, NORTH_WEST = 31, 170, 0,  4
++GUNPOWDER_WORKER, RAISE_UP, NO_MATERIAL, NORTH_WEST  = 31, 170, 3, -4
++GUNPOWDER_WORKER, BEND_DOWN, NO_MATERIAL, NORTH_EAST = 31, 171, 0,  4
++GUNPOWDER_WORKER, RAISE_UP, NO_MATERIAL, NORTH_EAST  = 31, 171, 3, -4
++
++GUNPOWDER_WORKER, BEND_DOWN, COAL, NORTH_WEST = 31, 166, 0,  9
++GUNPOWDER_WORKER, RAISE_UP, COAL, NORTH_WEST  = 31, 166, 8, -9
++GUNPOWDER_WORKER, BEND_DOWN, COAL, NORTH_EAST = 31, 166, 0,  9
++GUNPOWDER_WORKER, RAISE_UP, COAL, NORTH_EAST  = 31, 166, 8, -9
++
++GUNPOWDER_WORKER, BEND_DOWN, SULFUR, NORTH_WEST = 31, 168, 0,  9
++GUNPOWDER_WORKER, RAISE_UP, SULFUR, NORTH_WEST  = 31, 168, 8, -9
++GUNPOWDER_WORKER, BEND_DOWN, SULFUR, NORTH_EAST = 31, 168, 0,  9
++GUNPOWDER_WORKER, RAISE_UP, SULFUR, NORTH_EAST  = 31, 168, 8, -9
++
++GUNPOWDER_WORKER, BEND_DOWN, GUN_POWDER, NORTH_WEST = 31, 164, 7, -4
++GUNPOWDER_WORKER, RAISE_UP, GUN_POWDER, NORTH_WEST  = 31, 164, 4,  4
++GUNPOWDER_WORKER, BEND_DOWN, GUN_POWDER, NORTH_EAST = 31, 164, 7, -4
++GUNPOWDER_WORKER, RAISE_UP, GUN_POWDER, NORTH_EAST  = 31, 164, 4,  4
++
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, SOUTH_WEST = 31, 169,  0, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, WEST       = 31, 169, 12, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, NORTH_WEST = 31, 169, 24, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, NORTH_EAST = 31, 169, 36, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, EAST       = 31, 169, 48, 1
++GUNPOWDER_WORKER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 169, 60, 1
+ 
+ SETTLER_MATERIAL(MELTER, COAL, 31, 122)
+ 
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java
+index e16706af5..3c5ede856 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java
+@@ -1115,6 +1115,9 @@ public abstract class Movable implements ILogicMovable, FoWTask {
+ 			case MELTER:
+ 				return new MelterMovable(grid, position, player, movable);
+ 
++			case GUNPOWDER_WORKER:
++				return new MelterMovable(grid, EMovableType.GUNPOWDER_WORKER, position, player, movable);
++
+ 			case MINER:
+ 				return new MinerMovable(grid, position, player, movable);
+ 
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index 408109abe..91c457b7a 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -21,11 +21,16 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	private static final long serialVersionUID = 1L;
+ 
+ 	public MelterMovable(AbstractMovableGrid grid, ShortPoint2D position, Player player, Movable replace) {
+-		super(grid, EMovableType.MELTER, position, player, replace);
++		this(grid, EMovableType.MELTER, position, player, replace);
++	}
++
++	public MelterMovable(AbstractMovableGrid grid, EMovableType movableType, ShortPoint2D position, Player player, Movable replace) {
++		super(grid, movableType, position, player, replace);
+ 	}
+ 
+ 	static {
+ 		MovableManager.registerBehaviour(EMovableType.MELTER, new Root<>(createMelterBehaviour()));
++		MovableManager.registerBehaviour(EMovableType.GUNPOWDER_WORKER, new Root<>(createMelterBehaviour()));
+ 	}
+ 
+ 	/** The Cannon Hall stores at most this many pieces of ammunition. */
+PATCH_EOF
+cat > "$WORK/patches/41-gunpowder-worker-fallback.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index b1f615a38..98d71c926 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -167,6 +167,13 @@ MELTER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 84, 60, 1
+ SETTLER_MATERIAL(MELTER, IRON, 31, 83)
+ 
+ # GUNPOWDER_WORKER movables (the worker with the green-red headband, file 31 sequences 163-171)
++# fallbacks (lower priority than the specific lines below): never show the default bearer picture
++GUNPOWDER_WORKER, *, *, * = 31, 169, 0, 1
++SETTLER_MATERIAL(GUNPOWDER_WORKER, *, 31, 169)
++GUNPOWDER_WORKER, BEND_DOWN, *, * = 31, 170, 0,  4
++GUNPOWDER_WORKER, RAISE_UP, *, *  = 31, 170, 3, -4
++GUNPOWDER_WORKER, ACTION1, *, *   = 31, 169, 0,  1
++
+ SETTLER_MATERIAL(GUNPOWDER_WORKER, NO_MATERIAL, 31, 169)
+ SETTLER_MATERIAL(GUNPOWDER_WORKER, COAL, 31, 165)
+ SETTLER_MATERIAL(GUNPOWDER_WORKER, SULFUR, 31, 167)
+PATCH_EOF
+cat > "$WORK/patches/42-gunpowder-old-saves.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/settlerimages/SettlerImageMap.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/settlerimages/SettlerImageMap.java
+index de975a306..ca997a30c 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/settlerimages/SettlerImageMap.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/settlerimages/SettlerImageMap.java
+@@ -21,10 +21,13 @@ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ 
+ import jsettlers.common.CommonConstants;
++import jsettlers.common.buildings.EBuildingType;
++import jsettlers.common.buildings.IBuilding;
+ import jsettlers.common.material.EMaterialType;
+ import jsettlers.common.movable.EDirection;
+ import jsettlers.common.movable.EMovableAction;
+ import jsettlers.common.movable.EMovableType;
++import jsettlers.common.movable.IGraphicsBuildingWorker;
+ import jsettlers.common.movable.IGraphicsMovable;
+ import jsettlers.common.player.ECivilisation;
+ import jsettlers.graphics.image.Image;
+@@ -321,7 +324,15 @@ public final class SettlerImageMap {
+ 				progress += .5f;
+ 			}
+ 		}
+-		return getImageForSettler(stealthCiv!=null?stealthCiv:movable.getPlayer().getCivilisation(), stealthCiv!=null?EMovableType.BEARER:movable.getMovableType(),
++		EMovableType type = stealthCiv != null ? EMovableType.BEARER : movable.getMovableType();
++		if (type == EMovableType.MELTER && movable instanceof IGraphicsBuildingWorker) {
++			// Games saved before the Gunpowder Maker got its own worker still contain smelters working in it: show them with the gunpowder worker pictures
++			IBuilding home = ((IGraphicsBuildingWorker) movable).getGarrisonedBuilding();
++			if (home != null && home.getBuildingVariant().isVariantOf(EBuildingType.GUNPOWDER_MAKER)) {
++				type = EMovableType.GUNPOWDER_WORKER;
++			}
++		}
++		return getImageForSettler(stealthCiv!=null?stealthCiv:movable.getPlayer().getCivilisation(), type,
+ 				movable.getAction(), movable.getMaterial(),
+ 				movable.getDirection(), progress);
+ 	}
+PATCH_EOF
+cat > "$WORK/patches/43-cannon-ammo-production.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index 48366640a..1260db85a 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -47,6 +47,10 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	 */
+ 	private int storedCannonAmmo = 0;
+ 
++	/** Iron and gunpowder that the worker of a Cannon Hall has already carried inside for the next batch of ammunition. */
++	private int ammoIron = 0;
++	private int ammoGunpowder = 0;
++
+ 	/**
+ 	 * Points where we need to clean up pigs or donkeys.
+ 	 */
+@@ -60,8 +64,27 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		return storedCannonAmmo;
+ 	}
+ 
+-	public void addStoredCannonAmmo() {
+-		storedCannonAmmo++;
++	public int getAmmoIron() {
++		return ammoIron;
++	}
++
++	public int getAmmoGunpowder() {
++		return ammoGunpowder;
++	}
++
++	public void addAmmoMaterial(EMaterialType material) {
++		if (material == EMaterialType.IRON) {
++			ammoIron++;
++		} else if (material == EMaterialType.GUN_POWDER) {
++			ammoGunpowder++;
++		}
++	}
++
++	/** Uses up the material of a batch and adds the finished cannonballs. */
++	public void finishAmmoBatch(int ironCost, int gunpowderCost, int amount) {
++		ammoIron -= ironCost;
++		ammoGunpowder -= gunpowderCost;
++		storedCannonAmmo += amount;
+ 	}
+ 
+ 	@Override
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index 91c457b7a..d49c84353 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -33,8 +33,17 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 		MovableManager.registerBehaviour(EMovableType.GUNPOWDER_WORKER, new Root<>(createMelterBehaviour()));
+ 	}
+ 
+-	/** The Cannon Hall stores at most this many pieces of ammunition. */
+-	private static final int MAX_CANNON_AMMO = 20;
++	/**
++	 * Production data of the Cannon Hall (taken from the original game as far as known, to be checked against the original):
++	 * one batch of ammunition needs 3 iron and 6 gunpowder and gives 6 cannonballs. A cannon (later) needs 3 planks, 8 iron and 6 gunpowder
++	 * and is delivered together with a batch of 6 cannonballs.
++	 */
++	private static final int AMMO_IRON_COST = 3;
++	private static final int AMMO_GUNPOWDER_COST = 6;
++	private static final int AMMO_PER_BATCH = 6;
++	/** The Cannon Hall stores at most this many pieces of ammunition (a few batches). */
++	private static final int MAX_CANNON_AMMO = 24;
++	/** Time in milliseconds the worker needs inside to make one batch of ammunition once all material is there. */
+ 	private static final int CANNON_AMMO_PRODUCTION_TIME = 4000;
+ 
+ 	private static Node<MelterMovable> createMelterBehaviour() {
+@@ -47,26 +56,34 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	}
+ 
+ 	/**
+-	 * The worker of the Cannon Hall fetches iron and gunpowder from the stacks in front of the building, carries them inside and comes out again.
+-	 * Preliminary: one iron and one gunpowder become one piece of ammunition that is stored in the building (planks are for the cannons later).
++	 * The worker of the Cannon Hall fetches iron and gunpowder from the stacks in front of the building, one piece at a time, carries it inside and
++	 * comes out again. As soon as 3 iron and 6 gunpowder are inside, he needs some time to make a batch of 6 cannonballs that are stored in the building
++	 * (planks are for the cannons later).
+ 	 */
+ 	private static Node<MelterMovable> createCannonHallWork() {
++		return selector(
++				sequence(condition(MelterMovable::needsAmmoIron), inputStackNotEmpty(EMaterialType.IRON), fetchForAmmo(EMaterialType.IRON)),
++				sequence(condition(MelterMovable::needsAmmoGunpowder), inputStackNotEmpty(EMaterialType.GUN_POWDER), fetchForAmmo(EMaterialType.GUN_POWDER))
++		);
++	}
++
++	private static Node<MelterMovable> fetchForAmmo(EMaterialType material) {
+ 		return sequence(
+-				goToInputStack(EMaterialType.IRON),
++				goToInputStack(material),
+ 				setDirectionNode(EDirection.NORTH_WEST),
+-				take(mov -> EMaterialType.IRON, true),
++				take(mov -> material, true),
+ 				enterHome(),
+ 				setMaterialNode(EMaterialType.NO_MATERIAL),
+ 				sleep(1000),
+-				show(),
+-
+-				goToInputStack(EMaterialType.GUN_POWDER),
+-				setDirectionNode(EDirection.NORTH_WEST),
+-				take(mov -> EMaterialType.GUN_POWDER, true),
+-				enterHome(),
+-				setMaterialNode(EMaterialType.NO_MATERIAL),
+-				sleep(CANNON_AMMO_PRODUCTION_TIME),
+-				action(MelterMovable::addCannonAmmo),
++				action(mov -> mov.addAmmoMaterial(material)),
++				selector(
++						sequence(
++								condition(MelterMovable::ammoBatchComplete),
++								sleep(CANNON_AMMO_PRODUCTION_TIME),
++								action(MelterMovable::finishAmmoBatch)
++						),
++						condition(mov -> true)
++				),
+ 				show()
+ 		);
+ 	}
+@@ -110,18 +127,36 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	private static Node<MelterMovable> cannonHallWorkPreconditions() {
+ 		return sequence(
+ 				isAllowedToWork(),
+-				inputStackNotEmpty(EMaterialType.IRON),
+-				inputStackNotEmpty(EMaterialType.GUN_POWDER),
+-				condition(mov -> ((WorkerBuilding) mov.building).getStoredCannonAmmo() < MAX_CANNON_AMMO)
++				condition(mov -> ((WorkerBuilding) mov.building).getStoredCannonAmmo() + AMMO_PER_BATCH <= MAX_CANNON_AMMO),
++				selector(
++						sequence(condition(MelterMovable::needsAmmoIron), inputStackNotEmpty(EMaterialType.IRON)),
++						sequence(condition(MelterMovable::needsAmmoGunpowder), inputStackNotEmpty(EMaterialType.GUN_POWDER))
++				)
+ 		);
+ 	}
+ 
+-	private boolean isCannonHall() {
+-		return building != null && building.getBuildingVariant().getType() == EBuildingType.CANNON_HALL;
++	private boolean needsAmmoIron() {
++		return ((WorkerBuilding) building).getAmmoIron() < AMMO_IRON_COST;
++	}
++
++	private boolean needsAmmoGunpowder() {
++		return ((WorkerBuilding) building).getAmmoGunpowder() < AMMO_GUNPOWDER_COST;
++	}
++
++	private boolean ammoBatchComplete() {
++		return !needsAmmoIron() && !needsAmmoGunpowder();
+ 	}
+ 
+-	private void addCannonAmmo() {
+-		((WorkerBuilding) building).addStoredCannonAmmo();
++	private void addAmmoMaterial(EMaterialType material) {
++		((WorkerBuilding) building).addAmmoMaterial(material);
++	}
++
++	private void finishAmmoBatch() {
++		((WorkerBuilding) building).finishAmmoBatch(AMMO_IRON_COST, AMMO_GUNPOWDER_COST, AMMO_PER_BATCH);
++	}
++
++	private boolean isCannonHall() {
++		return building != null && building.getBuildingVariant().getType() == EBuildingType.CANNON_HALL;
+ 	}
+ 
+ 	private static Node<MelterMovable> dropIntoMeltingPot() {
+PATCH_EOF
+cat > "$WORK/patches/44-cannon-hall-orders.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java b/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
+index 74508837a..46dd0a259 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
+@@ -423,6 +423,13 @@ public enum EActionType {
+ 	 */
+ 	SET_CONSTRUCTION_WORKERS,
+ 
++	/**
++	 * Orders a cannon or a batch of cannonballs in a Cannon Hall (or takes an order back).
++	 *
++	 * @see SetCannonHallOrderAction
++	 */
++	SET_CANNON_HALL_ORDER,
++
+ 	TOGGLE_MUSIC,
+ 	MUSIC_VOLUME_UP,
+ 	MUSIC_VOLUME_DOWN;
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/action/SetCannonHallOrderAction.java b/jsettlers.common/src/main/java/jsettlers/common/action/SetCannonHallOrderAction.java
+new file mode 100644
+index 000000000..2ce7e3351
+--- /dev/null
++++ b/jsettlers.common/src/main/java/jsettlers/common/action/SetCannonHallOrderAction.java
+@@ -0,0 +1,54 @@
++/*
++ * Copyright (c) 2018
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ */
++package jsettlers.common.action;
++
++import jsettlers.common.position.ShortPoint2D;
++
++/**
++ * The user wants to order one more (or one less) cannon or batch of cannonballs in the selected Cannon Hall.
++ */
++public class SetCannonHallOrderAction extends Action {
++
++	private final ShortPoint2D position;
++	private final boolean cannon;
++	private final int change;
++
++	/**
++	 * @param position
++	 *            The position of the Cannon Hall.
++	 * @param cannon
++	 *            true to change the number of cannons, false to change the number of batches of cannonballs.
++	 * @param change
++	 *            The change of the order (+1 or -1).
++	 */
++	public SetCannonHallOrderAction(ShortPoint2D position, boolean cannon, int change) {
++		super(EActionType.SET_CANNON_HALL_ORDER);
++		this.position = position;
++		this.cannon = cannon;
++		this.change = change;
++	}
++
++	public ShortPoint2D getPosition() {
++		return position;
++	}
++
++	public boolean isCannon() {
++		return cannon;
++	}
++
++	public int getChange() {
++		return change;
++	}
++}
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java b/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java
+index 31d324948..2799e3d21 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java
+@@ -135,6 +135,25 @@ public interface IBuilding extends IMapObject, IPlayerable, ISelectable, ILocata
+ 		return 0;
+ 	}
+ 
++	/**
++	 * Cannon Hall: the cannonballs / cannons stored in the building and the orders of the player that are not finished yet.
++	 */
++	default int getStoredCannonAmmo() {
++		return 0;
++	}
++
++	default int getStoredCannons() {
++		return 0;
++	}
++
++	default int getOrderedCannons() {
++		return 0;
++	}
++
++	default int getOrderedAmmoBatches() {
++		return 0;
++	}
++
+ 	/**
+ 	 * Gets the materials this building produces or needs.
+ 	 * <p>
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+index 451cd80c1..5ced23bb3 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+@@ -38,6 +38,7 @@ import jsettlers.graphics.action.AskSetTradingWaypointAction;
+ import jsettlers.common.action.ChangeTradingRequestAction;
+ import jsettlers.common.action.SetBuildingPriorityAction;
+ import jsettlers.common.action.SetConstructionWorkersAction;
++import jsettlers.common.action.SetCannonHallOrderAction;
+ import jsettlers.common.action.SetTradingWaypointAction;
+ import jsettlers.common.action.SetTradingWaypointAction.EWaypointType;
+ import jsettlers.common.action.SoldierAction;
+@@ -412,20 +413,58 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	 * They use the same place as the workers of a construction site / the settlers info of other buildings.
+ 	 */
+ 	private void addCannonHallIcons(UIPanel background) {
+-		int guiFile = building.getPlayer().getCivilisation().getFileIndex() * 10 + 4;
+ 		float top = 1 - (INFO_TOP_PX + 1) / PANEL_HEIGHT_PX;
+-		float iconHeight = CANNON_ICON_PX / PANEL_HEIGHT_PX;
+-		float iconWidth = CANNON_ICON_PX / PANEL_WIDTH_PX;
+-		float gap = CANNON_ICON_GAP_PX / PANEL_WIDTH_PX;
+-		float left = (1 - (2 * iconWidth + gap)) / 2;
++		float bottom = top - CANNON_ICON_PX / PANEL_HEIGHT_PX;
++		float half = 59f / PANEL_WIDTH_PX;
++
++		background.addChild(new CannonHallOrderPanel(building, true), 0f, bottom, half, top);
++		background.addChild(new CannonHallOrderPanel(building, false), half, bottom, 2 * half, top);
++	}
+ 
+-		UIPanel cannon = new UIPanel();
+-		cannon.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, 243, 0));
+-		background.addChild(cannon, left, top - iconHeight, left + iconWidth, top);
++	/**
++	 * The cannon or the ammunition icon of a Cannon Hall with the number of finished pieces / pieces still ordered and arrows to order more
++	 * (or fewer). The worker of the building does the orders one after the other.
++	 */
++	public static class CannonHallOrderPanel extends UIPanel {
++		private static final float CELL_WIDTH_PX = 59;
++		private static final float ICON_WIDTH = CANNON_ICON_PX / CELL_WIDTH_PX;
++		private static final float ARROWS_WIDTH = 12f / CELL_WIDTH_PX;
++		private static final float LABEL_WIDTH = 1f - ICON_WIDTH - ARROWS_WIDTH;
+ 
+-		UIPanel ammo = new UIPanel();
+-		ammo.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, 249, 0));
+-		background.addChild(ammo, left + iconWidth + gap, top - iconHeight, left + 2 * iconWidth + gap, top);
++		private final IBuilding building;
++		private final boolean cannon;
++		private final Label label = new Label("", EFontSize.NORMAL);
++		private String shownText = null;
++
++		public CannonHallOrderPanel(IBuilding building, boolean cannon) {
++			this.building = building;
++			this.cannon = cannon;
++
++			int guiFile = building.getPlayer().getCivilisation().getFileIndex() * 10 + 4;
++			UIPanel icon = new UIPanel();
++			icon.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, cannon ? 243 : 249, 0));
++
++			CountArrows arrows = new CountArrows(
++					() -> new SetCannonHallOrderAction(building.getPosition(), cannon, 1),
++					() -> new SetCannonHallOrderAction(building.getPosition(), cannon, -1));
++
++			float left = 0;
++			addChild(icon, left, 0f, left += ICON_WIDTH, 1f);
++			addChild(label, left, 0f, left += LABEL_WIDTH, 1f);
++			addChild(arrows, left, 0f, left += ARROWS_WIDTH, 1f);
++		}
++
++		@Override
++		public void drawAt(GLDrawContext gl) {
++			int finished = cannon ? building.getStoredCannons() : building.getStoredCannonAmmo();
++			int ordered = cannon ? building.getOrderedCannons() : building.getOrderedAmmoBatches();
++			String text = finished + "/" + ordered;
++			if (!text.equals(shownText)) {
++				shownText = text;
++				label.setText(text);
++			}
++			super.drawAt(gl);
++		}
+ 	}
+ 
+ 	/**
+@@ -488,7 +527,6 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	private static final float INFO_ICON_WIDTH_PX = 14.6f;
+ 	/** Size of the cannon / ammunition icons of the Cannon Hall (same as the material icons) and the gap between them. */
+ 	private static final float CANNON_ICON_PX = 24;
+-	private static final float CANNON_ICON_GAP_PX = 8;
+ 
+ 	/**
+ 	 * Adds the numbers of diggers and bricklayers (working / limit) of a construction site with the arrows to change the limits.
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java b/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
+index e6ff4cf28..0450b4107 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
++++ b/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
+@@ -51,6 +51,7 @@ import jsettlers.common.action.SetDockAction;
+ import jsettlers.common.action.SetMaterialDistributionSettingsAction;
+ import jsettlers.common.action.SetMaterialPrioritiesAction;
+ import jsettlers.common.action.SetConstructionWorkersAction;
++import jsettlers.common.action.SetCannonHallOrderAction;
+ import jsettlers.common.action.SetMaterialProductionAction;
+ import jsettlers.common.action.ChangeMovableSettingsAction;
+ import jsettlers.common.action.SetMovableLimitTypeAction;
+@@ -90,6 +91,7 @@ import jsettlers.input.tasks.MoveToGuiTask;
+ import jsettlers.input.tasks.OrderShipGuiTask;
+ import jsettlers.input.tasks.SetAcceptedStockMaterialGuiTask;
+ import jsettlers.input.tasks.ConstructionWorkersGuiTask;
++import jsettlers.input.tasks.CannonHallOrderGuiTask;
+ import jsettlers.input.tasks.SetBuildingPriorityGuiTask;
+ import jsettlers.input.tasks.SetDockGuiTask;
+ import jsettlers.input.tasks.SetMaterialDistributionSettingsGuiTask;
+@@ -392,6 +394,12 @@ public class GuiInterface implements IMapInterfaceListener, ITaskExecutorGuiInte
+ 				break;
+ 			}
+ 
++			case SET_CANNON_HALL_ORDER: {
++				final SetCannonHallOrderAction a = (SetCannonHallOrderAction) action;
++				taskScheduler.scheduleTask(new CannonHallOrderGuiTask(playerId, a.getPosition(), a.isCannon(), a.getChange()));
++				break;
++			}
++
+ 			case NEXT_OF_TYPE:
+ 				selectNextOfType();
+ 				break;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
+index 213308b74..4e5828ea3 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
++++ b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
+@@ -43,6 +43,7 @@ import jsettlers.input.tasks.MovableGuiTask;
+ import jsettlers.input.tasks.MoveToGuiTask;
+ import jsettlers.input.tasks.OrderShipGuiTask;
+ import jsettlers.input.tasks.ConstructionWorkersGuiTask;
++import jsettlers.input.tasks.CannonHallOrderGuiTask;
+ import jsettlers.input.tasks.PeaceTimeGuiTask;
+ import jsettlers.input.tasks.SetAcceptedStockMaterialGuiTask;
+ import jsettlers.input.tasks.SetBuildingPriorityGuiTask;
+@@ -64,6 +65,7 @@ import jsettlers.logic.buildings.military.occupying.OccupyingBuilding;
+ import jsettlers.logic.buildings.others.StockBuilding;
+ import jsettlers.logic.buildings.trading.TradingBuilding;
+ import jsettlers.logic.buildings.workers.DockyardBuilding;
++import jsettlers.logic.buildings.workers.WorkerBuilding;
+ import jsettlers.logic.constants.MatchConstants;
+ import jsettlers.logic.map.grid.partition.manager.settings.MaterialProductionSettings;
+ import jsettlers.logic.movable.Movable;
+@@ -256,6 +258,16 @@ class GuiTaskExecutor implements ITaskExecutor {
+ 				break;
+ 			}
+ 
++			case SET_CANNON_HALL_ORDER: {
++				CannonHallOrderGuiTask task = (CannonHallOrderGuiTask) guiTask;
++				this.<Building>forBuilding(task, building -> {
++					if (building instanceof WorkerBuilding) {
++						((WorkerBuilding) building).changeCannonHallOrder(task.isCannon(), task.getChange());
++					}
++				});
++				break;
++			}
++
+ 			case SET_PEACE_TIME: {
+ 				PeaceTimeGuiTask task = (PeaceTimeGuiTask) guiTask;
+ 				MatchConstants.setPeaceTimeEnd(task.getMinutes() * 60 * 1000);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/tasks/CannonHallOrderGuiTask.java b/jsettlers.logic/src/main/java/jsettlers/input/tasks/CannonHallOrderGuiTask.java
+new file mode 100644
+index 000000000..710daf81e
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/input/tasks/CannonHallOrderGuiTask.java
+@@ -0,0 +1,63 @@
++package jsettlers.input.tasks;
++
++import java.io.DataInputStream;
++import java.io.DataOutputStream;
++import java.io.IOException;
++
++import jsettlers.common.position.ShortPoint2D;
++
++/**
++ * Orders a cannon or a batch of cannonballs in a Cannon Hall (or takes an order back). A normal lockstep task, so it works in network games and replays.
++ */
++public class CannonHallOrderGuiTask extends SimpleBuildingGuiTask {
++	private boolean cannon;
++	private int change;
++
++	public CannonHallOrderGuiTask() {
++	}
++
++	public CannonHallOrderGuiTask(byte playerId, ShortPoint2D buildingPos, boolean cannon, int change) {
++		super(EGuiAction.SET_CANNON_HALL_ORDER, playerId, buildingPos);
++		this.cannon = cannon;
++		this.change = change;
++	}
++
++	public boolean isCannon() {
++		return cannon;
++	}
++
++	public int getChange() {
++		return change;
++	}
++
++	@Override
++	protected void serializeTask(DataOutputStream dos) throws IOException {
++		super.serializeTask(dos);
++		dos.writeBoolean(cannon);
++		dos.writeInt(change);
++	}
++
++	@Override
++	protected void deserializeTask(DataInputStream dis) throws IOException {
++		super.deserializeTask(dis);
++		cannon = dis.readBoolean();
++		change = dis.readInt();
++	}
++
++	@Override
++	public boolean equals(Object o) {
++		if (this == o) {
++			return true;
++		}
++		if (!(o instanceof CannonHallOrderGuiTask) || !super.equals(o)) {
++			return false;
++		}
++		CannonHallOrderGuiTask other = (CannonHallOrderGuiTask) o;
++		return cannon == other.cannon && change == other.change;
++	}
++
++	@Override
++	public int hashCode() {
++		return 31 * (31 * super.hashCode() + (cannon ? 1 : 0)) + change;
++	}
++}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
+index be514d038..4d78281bb 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
++++ b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
+@@ -71,6 +71,13 @@ public enum EGuiAction {
+ 	 * @see ConstructionWorkersGuiTask
+ 	 */
+ 	SET_CONSTRUCTION_WORKERS,
++
++	/**
++	 * Orders a cannon or a batch of cannonballs in a Cannon Hall.
++	 *
++	 * @see CannonHallOrderGuiTask
++	 */
++	SET_CANNON_HALL_ORDER,
+ 	;
+ 
+ 	public static final EGuiAction[] VALUES = values();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index 1260db85a..e298867c4 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -43,13 +43,21 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	private IManageableWorker worker;
+ 
+ 	/**
+-	 * Cannon ammunition produced inside of a Cannon Hall (the worker carries gunpowder and iron in, nothing is carried out).
++	 * Cannon Hall: cannonballs and cannons produced inside of the building (the worker carries the material in, nothing is carried out), the orders
++	 * of the player that are still to do and the material the worker has already carried in for the job he is working on.
+ 	 */
+ 	private int storedCannonAmmo = 0;
+-
+-	/** Iron and gunpowder that the worker of a Cannon Hall has already carried inside for the next batch of ammunition. */
++	private int storedCannons = 0;
++	private int orderedCannons = 0;
++	private int orderedAmmoBatches = 0;
+ 	private int ammoIron = 0;
+ 	private int ammoGunpowder = 0;
++	private int cannonPlanks = 0;
++	private int cannonIron = 0;
++	private int cannonGunpowder = 0;
++
++	/** The player cannot order more than this at a time. */
++	private static final int MAX_CANNON_HALL_ORDERS = 9;
+ 
+ 	/**
+ 	 * Points where we need to clean up pigs or donkeys.
+@@ -60,31 +68,86 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		super(type, player, position, buildingsGrid);
+ 	}
+ 
++	@Override
+ 	public int getStoredCannonAmmo() {
+ 		return storedCannonAmmo;
+ 	}
+ 
+-	public int getAmmoIron() {
+-		return ammoIron;
++	@Override
++	public int getStoredCannons() {
++		return storedCannons;
+ 	}
+ 
+-	public int getAmmoGunpowder() {
+-		return ammoGunpowder;
++	@Override
++	public int getOrderedCannons() {
++		return orderedCannons;
+ 	}
+ 
+-	public void addAmmoMaterial(EMaterialType material) {
+-		if (material == EMaterialType.IRON) {
+-			ammoIron++;
+-		} else if (material == EMaterialType.GUN_POWDER) {
+-			ammoGunpowder++;
++	@Override
++	public int getOrderedAmmoBatches() {
++		return orderedAmmoBatches;
++	}
++
++	/** Changes the number of cannons or batches of ammunition the Cannon Hall is ordered to produce. */
++	public void changeCannonHallOrder(boolean cannon, int change) {
++		if (getBuildingVariant().getType() != EBuildingType.CANNON_HALL) {
++			return;
++		}
++		if (cannon) {
++			orderedCannons = Math.max(0, Math.min(MAX_CANNON_HALL_ORDERS, orderedCannons + change));
++		} else {
++			orderedAmmoBatches = Math.max(0, Math.min(MAX_CANNON_HALL_ORDERS, orderedAmmoBatches + change));
+ 		}
+ 	}
+ 
+-	/** Uses up the material of a batch and adds the finished cannonballs. */
+-	public void finishAmmoBatch(int ironCost, int gunpowderCost, int amount) {
+-		ammoIron -= ironCost;
+-		ammoGunpowder -= gunpowderCost;
+-		storedCannonAmmo += amount;
++	public int getHallDelivered(boolean cannon, EMaterialType material) {
++		switch (material) {
++		case PLANK:
++			return cannon ? cannonPlanks : 0;
++		case IRON:
++			return cannon ? cannonIron : ammoIron;
++		case GUN_POWDER:
++			return cannon ? cannonGunpowder : ammoGunpowder;
++		default:
++			return 0;
++		}
++	}
++
++	public void addHallDelivered(boolean cannon, EMaterialType material, int amount) {
++		switch (material) {
++		case PLANK:
++			if (cannon) {
++				cannonPlanks += amount;
++			}
++			break;
++		case IRON:
++			if (cannon) {
++				cannonIron += amount;
++			} else {
++				ammoIron += amount;
++			}
++			break;
++		case GUN_POWDER:
++			if (cannon) {
++				cannonGunpowder += amount;
++			} else {
++				ammoGunpowder += amount;
++			}
++			break;
++		default:
++			break;
++		}
++	}
++
++	/** A cannon (together with a batch of cannonballs) or a batch of cannonballs is finished. */
++	public void completeHallJob(boolean cannon, int cannonballs) {
++		storedCannonAmmo += cannonballs;
++		if (cannon) {
++			storedCannons++;
++			orderedCannons = Math.max(0, orderedCannons - 1);
++		} else {
++			orderedAmmoBatches = Math.max(0, orderedAmmoBatches - 1);
++		}
+ 	}
+ 
+ 	@Override
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index d49c84353..0ceb66be7 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -35,16 +35,26 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 
+ 	/**
+ 	 * Production data of the Cannon Hall (taken from the original game as far as known, to be checked against the original):
+-	 * one batch of ammunition needs 3 iron and 6 gunpowder and gives 6 cannonballs. A cannon (later) needs 3 planks, 8 iron and 6 gunpowder
+-	 * and is delivered together with a batch of 6 cannonballs.
++	 * one batch of ammunition needs 3 iron and 6 gunpowder and gives 6 cannonballs. A cannon needs 3 planks, 8 iron and 6 gunpowder and is
++	 * delivered together with a batch of 6 cannonballs.
+ 	 */
+ 	private static final int AMMO_IRON_COST = 3;
+ 	private static final int AMMO_GUNPOWDER_COST = 6;
+ 	private static final int AMMO_PER_BATCH = 6;
++	private static final int CANNON_PLANK_COST = 3;
++	private static final int CANNON_IRON_COST = 8;
++	private static final int CANNON_GUNPOWDER_COST = 6;
+ 	/** The Cannon Hall stores at most this many pieces of ammunition (a few batches). */
+ 	private static final int MAX_CANNON_AMMO = 24;
+-	/** Time in milliseconds the worker needs inside to make one batch of ammunition once all material is there. */
++	/** Time in milliseconds the worker needs inside to finish a batch of ammunition / a cannon once all material is there. */
+ 	private static final int CANNON_AMMO_PRODUCTION_TIME = 4000;
++	private static final int CANNON_PRODUCTION_TIME = 8000;
++
++	private static final EMaterialType[] HALL_MATERIALS = { EMaterialType.IRON, EMaterialType.GUN_POWDER, EMaterialType.PLANK };
++
++	/** The material the worker of a Cannon Hall fetches next and the job it is for (cannon or ammunition); set by chooseHallMaterial(). */
++	private EMaterialType hallMaterial = null;
++	private boolean hallCannon = false;
+ 
+ 	private static Node<MelterMovable> createMelterBehaviour() {
+ 		return busyWorkCycle(MelterMovable::workPreconditions,
+@@ -56,31 +66,30 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	}
+ 
+ 	/**
+-	 * The worker of the Cannon Hall fetches iron and gunpowder from the stacks in front of the building, one piece at a time, carries it inside and
+-	 * comes out again. As soon as 3 iron and 6 gunpowder are inside, he needs some time to make a batch of 6 cannonballs that are stored in the building
+-	 * (planks are for the cannons later).
++	 * The worker of the Cannon Hall works on the orders of the player (cannons and batches of ammunition): he fetches the missing material from the
++	 * stacks in front of the building, one piece at a time, carries it inside and comes out again. As soon as everything for a job is inside, he
++	 * needs some time to finish it. The result (a cannon and/or cannonballs) is stored in the building.
+ 	 */
+ 	private static Node<MelterMovable> createCannonHallWork() {
+-		return selector(
+-				sequence(condition(MelterMovable::needsAmmoIron), inputStackNotEmpty(EMaterialType.IRON), fetchForAmmo(EMaterialType.IRON)),
+-				sequence(condition(MelterMovable::needsAmmoGunpowder), inputStackNotEmpty(EMaterialType.GUN_POWDER), fetchForAmmo(EMaterialType.GUN_POWDER))
+-		);
+-	}
+-
+-	private static Node<MelterMovable> fetchForAmmo(EMaterialType material) {
+ 		return sequence(
+-				goToInputStack(material),
++				condition(MelterMovable::chooseHallMaterial),
++				goToInputStack(mov -> mov.hallMaterial),
+ 				setDirectionNode(EDirection.NORTH_WEST),
+-				take(mov -> material, true),
++				take(mov -> mov.hallMaterial, true),
+ 				enterHome(),
+ 				setMaterialNode(EMaterialType.NO_MATERIAL),
+ 				sleep(1000),
+-				action(mov -> mov.addAmmoMaterial(material)),
++				action(MelterMovable::registerHallMaterial),
+ 				selector(
+ 						sequence(
+-								condition(MelterMovable::ammoBatchComplete),
++								condition(mov -> mov.hallJobComplete() && mov.hallCannon),
++								sleep(CANNON_PRODUCTION_TIME),
++								action(MelterMovable::finishHallJob)
++						),
++						sequence(
++								condition(mov -> mov.hallJobComplete() && !mov.hallCannon),
+ 								sleep(CANNON_AMMO_PRODUCTION_TIME),
+-								action(MelterMovable::finishAmmoBatch)
++								action(MelterMovable::finishHallJob)
+ 						),
+ 						condition(mov -> true)
+ 				),
+@@ -127,32 +136,86 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	private static Node<MelterMovable> cannonHallWorkPreconditions() {
+ 		return sequence(
+ 				isAllowedToWork(),
+-				condition(mov -> ((WorkerBuilding) mov.building).getStoredCannonAmmo() + AMMO_PER_BATCH <= MAX_CANNON_AMMO),
+-				selector(
+-						sequence(condition(MelterMovable::needsAmmoIron), inputStackNotEmpty(EMaterialType.IRON)),
+-						sequence(condition(MelterMovable::needsAmmoGunpowder), inputStackNotEmpty(EMaterialType.GUN_POWDER))
+-				)
++				condition(MelterMovable::chooseHallMaterial)
+ 		);
+ 	}
+ 
+-	private boolean needsAmmoIron() {
+-		return ((WorkerBuilding) building).getAmmoIron() < AMMO_IRON_COST;
++	private static int hallCost(boolean cannon, EMaterialType material) {
++		switch (material) {
++		case PLANK:
++			return cannon ? CANNON_PLANK_COST : 0;
++		case IRON:
++			return cannon ? CANNON_IRON_COST : AMMO_IRON_COST;
++		case GUN_POWDER:
++			return cannon ? CANNON_GUNPOWDER_COST : AMMO_GUNPOWDER_COST;
++		default:
++			return 0;
++		}
+ 	}
+ 
+-	private boolean needsAmmoGunpowder() {
+-		return ((WorkerBuilding) building).getAmmoGunpowder() < AMMO_GUNPOWDER_COST;
++	private boolean hallJobStarted(boolean cannon) {
++		WorkerBuilding hall = (WorkerBuilding) building;
++		for (EMaterialType material : HALL_MATERIALS) {
++			if (hall.getHallDelivered(cannon, material) > 0) {
++				return true;
++			}
++		}
++		return false;
+ 	}
+ 
+-	private boolean ammoBatchComplete() {
+-		return !needsAmmoIron() && !needsAmmoGunpowder();
++	private boolean hallJobComplete() {
++		WorkerBuilding hall = (WorkerBuilding) building;
++		for (EMaterialType material : HALL_MATERIALS) {
++			if (hall.getHallDelivered(hallCannon, material) < hallCost(hallCannon, material)) {
++				return false;
++			}
++		}
++		return true;
++	}
++
++	/**
++	 * Decides what the worker fetches next: jobs that are already started come first, then cannons, then ammunition. Only jobs that the player
++	 * ordered are done, and only while the building has room for more cannonballs.
++	 *
++	 * @return true if there is something to fetch (hallMaterial and hallCannon are set then).
++	 */
++	private boolean chooseHallMaterial() {
++		hallMaterial = null;
++		WorkerBuilding hall = (WorkerBuilding) building;
++		if (hall.getStoredCannonAmmo() + AMMO_PER_BATCH > MAX_CANNON_AMMO) {
++			return false;
++		}
++
++		boolean[] jobs = { true, false, true, false };
++		for (int i = 0; i < jobs.length; i++) {
++			boolean cannon = jobs[i];
++			boolean started = i < 2;
++			int ordered = cannon ? hall.getOrderedCannons() : hall.getOrderedAmmoBatches();
++			if (ordered <= 0 || hallJobStarted(cannon) != started) {
++				continue;
++			}
++			for (EMaterialType material : HALL_MATERIALS) {
++				if (hall.getHallDelivered(cannon, material) < hallCost(cannon, material)
++						&& grid.canTakeMaterial(getInputStackPosition(material), material)) {
++					hallMaterial = material;
++					hallCannon = cannon;
++					return true;
++				}
++			}
++		}
++		return false;
+ 	}
+ 
+-	private void addAmmoMaterial(EMaterialType material) {
+-		((WorkerBuilding) building).addAmmoMaterial(material);
++	private void registerHallMaterial() {
++		((WorkerBuilding) building).addHallDelivered(hallCannon, hallMaterial, 1);
+ 	}
+ 
+-	private void finishAmmoBatch() {
+-		((WorkerBuilding) building).finishAmmoBatch(AMMO_IRON_COST, AMMO_GUNPOWDER_COST, AMMO_PER_BATCH);
++	private void finishHallJob() {
++		WorkerBuilding hall = (WorkerBuilding) building;
++		for (EMaterialType material : HALL_MATERIALS) {
++			hall.addHallDelivered(hallCannon, material, -hallCost(hallCannon, material));
++		}
++		hall.completeHallJob(hallCannon, AMMO_PER_BATCH);
+ 	}
+ 
+ 	private boolean isCannonHall() {
+PATCH_EOF
+cat > "$WORK/patches/45-cannon-hall-fixes.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+index 3b3a5e3fd..c913fe3db 100644
+--- a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+@@ -114,7 +114,7 @@
+ 
+ 
+ 	<requestStack dx="5" dy="7" material="PLANK" />
+-	<requestStack dx="4" dy="6" material="IRON" />
++	<requestStack dx="2" dy="5" material="IRON" />
+ 	<requestStack dx="6" dy="5" material="GUN_POWDER" />
+ 	<bricklayer dx="-3" dy="1" direction="NORTH_EAST" />
+ 	<bricklayer dx="-2" dy="2" direction="NORTH_EAST" />
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index 98d71c926..74487ddf0 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -166,6 +166,11 @@ MELTER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 84, 60, 1
+ 
+ SETTLER_MATERIAL(MELTER, IRON, 31, 83)
+ 
++# The Cannon Hall worker (a MELTER) also carries planks and gunpowder. The melter has no pictures for these,
++# so use the carrying pictures of the bearer (otherwise the default picture, a flying bearer, is shown).
++SETTLER_MATERIAL(MELTER, PLANK, 30, 1)
++SETTLER_MATERIAL(MELTER, GUN_POWDER, 30, 39)
++
+ # GUNPOWDER_WORKER movables (the worker with the green-red headband, file 31 sequences 163-171)
+ # fallbacks (lower priority than the specific lines below): never show the default bearer picture
+ GUNPOWDER_WORKER, *, *, * = 31, 169, 0, 1
+PATCH_EOF
+cat > "$WORK/patches/46-cannon-units.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+index 9437375b2..ec2fa6888 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+@@ -86,6 +86,9 @@ public enum EMovableType {
+ 
+ 	/** Worker of the Asian Gunpowder Maker (appended at the end to keep save/network ordinals stable). */
+ 	GUNPOWDER_WORKER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
++
++	/** Cannon produced by the Asian Cannon Hall (appended at the end to keep save/network ordinals stable). */
++	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.SPECIALISTS, false, true, 1.2, 150f, 0f),
+ 	;
+ 
+ 	/**
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/SpecialistSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/SpecialistSelectionContent.java
+index 9be91a0d8..bc1ca31f9 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/SpecialistSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/SpecialistSelectionContent.java
+@@ -32,7 +32,7 @@ import jsettlers.graphics.ui.UIPanel;
+ public class SpecialistSelectionContent extends AbstractSelectionContent {
+ 
+ 	private static final EMovableType[] specialists = new EMovableType[] {
+-			EMovableType.PIONEER, EMovableType.THIEF, EMovableType.GEOLOGIST,
++			EMovableType.PIONEER, EMovableType.THIEF, EMovableType.GEOLOGIST, EMovableType.CANNON,
+ 	};
+ 
+ 	private final UIPanel panel;
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index c4c2fca2d..d3f5ec8c1 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -403,6 +403,7 @@ movable_SAWMILLER = Pilař
+ movable_FORESTER = Lesník
+ movable_MELTER = Hutník
+ movable_GUNPOWDER_WORKER = Výrobce střelného prachu
++movable_CANNON = Dělo
+ movable_MINER = Horník
+ movable_FISHERMAN = Rybář
+ movable_FARMER = Farmář
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+index d1442c33a..d153a7026 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+@@ -399,6 +399,7 @@ movable_SAWMILLER = Sägewerker
+ movable_FORESTER = Förster
+ movable_MELTER = Schmelzer
+ movable_GUNPOWDER_WORKER = Pulvermacher
++movable_CANNON = Kanone
+ movable_MINER = Minenarbeiter
+ movable_FISHERMAN = Fischer
+ movable_FARMER = Bauer
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index ee59f4e5b..f92b8fcaf 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -409,6 +409,7 @@ movable_SAWMILLER = Sawmiller
+ movable_FORESTER = Forester
+ movable_MELTER = Metallurgist
+ movable_GUNPOWDER_WORKER = Gunpowder Maker
++movable_CANNON = Cannon
+ movable_MINER = Miner
+ movable_FISHERMAN = Fisherman
+ movable_FARMER = Farmer
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/linkmap.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/linkmap.txt
+index bee6b878d..e1a0b2b09 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/linkmap.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/linkmap.txt
+@@ -125,6 +125,14 @@ SETTLER_GUI, PIONEER {
+     AMAZON: original_44_GUI_207
+ }
+ 
++# Icon of the cannon (Asian Cannon Hall)
++SETTLER_GUI, CANNON {
++    ROMAN: original_34_GUI_243
++    EGYPTIAN: original_34_GUI_243
++    ASIAN: original_34_GUI_243
++    AMAZON: original_34_GUI_243
++}
++
+ SETTLER_GUI, GEOLOGIST {
+     ROMAN: original_14_GUI_186
+     EGYPTIAN: original_24_GUI_180
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index 74487ddf0..32d5e6993 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -511,3 +511,11 @@ SHIP_SEQ(CARGO_SHIP, IRON, 36, 20)
+ SHIP_SEQ(CARGO_SHIP, TRUNK, 36, 33)
+ SHIP_SEQ(CARGO_SHIP, PLANK, 36, 22)
+ SHIP_SEQ(CARGO_SHIP, *, 36, 23)
++
++# Cannon (Cannon Hall): sequence 0 of file 32 holds one picture per direction (the same order as the other units).
++CANNON, *, *, SOUTH_WEST = 32, 0, 0, 1
++CANNON, *, *, WEST       = 32, 0, 1, 1
++CANNON, *, *, NORTH_WEST = 32, 0, 2, 1
++CANNON, *, *, NORTH_EAST = 32, 0, 3, 1
++CANNON, *, *, EAST       = 32, 0, 4, 1
++CANNON, *, *, SOUTH_EAST = 32, 0, 5, 1
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index e298867c4..c6ac3c1cd 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -21,12 +21,15 @@ import jsettlers.common.buildings.EBuildingType;
+ import jsettlers.common.mapobject.EMapObjectType;
+ import jsettlers.common.material.EMaterialType;
+ import jsettlers.common.menu.messages.IMessage;
++import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
+ import jsettlers.common.utils.Tuple;
+ import jsettlers.logic.buildings.IBuildingsGrid;
+ import jsettlers.logic.buildings.WorkAreaBuilding;
+ import jsettlers.logic.buildings.stack.IRequestStack;
+ import jsettlers.logic.map.grid.partition.manager.manageables.IManageableWorker;
++import jsettlers.logic.movable.Movable;
++import jsettlers.logic.timer.RescheduleTimer;
+ import jsettlers.logic.map.grid.partition.manager.manageables.interfaces.IWorkerRequestBuilding;
+ import jsettlers.logic.map.grid.partition.manager.settings.MaterialProductionSettings;
+ import jsettlers.logic.player.Player;
+@@ -43,11 +46,15 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	private IManageableWorker worker;
+ 
+ 	/**
+-	 * Cannon Hall: cannonballs and cannons produced inside of the building (the worker carries the material in, nothing is carried out), the orders
+-	 * of the player that are still to do and the material the worker has already carried in for the job he is working on.
++	 * Cannon Hall: number of cannonballs and cannons produced so far (the cannonballs are put on the ground next to the door, the cannons leave
++	 * through the door as units), the orders of the player that are still to do and the material the worker has already carried in for the job he
++	 * is working on.
+ 	 */
+ 	private int storedCannonAmmo = 0;
++	/** Cannons that are finished but have not left the building yet. */
+ 	private int storedCannons = 0;
++	/** Cannons that have already left the building. */
++	private int releasedCannons = 0;
+ 	private int orderedCannons = 0;
+ 	private int orderedAmmoBatches = 0;
+ 	private int ammoIron = 0;
+@@ -56,6 +63,9 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	private int cannonIron = 0;
+ 	private int cannonGunpowder = 0;
+ 
++	private static final int CANNON_RELEASE_PERIOD = 1500;
++	private static final int CANNON_RELEASE_RETRY_PERIOD = 200;
++
+ 	/** The player cannot order more than this at a time. */
+ 	private static final int MAX_CANNON_HALL_ORDERS = 9;
+ 
+@@ -75,7 +85,7 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 
+ 	@Override
+ 	public int getStoredCannons() {
+-		return storedCannons;
++		return storedCannons + releasedCannons;
+ 	}
+ 
+ 	@Override
+@@ -142,9 +152,15 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	/** A cannon (together with a batch of cannonballs) or a batch of cannonballs is finished. */
+ 	public void completeHallJob(boolean cannon, int cannonballs) {
+ 		storedCannonAmmo += cannonballs;
++		ShortPoint2D door = getDoor();
++		for (int i = 0; i < cannonballs; i++) {
++			// no offer: nobody carries the cannonballs away, they lie on the ground next to the building
++			grid.getMapObjectsManager().pushMaterialForced(door.x, door.y, EMaterialType.CANNON_AMMO);
++		}
+ 		if (cannon) {
+ 			storedCannons++;
+ 			orderedCannons = Math.max(0, orderedCannons - 1);
++			RescheduleTimer.add(this, CANNON_RELEASE_PERIOD);
+ 		} else {
+ 			orderedAmmoBatches = Math.max(0, orderedAmmoBatches - 1);
+ 		}
+@@ -172,8 +188,20 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 
+ 	@Override
+ 	protected int subTimerEvent() {
+-		assert false : "This should never be called, as this building should not be scheduled.";
+-		return -1;
++		if (storedCannons <= 0) {
++			return -1;
++		}
++
++		if (grid.getMovable(getDoor()) != null) {
++			return CANNON_RELEASE_RETRY_PERIOD; // the door is not free, try again soon
++		}
++
++		Movable cannon = Movable.createMovable(EMovableType.CANNON, getPlayer(), getDoor(), grid.getMovableGrid());
++		storedCannons--;
++		releasedCannons++;
++		cannon.leavePosition();
++
++		return storedCannons > 0 ? CANNON_RELEASE_PERIOD : -1;
+ 	}
+ 
+ 	protected final boolean popMaterialFromStack(EMaterialType material) {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java
+index 3c5ede856..25317392b 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java
+@@ -61,6 +61,7 @@ import jsettlers.logic.movable.military.BowmanMovable;
+ import jsettlers.logic.movable.military.InfantryMovable;
+ import jsettlers.logic.movable.military.MageMovable;
+ import jsettlers.logic.movable.other.FerryMovable;
++import jsettlers.logic.movable.specialist.CannonMovable;
+ import jsettlers.logic.movable.specialist.GeologistMovable;
+ import jsettlers.logic.movable.specialist.PioneerMovable;
+ import jsettlers.logic.movable.specialist.ThiefMovable;
+@@ -1077,6 +1078,8 @@ public abstract class Movable implements ILogicMovable, FoWTask {
+ 				return new PioneerMovable(grid, position, player, movable);
+ 			case GEOLOGIST:
+ 				return new GeologistMovable(grid, position, player, movable);
++			case CANNON:
++				return new CannonMovable(grid, position, player, movable);
+ 
+ 			case CARGO_SHIP:
+ 				return new CargoShipMovable(grid, position, player, movable);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index 0ceb66be7..fab2c632d 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -45,7 +45,6 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	private static final int CANNON_IRON_COST = 8;
+ 	private static final int CANNON_GUNPOWDER_COST = 6;
+ 	/** The Cannon Hall stores at most this many pieces of ammunition (a few batches). */
+-	private static final int MAX_CANNON_AMMO = 24;
+ 	/** Time in milliseconds the worker needs inside to finish a batch of ammunition / a cannon once all material is there. */
+ 	private static final int CANNON_AMMO_PRODUCTION_TIME = 4000;
+ 	private static final int CANNON_PRODUCTION_TIME = 8000;
+@@ -182,10 +181,6 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	private boolean chooseHallMaterial() {
+ 		hallMaterial = null;
+ 		WorkerBuilding hall = (WorkerBuilding) building;
+-		if (hall.getStoredCannonAmmo() + AMMO_PER_BATCH > MAX_CANNON_AMMO) {
+-			return false;
+-		}
+-
+ 		boolean[] jobs = { true, false, true, false };
+ 		for (int i = 0; i < jobs.length; i++) {
+ 			boolean cannon = jobs[i];
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+new file mode 100644
+index 000000000..deca88b34
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -0,0 +1,51 @@
++package jsettlers.logic.movable.specialist;
++
++import static jsettlers.algorithms.simplebehaviortree.BehaviorTreeHelper.*;
++
++import jsettlers.algorithms.simplebehaviortree.Node;
++import jsettlers.algorithms.simplebehaviortree.Root;
++import jsettlers.common.movable.EMovableType;
++import jsettlers.common.position.ShortPoint2D;
++import jsettlers.logic.movable.Movable;
++import jsettlers.logic.movable.MovableManager;
++import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
++import jsettlers.logic.movable.other.AttackableHumanMovable;
++import jsettlers.logic.player.Player;
++
++/**
++ * A cannon produced by the Asian Cannon Hall. For now it can only be selected and sent over the map; it does not
++ * fire yet.
++ */
++public class CannonMovable extends AttackableHumanMovable {
++
++	private static final long serialVersionUID = 1L;
++
++	private ShortPoint2D goToTarget = null;
++
++	public CannonMovable(AbstractMovableGrid grid, ShortPoint2D position, Player player, Movable movable) {
++		super(grid, EMovableType.CANNON, position, player, movable);
++	}
++
++	static {
++		MovableManager.registerBehaviour(EMovableType.CANNON, new Root<>(createCannonBehaviour()));
++	}
++
++	public static Node<CannonMovable> createCannonBehaviour() {
++		return guardSelector(
++				handleFrozenEffect(),
++				guard(mov -> mov.nextTarget != null,
++					action(mov -> {
++						mov.goToTarget = mov.nextTarget;
++						mov.nextTarget = null;
++					})
++				),
++				guard(mov -> mov.goToTarget != null,
++					sequence(
++						ignoreFailure(goToPos(mov -> mov.goToTarget)),
++						action(mov -> mov.goToTarget = null)
++					)
++				),
++				doingNothingGuard()
++		);
++	}
++}
+PATCH_EOF
+cat > "$WORK/patches/47-cannon-hall-hangar.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+index 5ced23bb3..5fe4630bf 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+@@ -408,8 +408,8 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	}
+ 
+ 	/**
+-	 * Adds the row with the small icons of the cannon and of the cannon ammunition below the picture of the Cannon Hall. In the original game
+-	 * these are big buttons on the left of the picture; here the picture stays where it is and the icons have the size of the material icons.
++	 * Adds the row with the small buttons of the cannon and of the cannon ammunition below the picture of the Cannon Hall. In the original game
++	 * these are big buttons on the left of the picture; here the picture stays where it is and the buttons have the size of the material icons.
+ 	 * They use the same place as the workers of a construction site / the settlers info of other buildings.
+ 	 */
+ 	private void addCannonHallIcons(UIPanel background) {
+@@ -422,46 +422,41 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	}
+ 
+ 	/**
+-	 * The cannon or the ammunition icon of a Cannon Hall with the number of finished pieces / pieces still ordered and arrows to order more
+-	 * (or fewer). The worker of the building does the orders one after the other.
++	 * The button of the cannon or of the cannon ammunition of a Cannon Hall. Like in the original game the button is pressed (dark picture) as
++	 * long as the building works on the order and it is released when the job is done. A click on a pressed button cancels the order. When both
++	 * buttons are pressed the job that was ordered first is done first.
+ 	 */
+ 	public static class CannonHallOrderPanel extends UIPanel {
+ 		private static final float CELL_WIDTH_PX = 59;
+-		private static final float ICON_WIDTH = CANNON_ICON_PX / CELL_WIDTH_PX;
+-		private static final float ARROWS_WIDTH = 12f / CELL_WIDTH_PX;
+-		private static final float LABEL_WIDTH = 1f - ICON_WIDTH - ARROWS_WIDTH;
++		private static final float BUTTON_WIDTH = CANNON_ICON_PX / CELL_WIDTH_PX;
+ 
+ 		private final IBuilding building;
+ 		private final boolean cannon;
+-		private final Label label = new Label("", EFontSize.NORMAL);
+-		private String shownText = null;
++		private final Button button;
++		private Boolean shownPressed = null;
+ 
+ 		public CannonHallOrderPanel(IBuilding building, boolean cannon) {
+ 			this.building = building;
+ 			this.cannon = cannon;
+ 
+ 			int guiFile = building.getPlayer().getCivilisation().getFileIndex() * 10 + 4;
+-			UIPanel icon = new UIPanel();
+-			icon.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, cannon ? 243 : 249, 0));
++			// the original GUI has a normal and a dark (pressed) picture of each button
++			OriginalImageLink normal = new OriginalImageLink(EImageLinkType.GUI, guiFile, cannon ? 243 : 249, 0);
++			OriginalImageLink pressed = new OriginalImageLink(EImageLinkType.GUI, guiFile, cannon ? 246 : 252, 0);
++			String description = cannon ? Labels.getName(EMovableType.CANNON) : Labels.getName(EMaterialType.CANNON_AMMO, true);
++			button = new Button(null, normal, pressed, description);
+ 
+-			CountArrows arrows = new CountArrows(
+-					() -> new SetCannonHallOrderAction(building.getPosition(), cannon, 1),
+-					() -> new SetCannonHallOrderAction(building.getPosition(), cannon, -1));
+-
+-			float left = 0;
+-			addChild(icon, left, 0f, left += ICON_WIDTH, 1f);
+-			addChild(label, left, 0f, left += LABEL_WIDTH, 1f);
+-			addChild(arrows, left, 0f, left += ARROWS_WIDTH, 1f);
++			float left = (1f - BUTTON_WIDTH) / 2;
++			addChild(button, left, 0f, left + BUTTON_WIDTH, 1f);
+ 		}
+ 
+ 		@Override
+ 		public void drawAt(GLDrawContext gl) {
+-			int finished = cannon ? building.getStoredCannons() : building.getStoredCannonAmmo();
+-			int ordered = cannon ? building.getOrderedCannons() : building.getOrderedAmmoBatches();
+-			String text = finished + "/" + ordered;
+-			if (!text.equals(shownText)) {
+-				shownText = text;
+-				label.setText(text);
++			boolean pressed = (cannon ? building.getOrderedCannons() : building.getOrderedAmmoBatches()) > 0;
++			if (shownPressed == null || shownPressed != pressed) {
++				shownPressed = pressed;
++				button.setActive(pressed);
++				button.setAction(new SetCannonHallOrderAction(building.getPosition(), cannon, pressed ? -1 : 1));
+ 			}
+ 			super.drawAt(gl);
+ 		}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index c6ac3c1cd..c1f977826 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -55,8 +55,13 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	private int storedCannons = 0;
+ 	/** Cannons that have already left the building. */
+ 	private int releasedCannons = 0;
++	/** Orders: 1 = the button is pressed (the cannon / a batch of cannonballs is wanted), 0 = not ordered. */
+ 	private int orderedCannons = 0;
+ 	private int orderedAmmoBatches = 0;
++	/** The order of the clicks: the job that was ordered first is done first. */
++	private int orderCounter = 0;
++	private int cannonOrderSerial = 0;
++	private int ammoOrderSerial = 0;
+ 	private int ammoIron = 0;
+ 	private int ammoGunpowder = 0;
+ 	private int cannonPlanks = 0;
+@@ -66,8 +71,14 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	private static final int CANNON_RELEASE_PERIOD = 1500;
+ 	private static final int CANNON_RELEASE_RETRY_PERIOD = 200;
+ 
+-	/** The player cannot order more than this at a time. */
+-	private static final int MAX_CANNON_HALL_ORDERS = 9;
++	/**
++	 * The open hangar in the front of the Cannon Hall (relative to the position of the building): the cannons leave the building here and the
++	 * cannonballs are put down on the left of it.
++	 */
++	private static final int HANGAR_DX = 0;
++	private static final int HANGAR_DY = 5;
++	private static final int BALLS_DX = -1;
++	private static final int BALLS_DY = 5;
+ 
+ 	/**
+ 	 * Points where we need to clean up pigs or donkeys.
+@@ -98,15 +109,30 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		return orderedAmmoBatches;
+ 	}
+ 
+-	/** Changes the number of cannons or batches of ammunition the Cannon Hall is ordered to produce. */
++	/** The number of the click that ordered the cannon / the batch of ammunition (smaller = ordered earlier). */
++	public int getOrderSerial(boolean cannon) {
++		return cannon ? cannonOrderSerial : ammoOrderSerial;
++	}
++
++	/**
++	 * Presses (change &gt; 0) or releases (change &lt;= 0) the button of the cannon or of the cannonballs of the Cannon Hall. The button is released
++	 * again when the job is done.
++	 */
+ 	public void changeCannonHallOrder(boolean cannon, int change) {
+ 		if (getBuildingVariant().getType() != EBuildingType.CANNON_HALL) {
+ 			return;
+ 		}
++		boolean order = change > 0;
+ 		if (cannon) {
+-			orderedCannons = Math.max(0, Math.min(MAX_CANNON_HALL_ORDERS, orderedCannons + change));
++			if (order && orderedCannons == 0) {
++				cannonOrderSerial = ++orderCounter;
++			}
++			orderedCannons = order ? 1 : 0;
+ 		} else {
+-			orderedAmmoBatches = Math.max(0, Math.min(MAX_CANNON_HALL_ORDERS, orderedAmmoBatches + change));
++			if (order && orderedAmmoBatches == 0) {
++				ammoOrderSerial = ++orderCounter;
++			}
++			orderedAmmoBatches = order ? 1 : 0;
+ 		}
+ 	}
+ 
+@@ -152,10 +178,10 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	/** A cannon (together with a batch of cannonballs) or a batch of cannonballs is finished. */
+ 	public void completeHallJob(boolean cannon, int cannonballs) {
+ 		storedCannonAmmo += cannonballs;
+-		ShortPoint2D door = getDoor();
++		ShortPoint2D balls = new ShortPoint2D(pos.x + BALLS_DX, pos.y + BALLS_DY);
+ 		for (int i = 0; i < cannonballs; i++) {
+-			// no offer: nobody carries the cannonballs away, they lie on the ground next to the building
+-			grid.getMapObjectsManager().pushMaterialForced(door.x, door.y, EMaterialType.CANNON_AMMO);
++			// no offer: nobody carries the cannonballs away, they lie on the ground on the left of the hangar
++			grid.getMapObjectsManager().pushMaterialForced(balls.x, balls.y, EMaterialType.CANNON_AMMO);
+ 		}
+ 		if (cannon) {
+ 			storedCannons++;
+@@ -192,11 +218,15 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 			return -1;
+ 		}
+ 
+-		if (grid.getMovable(getDoor()) != null) {
+-			return CANNON_RELEASE_RETRY_PERIOD; // the door is not free, try again soon
++		ShortPoint2D exit = new ShortPoint2D(pos.x + HANGAR_DX, pos.y + HANGAR_DY);
++		if (!grid.getMovableGrid().isInBounds(exit.x, exit.y) || grid.getMovableGrid().isBlocked(exit.x, exit.y)) {
++			exit = getDoor(); // the hangar is not usable (e.g. water or a tree), use the door
++		}
++		if (grid.getMovable(exit) != null) {
++			return CANNON_RELEASE_RETRY_PERIOD; // the exit is not free, try again soon
+ 		}
+ 
+-		Movable cannon = Movable.createMovable(EMovableType.CANNON, getPlayer(), getDoor(), grid.getMovableGrid());
++		Movable cannon = Movable.createMovable(EMovableType.CANNON, getPlayer(), exit, grid.getMovableGrid());
+ 		storedCannons--;
+ 		releasedCannons++;
+ 		cannon.leavePosition();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index fab2c632d..dfdb90474 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -173,20 +173,27 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	}
+ 
+ 	/**
+-	 * Decides what the worker fetches next: jobs that are already started come first, then cannons, then ammunition. Only jobs that the player
+-	 * ordered are done, and only while the building has room for more cannonballs.
++	 * Decides what the worker fetches next: a job that is already started comes first, then the job whose button was pressed first. Only jobs
++	 * that the player ordered are done.
+ 	 *
+ 	 * @return true if there is something to fetch (hallMaterial and hallCannon are set then).
+ 	 */
+ 	private boolean chooseHallMaterial() {
+ 		hallMaterial = null;
+ 		WorkerBuilding hall = (WorkerBuilding) building;
+-		boolean[] jobs = { true, false, true, false };
+-		for (int i = 0; i < jobs.length; i++) {
+-			boolean cannon = jobs[i];
+-			boolean started = i < 2;
++		boolean cannonFirst;
++		boolean cannonStarted = hallJobStarted(true);
++		boolean ammoStarted = hallJobStarted(false);
++		if (cannonStarted != ammoStarted) {
++			cannonFirst = cannonStarted;
++		} else {
++			cannonFirst = hall.getOrderSerial(true) <= hall.getOrderSerial(false);
++		}
++
++		boolean[] jobs = { cannonFirst, !cannonFirst };
++		for (boolean cannon : jobs) {
+ 			int ordered = cannon ? hall.getOrderedCannons() : hall.getOrderedAmmoBatches();
+-			if (ordered <= 0 || hallJobStarted(cannon) != started) {
++			if (ordered <= 0) {
+ 				continue;
+ 			}
+ 			for (EMaterialType material : HALL_MATERIALS) {
+PATCH_EOF
+cat > "$WORK/patches/48-cannon-ammo-and-controls.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java b/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
+index 46dd0a259..3c86d9c5b 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
+@@ -430,6 +430,16 @@ public enum EActionType {
+ 	 */
+ 	SET_CANNON_HALL_ORDER,
+ 
++	/**
++	 * The selected cannons load the cannonballs that lie on the map around them.
++	 */
++	LOAD_CANNONS,
++
++	/**
++	 * The selected cannons put their cannonballs down on the map.
++	 */
++	UNLOAD_CANNONS,
++
+ 	TOGGLE_MUSIC,
+ 	MUSIC_VOLUME_UP,
+ 	MUSIC_VOLUME_DOWN;
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java b/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java
+index 2799e3d21..cc37a367e 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java
+@@ -154,6 +154,13 @@ public interface IBuilding extends IMapObject, IPlayerable, ISelectable, ILocata
+ 		return 0;
+ 	}
+ 
++	/**
++	 * Cannon Hall: true as long as cannonballs that were made alone lie on the ground, so that no more can be ordered.
++	 */
++	default boolean isCannonAmmoBlocked() {
++		return false;
++	}
++
+ 	/**
+ 	 * Gets the materials this building produces or needs.
+ 	 * <p>
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+index ec2fa6888..50bee90aa 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+@@ -88,7 +88,7 @@ public enum EMovableType {
+ 	GUNPOWDER_WORKER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 
+ 	/** Cannon produced by the Asian Cannon Hall (appended at the end to keep save/network ordinals stable). */
+-	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.SPECIALISTS, false, true, 1.2, 150f, 0f),
++	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.SOLDIERS, false, true, 1.2, 150f, 0f),
+ 	;
+ 
+ 	/**
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/movable/IGraphicsMovable.java b/jsettlers.common/src/main/java/jsettlers/common/movable/IGraphicsMovable.java
+index b8862c0c2..821aeba9b 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/movable/IGraphicsMovable.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/movable/IGraphicsMovable.java
+@@ -30,6 +30,13 @@ public interface IGraphicsMovable extends ISelectable, ILocatable, ISoundable, I
+ 
+ 	EMovableType getMovableType();
+ 
++	/**
++	 * @return the number of cannonballs a cannon carries (0 for everything else).
++	 */
++	default int getCannonAmmo() {
++		return 0;
++	}
++
+ 	/**
+ 	 * Get the current action that the movable is doing.
+ 	 *
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+index 5fe4630bf..331c74ccc 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+@@ -423,7 +423,8 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 
+ 	/**
+ 	 * The button of the cannon or of the cannon ammunition of a Cannon Hall. Like in the original game the button is pressed (dark picture) as
+-	 * long as the building works on the order and it is released when the job is done. A click on a pressed button cancels the order. When both
++	 * long as the building works on the order and it is released when the job is done. The cannonball button is also pressed as long as
++	 * cannonballs that were made before lie on the ground. A click on a pressed button cancels the order. When both
+ 	 * buttons are pressed the job that was ordered first is done first.
+ 	 */
+ 	public static class CannonHallOrderPanel extends UIPanel {
+@@ -452,7 +453,9 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 
+ 		@Override
+ 		public void drawAt(GLDrawContext gl) {
+-			boolean pressed = (cannon ? building.getOrderedCannons() : building.getOrderedAmmoBatches()) > 0;
++			// the cannonball button also looks pressed (and does nothing) while cannonballs that were made before still lie on the ground
++			boolean pressed = (cannon ? building.getOrderedCannons() : building.getOrderedAmmoBatches()) > 0
++					|| (!cannon && building.isCannonAmmoBlocked());
+ 			if (shownPressed == null || shownPressed != pressed) {
+ 				shownPressed = pressed;
+ 				button.setActive(pressed);
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/SoldierSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/SoldierSelectionContent.java
+index 74a2c62de..54455fcbc 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/SoldierSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/SoldierSelectionContent.java
+@@ -19,6 +19,14 @@ import java.util.Iterator;
+ import java.util.Map;
+ 
+ import jsettlers.common.action.EActionType;
++import jsettlers.common.images.EImageLinkType;
++import jsettlers.common.images.OriginalImageLink;
++import jsettlers.common.movable.IGraphicsMovable;
++import jsettlers.common.selectable.ISelectable;
++import go.graphics.GLDrawContext;
++import jsettlers.graphics.ui.Label;
++import jsettlers.graphics.ui.Label.EHorizontalAlignment;
++import go.graphics.text.EFontSize;
+ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.player.IPlayer;
+ import jsettlers.common.selectable.ISelectionSet;
+@@ -39,6 +47,7 @@ public class SoldierSelectionContent extends AbstractSelectionContent {
+ 			EMovableType.BOWMAN_L1,
+ 			EMovableType.BOWMAN_L2,
+ 			EMovableType.BOWMAN_L3,
++			EMovableType.CANNON,
+ 	};
+ 
+ 	/**
+@@ -58,6 +67,50 @@ public class SoldierSelectionContent extends AbstractSelectionContent {
+ 
+ 		panel.addChild(kill, .1f, .1f, .5f, .2f);
+ 		panel.addChild(stop, .5f, .1f, .9f, .2f);
++
++		if (selection.getMovableCount(EMovableType.CANNON, null) > 0) {
++			// cannons: the cannonballs they carry and the buttons to load them with / to put them down on the map
++			UIPanel load = new LabeledButton(Labels.getString("cannon_load"), new Action(EActionType.LOAD_CANNONS));
++			UIPanel unload = new LabeledButton(Labels.getString("cannon_unload"), new Action(EActionType.UNLOAD_CANNONS));
++			panel.addChild(load, .1f, .22f, .5f, .32f);
++			panel.addChild(unload, .5f, .22f, .9f, .32f);
++			panel.addChild(new CannonAmmoPanel(selection), .1f, .36f, .9f, .48f);
++		}
++	}
++
++	/**
++	 * Shows the icon of the cannonballs with the number of cannonballs that the selected cannons carry together.
++	 */
++	public static class CannonAmmoPanel extends UIPanel {
++		private final ISelectionSet selection;
++		private final Label label = new Label("", EFontSize.NORMAL, EHorizontalAlignment.LEFT);
++		private String shownText = null;
++
++		public CannonAmmoPanel(ISelectionSet selection) {
++			this.selection = selection;
++
++			UIPanel icon = new UIPanel();
++			// the cannon is an Asian unit, so the pictures of the Asian GUI file are used
++			icon.setBackground(new OriginalImageLink(EImageLinkType.GUI, 34, 249, 0));
++			addChild(icon, 0.2f, 0f, 0.45f, 1f);
++			addChild(label, 0.5f, 0f, 1f, 1f);
++		}
++
++		@Override
++		public void drawAt(GLDrawContext gl) {
++			int ammo = 0;
++			for (ISelectable selectable : selection) {
++				if (selectable instanceof IGraphicsMovable) {
++					ammo += ((IGraphicsMovable) selectable).getCannonAmmo();
++				}
++			}
++			String text = Integer.toString(ammo);
++			if (!text.equals(shownText)) {
++				shownText = text;
++				label.setText(text);
++			}
++			super.drawAt(gl);
++		}
+ 	}
+ 
+ 	public static void addRowsToPanel(UIPanel panel, ISelectionSet selection, EMovableType[] types) {
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index d3f5ec8c1..4f5d73d19 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -403,6 +403,8 @@ movable_SAWMILLER = Pilař
+ movable_FORESTER = Lesník
+ movable_MELTER = Hutník
+ movable_GUNPOWDER_WORKER = Výrobce střelného prachu
++cannon_load = Naložit koule
++cannon_unload = Vyložit koule
+ movable_CANNON = Dělo
+ movable_MINER = Horník
+ movable_FISHERMAN = Rybář
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+index d153a7026..edae8217f 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+@@ -399,6 +399,8 @@ movable_SAWMILLER = Sägewerker
+ movable_FORESTER = Förster
+ movable_MELTER = Schmelzer
+ movable_GUNPOWDER_WORKER = Pulvermacher
++cannon_load = Kugeln laden
++cannon_unload = Kugeln entladen
+ movable_CANNON = Kanone
+ movable_MINER = Minenarbeiter
+ movable_FISHERMAN = Fischer
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index f92b8fcaf..621c77e87 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -409,6 +409,8 @@ movable_SAWMILLER = Sawmiller
+ movable_FORESTER = Forester
+ movable_MELTER = Metallurgist
+ movable_GUNPOWDER_WORKER = Gunpowder Maker
++cannon_load = Load cannonballs
++cannon_unload = Unload cannonballs
+ movable_CANNON = Cannon
+ movable_MINER = Miner
+ movable_FISHERMAN = Fisherman
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java b/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
+index 0450b4107..7547a1346 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
++++ b/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
+@@ -478,6 +478,14 @@ public class GuiInterface implements IMapInterfaceListener, ITaskExecutorGuiInte
+ 			case UNLOAD_FERRIES:
+ 				unloadFerries();
+ 				break;
++
++			case LOAD_CANNONS:
++				taskScheduler.scheduleTask(new MovableGuiTask(EGuiAction.LOAD_CANNON, playerId, getIDsOfSelected()));
++				break;
++
++			case UNLOAD_CANNONS:
++				taskScheduler.scheduleTask(new MovableGuiTask(EGuiAction.UNLOAD_CANNON, playerId, getIDsOfSelected()));
++				break;
+ 				
+ 			case CHANGE_MOVABLE_SETTINGS:
+ 				ChangeMovableSettingsAction ratioAction = (ChangeMovableSettingsAction) action;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
+index 4e5828ea3..cf1fa3c80 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
++++ b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
+@@ -70,6 +70,7 @@ import jsettlers.logic.constants.MatchConstants;
+ import jsettlers.logic.map.grid.partition.manager.settings.MaterialProductionSettings;
+ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.MovableManager;
++import jsettlers.logic.movable.specialist.CannonMovable;
+ import jsettlers.logic.movable.interfaces.IAttackableHumanMovable;
+ import jsettlers.logic.movable.interfaces.IBearerMovable;
+ import jsettlers.logic.movable.interfaces.IFerryMovable;
+@@ -238,6 +239,20 @@ class GuiTaskExecutor implements ITaskExecutor {
+ 				unloadFerry((MovableGuiTask) guiTask);
+ 				break;
+ 
++			case LOAD_CANNON:
++			case UNLOAD_CANNON:
++				for (Integer currID : ((MovableGuiTask) guiTask).getSelection()) {
++					ILogicMovable movable = MovableManager.getMovableByID(currID);
++					if (movable instanceof CannonMovable && movable.isAlive()) {
++						if (guiTask.getGuiAction() == EGuiAction.LOAD_CANNON) {
++							((CannonMovable) movable).loadCannon();
++						} else {
++							((CannonMovable) movable).unloadCannon();
++						}
++					}
++				}
++				break;
++
+ 			case CHANGE_MOVABLE_SETTINGS: {
+ 				ChangeMovableSettingsTask task = (ChangeMovableSettingsTask) guiTask;
+ 				grid.changeMovableSettings(task.getPosition(), task.getMovableType(), task.isRelative(),
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
+index 4d78281bb..25d2d7557 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
++++ b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
+@@ -78,6 +78,11 @@ public enum EGuiAction {
+ 	 * @see CannonHallOrderGuiTask
+ 	 */
+ 	SET_CANNON_HALL_ORDER,
++
++	/** The selected cannons load the cannonballs around them (appended at the end to keep the network ordinals stable). */
++	LOAD_CANNON,
++	/** The selected cannons put their cannonballs down. */
++	UNLOAD_CANNON,
+ 	;
+ 
+ 	public static final EGuiAction[] VALUES = values();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index c1f977826..3fb040350 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -29,6 +29,8 @@ import jsettlers.logic.buildings.WorkAreaBuilding;
+ import jsettlers.logic.buildings.stack.IRequestStack;
+ import jsettlers.logic.map.grid.partition.manager.manageables.IManageableWorker;
+ import jsettlers.logic.movable.Movable;
++import jsettlers.logic.movable.specialist.CannonMovable;
++import jsettlers.logic.map.grid.objects.MapObjectsManager;
+ import jsettlers.logic.timer.RescheduleTimer;
+ import jsettlers.logic.map.grid.partition.manager.manageables.interfaces.IWorkerRequestBuilding;
+ import jsettlers.logic.map.grid.partition.manager.settings.MaterialProductionSettings;
+@@ -55,6 +57,8 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	private int storedCannons = 0;
+ 	/** Cannons that have already left the building. */
+ 	private int releasedCannons = 0;
++	/** The number of cannonballs the cannons carry when they leave the building. */
++	private int cannonStartAmmo = 6;
+ 	/** Orders: 1 = the button is pressed (the cannon / a batch of cannonballs is wanted), 0 = not ordered. */
+ 	private int orderedCannons = 0;
+ 	private int orderedAmmoBatches = 0;
+@@ -77,7 +81,7 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	 */
+ 	private static final int HANGAR_DX = 0;
+ 	private static final int HANGAR_DY = 5;
+-	private static final int BALLS_DX = -1;
++	private static final int BALLS_DX = -2;
+ 	private static final int BALLS_DY = 5;
+ 
+ 	/**
+@@ -129,6 +133,9 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 			}
+ 			orderedCannons = order ? 1 : 0;
+ 		} else {
++			if (order && isCannonAmmoBlocked()) {
++				return; // the cannonballs that were made before have not been loaded yet
++			}
+ 			if (order && orderedAmmoBatches == 0) {
+ 				ammoOrderSerial = ++orderCounter;
+ 			}
+@@ -178,20 +185,42 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	/** A cannon (together with a batch of cannonballs) or a batch of cannonballs is finished. */
+ 	public void completeHallJob(boolean cannon, int cannonballs) {
+ 		storedCannonAmmo += cannonballs;
+-		ShortPoint2D balls = new ShortPoint2D(pos.x + BALLS_DX, pos.y + BALLS_DY);
+-		for (int i = 0; i < cannonballs; i++) {
+-			// no offer: nobody carries the cannonballs away, they lie on the ground on the left of the hangar
+-			grid.getMapObjectsManager().pushMaterialForced(balls.x, balls.y, EMaterialType.CANNON_AMMO);
+-		}
+ 		if (cannon) {
++			// the cannon leaves the building loaded with the cannonballs, it carries them as a number
++			cannonStartAmmo = cannonballs;
+ 			storedCannons++;
+-			orderedCannons = Math.max(0, orderedCannons - 1);
++			orderedCannons = 0;
+ 			RescheduleTimer.add(this, CANNON_RELEASE_PERIOD);
+ 		} else {
+-			orderedAmmoBatches = Math.max(0, orderedAmmoBatches - 1);
++			// no offer: nobody carries the cannonballs away, they lie on the ground at the left edge of the building until a cannon loads them
++			ShortPoint2D balls = getBallsPosition();
++			MapObjectsManager objects = grid.getMapObjectsManager();
++			for (int i = 0; i < cannonballs; i++) {
++				if (!objects.pushMaterial(balls.x, balls.y, EMaterialType.CANNON_AMMO)) {
++					objects.pushMaterialForced(balls.x, balls.y, EMaterialType.CANNON_AMMO);
++				}
++			}
++			orderedAmmoBatches = 0;
+ 		}
+ 	}
+ 
++	private ShortPoint2D getBallsPosition() {
++		return new ShortPoint2D(pos.x + BALLS_DX, pos.y + BALLS_DY);
++	}
++
++	/**
++	 * The cannonballs that were made alone lie on the ground until they are loaded. As long as they are there no more can be made (like a
++	 * woodcutter does not cut more trees when there are enough logs).
++	 */
++	@Override
++	public boolean isCannonAmmoBlocked() {
++		if (getBuildingVariant().getType() != EBuildingType.CANNON_HALL) {
++			return false;
++		}
++		ShortPoint2D balls = getBallsPosition();
++		return grid.getMapObjectsManager().canPop((short) balls.x, (short) balls.y, EMaterialType.CANNON_AMMO);
++	}
++
+ 	@Override
+ 	public final EMapObjectType getFlagType() {
+ 		return EMapObjectType.FLAG_ROOF;
+@@ -229,6 +258,9 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		Movable cannon = Movable.createMovable(EMovableType.CANNON, getPlayer(), exit, grid.getMovableGrid());
+ 		storedCannons--;
+ 		releasedCannons++;
++		if (cannon instanceof CannonMovable) {
++			((CannonMovable) cannon).setAmmo(cannonStartAmmo);
++		}
+ 		cannon.leavePosition();
+ 
+ 		return storedCannons > 0 ? CANNON_RELEASE_PERIOD : -1;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index 698d9a780..ce1fd16a4 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -1287,6 +1287,21 @@ public final class MainGrid implements Serializable {
+ 			return isBlocked(x, y) || isProtected(x, y);
+ 		}
+ 
++		@Override
++		public final ShortPoint2D findStackPosition(ShortPoint2D from, EMaterialType material, int maxRadius) {
++			return mapObjectsManager.findStackPosition(from.x, from.y, material, maxRadius);
++		}
++
++		@Override
++		public final ShortPoint2D findMaterialPosition(ShortPoint2D from, EMaterialType material, int maxRadius) {
++			return mapObjectsManager.findMaterialPosition(from.x, from.y, material, maxRadius);
++		}
++
++		@Override
++		public final boolean takeMaterialOfType(ShortPoint2D position, EMaterialType material) {
++			return mapObjectsManager.popMaterial(position.x, position.y, material);
++		}
++
+ 		@Override
+ 		public final boolean canTakeMaterial(ShortPoint2D position, EMaterialType material) {
+ 			return mapObjectsManager.canPop(position.x, position.y, material);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+index 104cd16da..deefd3ff1 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+@@ -505,6 +505,33 @@ public final class MapObjectsManager implements IScheduledTimerable, Serializabl
+ 				}).orElse(null);
+ 	}
+ 
++	/**
++	 * Finds the nearest position (within maxRadius) where a stack of the given material can be started or increased (see {@link #pushMaterialForced}),
++	 * without pushing anything.
++	 *
++	 * @return the position or null if there is none
++	 */
++	public ShortPoint2D findStackPosition(int x, int y, EMaterialType materialType, int maxRadius) {
++		return HexGridArea.stream(x, y, 0, maxRadius)
++				.filterBounds(grid.getWidth(), grid.getHeight())
++				.filter((currX, currY) -> canForcePushMaterial(currX, currY, materialType))
++				.iterateForResult((currX, currY) -> Optional.of(new ShortPoint2D(currX, currY)))
++				.orElse(null);
++	}
++
++	/**
++	 * Finds the nearest position (within maxRadius) that has a stack of the given material.
++	 *
++	 * @return the position or null if there is none
++	 */
++	public ShortPoint2D findMaterialPosition(int x, int y, EMaterialType materialType, int maxRadius) {
++		return HexGridArea.stream(x, y, 0, maxRadius)
++				.filterBounds(grid.getWidth(), grid.getHeight())
++				.filter((currX, currY) -> canPop((short) currX, (short) currY, materialType))
++				.iterateForResult((currX, currY) -> Optional.of(new ShortPoint2D(currX, currY)))
++				.orElse(null);
++	}
++
+ 	/**
+ 	 * Checks if there is no stack of another material at the given location and there is space on a stack of this material type.
+ 	 *
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index dfdb90474..aa5bfa35f 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -46,8 +46,10 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	private static final int CANNON_GUNPOWDER_COST = 6;
+ 	/** The Cannon Hall stores at most this many pieces of ammunition (a few batches). */
+ 	/** Time in milliseconds the worker needs inside to finish a batch of ammunition / a cannon once all material is there. */
+-	private static final int CANNON_AMMO_PRODUCTION_TIME = 4000;
+-	private static final int CANNON_PRODUCTION_TIME = 8000;
++	private static final int CANNON_AMMO_PRODUCTION_TIME = 1500;
++	private static final int CANNON_PRODUCTION_TIME = 2000;
++	/** Time in milliseconds the worker stays inside after he has carried in a piece of material. */
++	private static final int HALL_CARRY_IN_TIME = 200;
+ 
+ 	private static final EMaterialType[] HALL_MATERIALS = { EMaterialType.IRON, EMaterialType.GUN_POWDER, EMaterialType.PLANK };
+ 
+@@ -77,7 +79,7 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 				take(mov -> mov.hallMaterial, true),
+ 				enterHome(),
+ 				setMaterialNode(EMaterialType.NO_MATERIAL),
+-				sleep(1000),
++				sleep(HALL_CARRY_IN_TIME),
+ 				action(MelterMovable::registerHallMaterial),
+ 				selector(
+ 						sequence(
+@@ -193,7 +195,7 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 		boolean[] jobs = { cannonFirst, !cannonFirst };
+ 		for (boolean cannon : jobs) {
+ 			int ordered = cannon ? hall.getOrderedCannons() : hall.getOrderedAmmoBatches();
+-			if (ordered <= 0) {
++			if (ordered <= 0 || (!cannon && hall.isCannonAmmoBlocked() && !hallJobStarted(false))) {
+ 				continue;
+ 			}
+ 			for (EMaterialType material : HALL_MATERIALS) {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractMovableGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractMovableGrid.java
+index 285585e6c..9800527be 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractMovableGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractMovableGrid.java
+@@ -17,6 +17,7 @@ package jsettlers.logic.movable.interfaces;
+ import jsettlers.algorithms.path.IPathCalculatable;
+ import jsettlers.algorithms.path.Path;
+ import jsettlers.common.mapobject.EMapObjectType;
++import jsettlers.common.material.EMaterialType;
+ import jsettlers.common.material.ESearchType;
+ import jsettlers.common.position.ShortPoint2D;
+ import jsettlers.logic.player.Player;
+@@ -42,6 +43,28 @@ public abstract class AbstractMovableGrid extends AbstractStrategyGrid {
+ 	@Override
+ 	public abstract boolean hasNoMovableAt(int x, int y);
+ 
++	/**
++	 * Finds the nearest position within maxRadius where a stack of the given material can be put down (no blocked position and no stack of another
++	 * material).
++	 *
++	 * @return the position or null if there is none
++	 */
++	public abstract ShortPoint2D findStackPosition(ShortPoint2D from, EMaterialType material, int maxRadius);
++
++	/**
++	 * Finds the nearest position within maxRadius that has a stack of the given material.
++	 *
++	 * @return the position or null if there is none
++	 */
++	public abstract ShortPoint2D findMaterialPosition(ShortPoint2D from, EMaterialType material, int maxRadius);
++
++	/**
++	 * Takes one piece of the given material from the stack at the given position.
++	 *
++	 * @return true if a piece was taken
++	 */
++	public abstract boolean takeMaterialOfType(ShortPoint2D position, EMaterialType material);
++
+ 	public abstract void leavePosition(ShortPoint2D position, ILogicMovable movable);
+ 
+ 	/**
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index deca88b34..5158ad14c 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -4,6 +4,7 @@ import static jsettlers.algorithms.simplebehaviortree.BehaviorTreeHelper.*;
+ 
+ import jsettlers.algorithms.simplebehaviortree.Node;
+ import jsettlers.algorithms.simplebehaviortree.Root;
++import jsettlers.common.material.EMaterialType;
+ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
+ import jsettlers.logic.movable.Movable;
+@@ -13,32 +14,154 @@ import jsettlers.logic.movable.other.AttackableHumanMovable;
+ import jsettlers.logic.player.Player;
+ 
+ /**
+- * A cannon produced by the Asian Cannon Hall. For now it can only be selected and sent over the map; it does not
+- * fire yet.
++ * A cannon produced by the Asian Cannon Hall. It carries its cannonballs as a number. It can be loaded with cannonballs that lie on the map (within
++ * {@link #LOAD_RADIUS} positions) and it can put its cannonballs down on the map again. It does not fire yet.
+  */
+ public class CannonMovable extends AttackableHumanMovable {
+ 
+ 	private static final long serialVersionUID = 1L;
+ 
++	/** The cannon carries at most this many cannonballs. */
++	public static final int MAX_AMMO = 24;
++	/** The cannon looks for cannonballs to load within this distance (in positions). */
++	public static final int LOAD_RADIUS = 12;
++	/** The cannon looks for a place to put its cannonballs down within this distance. */
++	private static final int UNLOAD_RADIUS = 8;
++
+ 	private ShortPoint2D goToTarget = null;
++	private int ammo = 0;
++	private boolean loading = false;
++	private boolean unloading = false;
++	private ShortPoint2D ammoTarget = null;
+ 
+ 	public CannonMovable(AbstractMovableGrid grid, ShortPoint2D position, Player player, Movable movable) {
+ 		super(grid, EMovableType.CANNON, position, player, movable);
++		if (movable instanceof CannonMovable) {
++			ammo = ((CannonMovable) movable).ammo;
++		}
+ 	}
+ 
+ 	static {
+ 		MovableManager.registerBehaviour(EMovableType.CANNON, new Root<>(createCannonBehaviour()));
+ 	}
+ 
++	@Override
++	public int getCannonAmmo() {
++		return ammo;
++	}
++
++	/** Used by the Cannon Hall: the cannon leaves the building already loaded. */
++	public void setAmmo(int ammo) {
++		this.ammo = Math.max(0, Math.min(MAX_AMMO, ammo));
++	}
++
++	/** The player wants the cannon to load the cannonballs that lie on the map around it. */
++	public void loadCannon() {
++		if (!playerControlled) return;
++
++		nextTarget = null;
++		goToTarget = null;
++		unloading = false;
++		loading = true;
++	}
++
++	/** The player wants the cannon to put its cannonballs down on the map. */
++	public void unloadCannon() {
++		if (!playerControlled) return;
++
++		nextTarget = null;
++		goToTarget = null;
++		loading = false;
++		unloading = ammo > 0;
++	}
++
++	private void stopLoadingAndUnloading() {
++		loading = false;
++		unloading = false;
++		ammoTarget = null;
++	}
++
++	/** Looks for the nearest cannonballs on the map; the target is null if the cannon is full or there are none. */
++	private void searchAmmoToLoad() {
++		ammoTarget = null;
++		if (ammo < MAX_AMMO) {
++			ammoTarget = grid.findMaterialPosition(position, EMaterialType.CANNON_AMMO, LOAD_RADIUS);
++		}
++	}
++
++	/** Takes cannonballs from the pile at the position of the cannon until the cannon is full or the pile is empty. */
++	private void takeAmmoFromMap() {
++		int taken = 0;
++		while (ammo < MAX_AMMO && grid.takeMaterialOfType(position, EMaterialType.CANNON_AMMO)) {
++			ammo++;
++			taken++;
++		}
++		if (taken == 0) {
++			loading = false; // nothing here (anymore), do not try forever
++		}
++	}
++
++	/** Looks for the nearest place where the cannonballs can be put down without being in the way. */
++	private void searchAmmoPlace() {
++		ammoTarget = ammo > 0 ? grid.findStackPosition(position, EMaterialType.CANNON_AMMO, UNLOAD_RADIUS) : null;
++	}
++
++	/** Puts the cannonballs down at the target (the nearest free places if the stack is full). */
++	private void putAmmoOnMap() {
++		while (ammo > 0 && grid.dropMaterial(position, EMaterialType.CANNON_AMMO, false, true)) {
++			ammo--;
++		}
++		unloading = false;
++	}
++
+ 	public static Node<CannonMovable> createCannonBehaviour() {
+ 		return guardSelector(
+ 				handleFrozenEffect(),
+ 				guard(mov -> mov.nextTarget != null,
+ 					action(mov -> {
++						mov.stopLoadingAndUnloading();
+ 						mov.goToTarget = mov.nextTarget;
+ 						mov.nextTarget = null;
+ 					})
+ 				),
++				guard(mov -> mov.loading,
++					sequence(
++						action(CannonMovable::searchAmmoToLoad),
++						selector(
++							sequence(
++								condition(mov -> mov.ammoTarget == null),
++								action(mov -> mov.loading = false)
++							),
++							sequence(
++								selector(
++									condition(mov -> mov.position.equals(mov.ammoTarget)),
++									goToPos(mov -> mov.ammoTarget)
++								),
++								action(CannonMovable::takeAmmoFromMap)
++							),
++							action(mov -> mov.loading = false) // the cannonballs cannot be reached
++						)
++					)
++				),
++				guard(mov -> mov.unloading,
++					sequence(
++						action(CannonMovable::searchAmmoPlace),
++						selector(
++							sequence(
++								condition(mov -> mov.ammoTarget == null),
++								action(mov -> mov.unloading = false)
++							),
++							sequence(
++								selector(
++									condition(mov -> mov.position.equals(mov.ammoTarget)),
++									goToPos(mov -> mov.ammoTarget)
++								),
++								action(CannonMovable::putAmmoOnMap)
++							),
++							action(mov -> mov.unloading = false) // the place cannot be reached
++						)
++					)
++				),
+ 				guard(mov -> mov.goToTarget != null,
+ 					sequence(
+ 						ignoreFailure(goToPos(mov -> mov.goToTarget)),
+PATCH_EOF
+cat > "$WORK/patches/49-cannon-selection-and-log.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+index 50bee90aa..3a56dd940 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+@@ -88,7 +88,7 @@ public enum EMovableType {
+ 	GUNPOWDER_WORKER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 
+ 	/** Cannon produced by the Asian Cannon Hall (appended at the end to keep save/network ordinals stable). */
+-	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.SOLDIERS, false, true, 1.2, 150f, 0f),
++	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.CANNONS, false, true, 1.2, 150f, 0f),
+ 	;
+ 
+ 	/**
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java b/jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java
+index fc9c057a5..553d90649 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java
+@@ -27,7 +27,9 @@ public enum ESelectionType {
+ 	PRIESTS(true),
+ 	SPECIALISTS(),
+ 	SOLDIERS(),
+-	SHIPS();
++	SHIPS(),
++	/** Cannons are selected on their own, they cannot be selected together with other military units (appended at the end). */
++	CANNONS();
+ 
+ 	public final int priority;
+ 	public final int maxSelected;
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
+index 07e7153bd..f63424dd5 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
+@@ -393,6 +393,7 @@ public class OriginalControls implements IControls {
+ 				mainPanel.setContent(new PeopleSelectionContent(player, selection));
+ 				break;
+ 			case SOLDIERS:
++			case CANNONS:
+ 				mainPanel.setContent(new SoldierSelectionContent(selection));
+ 				break;
+ 			case SPECIALISTS:
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index aa5bfa35f..800574dad 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -56,6 +56,9 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	/** The material the worker of a Cannon Hall fetches next and the job it is for (cannon or ammunition); set by chooseHallMaterial(). */
+ 	private EMaterialType hallMaterial = null;
+ 	private boolean hallCannon = false;
++	/** Only used for the messages in the log (not saved). */
++	private transient long hallLastLogMs = 0;
++	private transient long hallJobStartMs = 0;
+ 
+ 	private static Node<MelterMovable> createMelterBehaviour() {
+ 		return busyWorkCycle(MelterMovable::workPreconditions,
+@@ -207,11 +210,44 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 				}
+ 			}
+ 		}
++		logHallWaiting(hall);
+ 		return false;
+ 	}
+ 
++	/** Writes to the log why the worker of the Cannon Hall has nothing to do although something is ordered (at most every 10 seconds). */
++	private void logHallWaiting(WorkerBuilding hall) {
++		if (hall.getOrderedCannons() <= 0 && hall.getOrderedAmmoBatches() <= 0) {
++			return;
++		}
++		long now = System.currentTimeMillis();
++		if (now - hallLastLogMs < 10000) {
++			return;
++		}
++		hallLastLogMs = now;
++		StringBuilder text = new StringBuilder("[CannonHall] waiting: ordered cannon=").append(hall.getOrderedCannons())
++				.append(" ammo=").append(hall.getOrderedAmmoBatches()).append(" ammoBlocked=").append(hall.isCannonAmmoBlocked());
++		for (boolean cannon : new boolean[] { true, false }) {
++			text.append(cannon ? " | cannon job delivered" : " | ammo job delivered");
++			for (EMaterialType material : HALL_MATERIALS) {
++				text.append(' ').append(material).append('=').append(hall.getHallDelivered(cannon, material)).append('/')
++						.append(hallCost(cannon, material));
++			}
++		}
++		text.append(" | material on the stacks:");
++		for (EMaterialType material : HALL_MATERIALS) {
++			text.append(' ').append(material).append('=').append(grid.canTakeMaterial(getInputStackPosition(material), material));
++		}
++		System.out.println(text);
++	}
++
+ 	private void registerHallMaterial() {
+-		((WorkerBuilding) building).addHallDelivered(hallCannon, hallMaterial, 1);
++		WorkerBuilding hall = (WorkerBuilding) building;
++		hall.addHallDelivered(hallCannon, hallMaterial, 1);
++		if (hallJobStartMs == 0) {
++			hallJobStartMs = System.currentTimeMillis();
++		}
++		System.out.println("[CannonHall] carried in " + hallMaterial + " for the " + (hallCannon ? "cannon" : "cannonballs") + " ("
++				+ hall.getHallDelivered(hallCannon, hallMaterial) + "/" + hallCost(hallCannon, hallMaterial) + ")");
+ 	}
+ 
+ 	private void finishHallJob() {
+@@ -220,6 +256,9 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 			hall.addHallDelivered(hallCannon, material, -hallCost(hallCannon, material));
+ 		}
+ 		hall.completeHallJob(hallCannon, AMMO_PER_BATCH);
++		System.out.println("[CannonHall] finished the " + (hallCannon ? "cannon" : "cannonballs") + " after "
++				+ (hallJobStartMs == 0 ? 0 : (System.currentTimeMillis() - hallJobStartMs) / 1000) + " s");
++		hallJobStartMs = 0;
+ 	}
+ 
+ 	private boolean isCannonHall() {
+PATCH_EOF
+cat > "$WORK/patches/50-cannon-hall-left-edge.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+index c913fe3db..5d87b16ef 100644
+--- a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+@@ -123,7 +123,7 @@
+ 	<bricklayer dx="6" dy="5" direction="NORTH_WEST" />
+ 	<bricklayer dx="6" dy="3" direction="NORTH_WEST" />
+ 
+-	<flag dx="-2" dy="2" />
++	<flag dx="-5" dy="5" />
+ 
+ 	<buildmark dx="4" dy="2" />
+ 	<buildmark dx="-3" dy="0" />
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index 3fb040350..cf347a81c 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -81,7 +81,7 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	 */
+ 	private static final int HANGAR_DX = 0;
+ 	private static final int HANGAR_DY = 5;
+-	private static final int BALLS_DX = -2;
++	private static final int BALLS_DX = -4;
+ 	private static final int BALLS_DY = 5;
+ 
+ 	/**
+PATCH_EOF
+cat > "$WORK/patches/51-cannon-attack-on-towers.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+index 907163043..a7eb281fd 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+@@ -179,6 +179,11 @@ public enum EMapObjectType {
+ 	HIVE_HARVESTABLE,
+ 
+ 	SWAMP_DECORATION,
++
++	/**
++	 * A cannonball flying from a cannon to a tower. Map objects with this type must implement {@link ICannonBallMapObject}.
++	 */
++	CANNON_BALL(false),
+ 	;
+ 
+ 	public static final EMapObjectType[] VALUES = EMapObjectType.values();
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/ICannonBallMapObject.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/ICannonBallMapObject.java
+new file mode 100644
+index 000000000..34d2962cd
+--- /dev/null
++++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/ICannonBallMapObject.java
+@@ -0,0 +1,15 @@
++package jsettlers.common.mapobject;
++
++/**
++ * A cannonball flying from the cannon to a tower. It is an arrow-like flying object, but the cannon plays its firing animation first, so the ball only
++ * leaves the cannon when {@link #getStateProgress()} has reached {@link #getLaunchFraction()}.
++ * <p>
++ * Map objects with type {@link EMapObjectType#CANNON_BALL} must implement this interface.
++ */
++public interface ICannonBallMapObject extends IArrowMapObject {
++
++	/**
++	 * @return The part of the whole duration (0..1) that passes before the ball leaves the cannon.
++	 */
++	float getLaunchFraction();
++}
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/material/EMaterialType.java b/jsettlers.common/src/main/java/jsettlers/common/material/EMaterialType.java
+index ea2f647df..25ffdb566 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/material/EMaterialType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/material/EMaterialType.java
+@@ -149,6 +149,14 @@ public enum EMaterialType {
+ 		return stackIndex;
+ 	}
+ 
++	/**
++	 * Gets the number of elements that fit on one stack of this material on the map. The pictures of the stacks of siege weapon ammo have only 6
++	 * frames instead of 8, so these stacks hold 6 elements only.
++	 */
++	public int getMaxStackSize() {
++		return this == CANNON_AMMO || this == BALLISTA_AMMO || this == CATAPULT_AMMO ? 6 : 8;
++	}
++
+ 	/**
+ 	 * Gets an icon that is used in the GUI for this material.
+ 	 *
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+index 3a56dd940..ec723cac4 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+@@ -88,7 +88,7 @@ public enum EMovableType {
+ 	GUNPOWDER_WORKER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 
+ 	/** Cannon produced by the Asian Cannon Hall (appended at the end to keep save/network ordinals stable). */
+-	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.CANNONS, false, true, 1.2, 150f, 0f),
++	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.CANNONS, false, true, 1.2, 250f, 0f),
+ 	;
+ 
+ 	/**
+@@ -248,6 +248,8 @@ public enum EMovableType {
+ 				return 0; // only padding view
+ 			case THIEF:
+ 				return 14;
++			case CANNON:
++				return 50; // a little further than the firing range of the cannon (46 positions), so the player sees where the cannonballs hit
+ 			default:
+ 				return 8;
+ 		}
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index 47a4364e7..d28e4754d 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -33,6 +33,7 @@ import jsettlers.common.images.ImageLink;
+ import jsettlers.common.images.OriginalImageLink;
+ import jsettlers.common.mapobject.EMapObjectType;
+ import jsettlers.common.mapobject.IArrowMapObject;
++import jsettlers.common.mapobject.ICannonBallMapObject;
+ import jsettlers.common.mapobject.IAttackableTowerMapObject;
+ import jsettlers.common.mapobject.IMannaBowlObject;
+ import jsettlers.common.mapobject.IMapObject;
+@@ -445,6 +446,9 @@ public class MapObjectDrawer {
+ 			case ARROW:
+ 				drawArrow(context, (IArrowMapObject) object, color);
+ 				break;
++			case CANNON_BALL:
++				drawCannonBall(context, (ICannonBallMapObject) object, color);
++				break;
+ 			case TREE_ADULT:
+ 				drawTree(x, y, color);
+ 				break;
+@@ -1054,6 +1058,54 @@ public class MapObjectDrawer {
+ 		image.drawAt(context.getGl(), viewX, viewY + 20 * progress * (1 - progress) + 20, getZ(onGround?BACKGROUND_Z:0, y), null, color);
+ 	}
+ 
++	/** File and sequence of the cannonball pictures (2 pictures per direction, in the order SW, W, NW, NE, E, SE). */
++	private static final int CANNON_BALL_FILE = 32;
++	private static final int CANNON_BALL_SEQUENCE = 8;
++
++	/**
++	 * Draws a cannonball flying from the cannon to the tower in a high arc. It is hidden while the cannon is still firing (before the launch).
++	 */
++	private void drawCannonBall(MapDrawContext context, ICannonBallMapObject object, float color) {
++		float progress = object.getStateProgress();
++		float launch = object.getLaunchFraction();
++		if (progress < launch || progress >= 1) {
++			return;
++		}
++		float flight = (progress - launch) / (1 - launch);
++
++		int directionIndex;
++		switch (object.getDirection()) {
++			case SOUTH_WEST: directionIndex = 0; break;
++			case WEST: directionIndex = 1; break;
++			case NORTH_WEST: directionIndex = 2; break;
++			case NORTH_EAST: directionIndex = 3; break;
++			case EAST: directionIndex = 4; break;
++			default: directionIndex = 5; break;
++		}
++
++		int startX = object.getSourceX();
++		int startY = object.getSourceY();
++		int destinationX = object.getTargetX();
++		int destinationY = object.getTargetY();
++		float startHeight = this.context.getHeight(startX, startY);
++		float destinationHeight = this.context.getHeight(destinationX, destinationY);
++
++		float x = startX + flight * (destinationX - startX);
++		float y = startY + flight * (destinationY - startY);
++		float h = startHeight + flight * (destinationHeight - startHeight);
++
++		float distance = (float) Math.hypot(destinationX - startX, destinationY - startY);
++		float arcHeight = Math.min(90f, 3f * distance);
++
++		MapCoordinateConverter converter = this.context.getConverter();
++		float viewX = converter.getViewX(x, y, h);
++		float viewY = converter.getViewY(x, y, h);
++
++		Image image = this.imageProvider.getSettlerSequence(CANNON_BALL_FILE, CANNON_BALL_SEQUENCE)
++				.getImageSafe(directionIndex * 2, () -> "cannon-ball-" + object.getDirection());
++		image.drawAt(context.getGl(), viewX, viewY + 25 + arcHeight * 4 * flight * (1 - flight), getZ(0, y), null, color);
++	}
++
+ 	private void drawStones(int x, int y, int availableStones, float color) {
+ 		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(OBJECTS_FILE, STONE);
+ 		int stones = seq.length() - availableStones - 1;
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index 32d5e6993..504236a0e 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -519,3 +519,11 @@ CANNON, *, *, NORTH_WEST = 32, 0, 2, 1
+ CANNON, *, *, NORTH_EAST = 32, 0, 3, 1
+ CANNON, *, *, EAST       = 32, 0, 4, 1
+ CANNON, *, *, SOUTH_EAST = 32, 0, 5, 1
++
++# Cannon firing: sequences 2-7 of file 32 hold the firing animation (18 pictures, the flash is at about the 7th) for each direction.
++CANNON, ACTION1, *, SOUTH_WEST = 32, 2, 0, 18
++CANNON, ACTION1, *, WEST       = 32, 3, 0, 18
++CANNON, ACTION1, *, NORTH_WEST = 32, 4, 0, 18
++CANNON, ACTION1, *, NORTH_EAST = 32, 5, 0, 18
++CANNON, ACTION1, *, EAST       = 32, 6, 0, 18
++CANNON, ACTION1, *, SOUTH_EAST = 32, 7, 0, 18
+diff --git a/jsettlers.logic/src/main/java/jsettlers/algorithms/fogofwar/HiddenMapObjectCreator.java b/jsettlers.logic/src/main/java/jsettlers/algorithms/fogofwar/HiddenMapObjectCreator.java
+index c5b27a9fe..b4db6bd89 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/algorithms/fogofwar/HiddenMapObjectCreator.java
++++ b/jsettlers.logic/src/main/java/jsettlers/algorithms/fogofwar/HiddenMapObjectCreator.java
+@@ -18,6 +18,7 @@ public class HiddenMapObjectCreator {
+ 			case BUILDING_DECONSTRUCTION_SMOKE:
+ 			case ATTACKABLE_TOWER:
+ 			case INFORMABLE_MAP_OBJECT:
++			case CANNON_BALL: // flying cannonballs are not remembered in the fog of war
+ 			case EYE:
+ 			case SPELL_EFFECT:
+ 				return null;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+index 4a35703a3..fb54ca5a2 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+@@ -53,6 +53,7 @@ import jsettlers.logic.map.grid.movable.MovableGrid;
+ import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
+ import jsettlers.logic.movable.interfaces.IAttackable;
+ import jsettlers.logic.movable.interfaces.IAttackableMovable;
++import jsettlers.logic.movable.interfaces.ICannonTarget;
+ import jsettlers.logic.movable.interfaces.ILogicMovable;
+ import jsettlers.logic.movable.interfaces.ISoldierMovable;
+ import jsettlers.logic.objects.StandardMapObject;
+@@ -67,6 +68,17 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 	private static final long serialVersionUID = 5267249978497095473L;
+ 
+ 	private static final int TIMER_PERIOD = 500;
++
++	/** Number of cannonballs that destroy a (small) tower. */
++	public static final int CANNON_BALLS_TOWER = 4;
++	/** Number of cannonballs that destroy a big tower. */
++	public static final int CANNON_BALLS_BIG_TOWER = 6;
++	/** Number of cannonballs that destroy a castle. */
++	public static final int CANNON_BALLS_CASTLE = 8;
++	/** The cannon damage is repaired when the building has not been hit for this long (milliseconds). */
++	private static final int CANNON_REPAIR_DELAY = 20000;
++	/** Cannon damage repaired per timer period (500 ms) after the delay: one cannonball in one minute. */
++	private static final float CANNON_REPAIR_PER_TICK = 1f / 120f;
+ 	/** Number of timer periods (500 ms each) without any soldier before the player is warned: 5 seconds. */
+ 	private static final int NO_SOLDIER_WARNING_TICKS = 10;
+ 	/** The warning is repeated after this many timer periods (2 minutes) while the building is still empty. */
+@@ -84,6 +96,14 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 	private boolean occupiedArea;
+ 	private int unoccupiedTicks = 0;
+ 	private float doorHealth = 50f;
++
++	/**
++	 * Cannon damage. Soldiers wear down the door and then fight the defenders one by one; cannons ignore this: every cannonball that hits the building
++	 * adds one point of damage, and the building is destroyed (its soldiers come out alive) when the damage reaches the number of cannonballs
++	 * its type can take: {@link #CANNON_BALLS_TOWER}, {@link #CANNON_BALLS_BIG_TOWER} or {@link #CANNON_BALLS_CASTLE}.
++	 */
++	private float cannonDamage = 0;
++	private int lastCannonHitTime = 0;
+ 	private boolean inFight = false;
+ 	private AttackableTowerMapObject attackableTowerObject = null;
+ 
+@@ -148,6 +168,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		comingSoldiers.put(attackingSoldier, searchedSoldiers.removeOne(attackingSoldier.getMovableType().getSoldierType()));
+ 
+ 		doorHealth = 0.1f;
++		cannonDamage = 0;
+ 		inFight = false;
+ 		setOccupied(false);
+ 
+@@ -179,6 +200,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 	@Override
+ 	protected final int subTimerEvent() {
+ 		increaseDoorHealth();
++		repairCannonDamage();
+ 		releaseNextSoldierIfNeeded();
+ 		searchSoldiersIfNeeded();
+ 		warnIfNoSoldierAvailable();
+@@ -203,6 +225,38 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		}
+ 	}
+ 
++	/** @return the number of cannonballs this building can take before it is destroyed. */
++	private int getCannonBallsToDestroy() {
++		switch (type) {
++		case CASTLE:
++			return CANNON_BALLS_CASTLE;
++		case BIG_TOWER:
++			return CANNON_BALLS_BIG_TOWER;
++		default:
++			return CANNON_BALLS_TOWER;
++		}
++	}
++
++	private void receiveCannonHit(ShortPoint2D shooterPos, IPlayer shooterPlayer) {
++		if (isDestroyed()) {
++			return;
++		}
++
++		cannonDamage += 1;
++		lastCannonHitTime = MatchConstants.clock().getTime();
++		getPlayer().showMessage(SimpleMessage.attacked(shooterPlayer.getPlayerId(), shooterPos));
++
++		if (cannonDamage >= getCannonBallsToDestroy()) {
++			kill();
++		}
++	}
++
++	private void repairCannonDamage() {
++		if (cannonDamage > 0 && MatchConstants.clock().getTime() - lastCannonHitTime > CANNON_REPAIR_DELAY) {
++			cannonDamage = Math.max(0, cannonDamage - CANNON_REPAIR_PER_TICK);
++		}
++	}
++
+ 	private void increaseDoorHealth() {
+ 		if (doorHealth < 1 && !inFight) {
+ 			doorHealth = Math.min(1, doorHealth + Constants.TOWER_DOOR_REGENERATION);
+@@ -570,7 +624,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		return null;
+ 	}
+ 
+-	private static class AttackableTowerMapObject extends StandardMapObject implements IAttackable, IAttackableTowerMapObject {
++	private static class AttackableTowerMapObject extends StandardMapObject implements IAttackable, IAttackableTowerMapObject, ICannonTarget {
+ 		private static final long serialVersionUID = -2172130724577350091L;
+ 		private OccupyingBuilding occupyingBuilding;
+ 		private TowerOccupier currDefender;
+@@ -633,6 +687,16 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 			}
+ 		}
+ 
++		@Override
++		public boolean canBeHitByCannon() {
++			return !occupyingBuilding.isDestroyed();
++		}
++
++		@Override
++		public void receiveCannonHit(ShortPoint2D shooterPos, IPlayer shooterPlayer) {
++			occupyingBuilding.receiveCannonHit(shooterPos, shooterPlayer);
++		}
++
+ 		@Override
+ 		public boolean isAlive() {
+ 			return occupyingBuilding.doorHealth > 0 || currDefender != null && currDefender.getMovable().isAlive();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index ce1fd16a4..983248001 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -134,6 +134,8 @@ import jsettlers.logic.movable.interfaces.IFerryMovable;
+ import jsettlers.logic.movable.interfaces.ILogicMovable;
+ import jsettlers.logic.movable.interfaces.ISoldierMovable;
+ import jsettlers.logic.objects.arrow.ArrowObject;
++import jsettlers.logic.objects.arrow.CannonBallObject;
++import jsettlers.logic.movable.interfaces.ICannonTarget;
+ import jsettlers.logic.objects.stack.StackMapObject;
+ import jsettlers.logic.player.Player;
+ import jsettlers.logic.player.PlayerSetting;
+@@ -1054,6 +1056,17 @@ public final class MainGrid implements Serializable {
+ 			}
+ 		}
+ 
++		@Override
++		public void hitWithCannonBallAt(CannonBallObject cannonBall) {
++			Object target = objectsGrid.getMapObjectAt(cannonBall.getTargetX(), cannonBall.getTargetY(), EMapObjectType.ATTACKABLE_TOWER);
++			if (target instanceof ICannonTarget) {
++				ICannonTarget tower = (ICannonTarget) target;
++				if (tower.canBeHitByCannon() && MovableGrid.isEnemy(cannonBall.getShooterPlayer(), tower)) {
++					tower.receiveCannonHit(cannonBall.getSourcePos(), cannonBall.getShooterPlayer());
++				}
++			}
++		}
++
+ 		@Override
+ 		public void spawnDonkey(ShortPoint2D position, Player player) {
+ 			Player realPlayer = partitionsGrid.getPlayer(player.getPlayerId());
+@@ -1625,7 +1638,7 @@ public final class MainGrid implements Serializable {
+ 		}
+ 
+ 		private boolean isMilitary(EMovableType type) {
+-			return EMovableType.SOLDIERS.contains(type) || type == EMovableType.MAGE;
++			return EMovableType.SOLDIERS.contains(type) || type == EMovableType.MAGE || type == EMovableType.CANNON;
+ 		}
+ 
+ 		private IAttackable searchEnemyInArea(final ShortPoint2D position, final IPlayer searchingPlayer, final short minSearchRadius, final short maxSearchRadius, boolean isBowman, boolean includeTowers, boolean ignoreFarCivilians) {
+@@ -1674,6 +1687,37 @@ public final class MainGrid implements Serializable {
+ 			return result;
+ 		}
+ 
++		@Override
++		public ICannonTarget getEnemyCannonTargetInArea(ShortPoint2D centerPos, IPlayer player, int minRadius, int maxRadius) {
++			int minDistance = Integer.MAX_VALUE;
++			ICannonTarget result = null;
++
++			HexGridArea.HexGridAreaIterator area = new HexGridArea(centerPos.x, centerPos.y, minRadius, maxRadius).iterator();
++			for (; area.hasNext(); area.nextPoint()) {
++				short x = area.currX();
++				short y = area.currY();
++				if (!isInBounds(x, y)) continue;
++
++				Object object = objectsGrid.getMapObjectAt(x, y, EMapObjectType.ATTACKABLE_TOWER);
++				if (!(object instanceof ICannonTarget)) continue;
++
++				ICannonTarget target = (ICannonTarget) object;
++				if (!target.canBeHitByCannon() || !MovableGrid.isEnemy(player, target)) continue;
++
++				int distance = target.getPosition().getOnGridDistTo(centerPos);
++				if (distance < minDistance) {
++					minDistance = distance;
++					result = target;
++				}
++			}
++			return result;
++		}
++
++		@Override
++		public void addCannonBallObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, ShortPoint2D attackedPos, float launchDelay) {
++			mapObjectsManager.addCannonBallObject(attackedPos, shooterPos, shooterPlayer, launchDelay);
++		}
++
+ 		@Override
+ 		public void addArrowObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, float hitStrength, ShortPoint2D attackedPos) {
+ 			mapObjectsManager.addArrowObject(attackedPos, shooterPos, shooterPlayer, hitStrength);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+index deefd3ff1..c8ec03088 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+@@ -43,6 +43,7 @@ import jsettlers.logic.objects.SoundableSelfDeletingObject;
+ import jsettlers.logic.objects.StandardMapObject;
+ import jsettlers.logic.objects.MannaBowlMapObject;
+ import jsettlers.logic.objects.arrow.ArrowObject;
++import jsettlers.logic.objects.arrow.CannonBallObject;
+ import jsettlers.logic.objects.building.BuildingWorkAreaMarkObject;
+ import jsettlers.logic.objects.building.ConstructionMarkObject;
+ import jsettlers.logic.objects.building.InformableMapObject;
+@@ -370,6 +371,19 @@ public final class MapObjectsManager implements IScheduledTimerable, Serializabl
+ 		schedule(arrow, arrow.getEndTime() + ArrowObject.MIN_DECOMPOSE_DELAY * (1 + MatchConstants.random().nextFloat()), true);
+ 	}
+ 
++	/**
++	 * Adds a cannonball that flies to the given position. It hits the position when it arrives and is removed shortly after.
++	 *
++	 * @param launchDelay
++	 * 		time in seconds the cannon needs to fire before the ball leaves it
++	 */
++	public void addCannonBallObject(ShortPoint2D attackedPos, ShortPoint2D shooterPos, IPlayer shooterPlayer, float launchDelay) {
++		CannonBallObject ball = new CannonBallObject(grid, attackedPos, shooterPos, shooterPlayer, launchDelay);
++		addMapObject(attackedPos, ball);
++		schedule(ball, ball.getEndTime(), false);
++		schedule(ball, ball.getEndTime() + CannonBallObject.REMOVE_DELAY, true);
++	}
++
+ 	public void addSimpleMapObject(ShortPoint2D pos, EMapObjectType objectType, boolean blocking, Player player) {
+ 		addMapObject(pos, new StandardMapObject(objectType, blocking, player));
+ 	}
+@@ -560,7 +574,7 @@ public final class MapObjectsManager implements IScheduledTimerable, Serializabl
+ 		if (size == 0) {
+ 			return !grid.isProtected(x, y); // if there is no stack yet, don't create a stack on protected locations
+ 		} else {
+-			return size < Constants.STACK_SIZE; // if there is a stack of this material already, check if it is not full
++			return size < Math.min(Constants.STACK_SIZE, materialType.getMaxStackSize()); // if there is a stack of this material already, check if it is not full
+ 		}
+ 	}
+ 
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractStrategyGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractStrategyGrid.java
+index 6e2e1a76f..9edbb1dfc 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractStrategyGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/AbstractStrategyGrid.java
+@@ -239,6 +239,24 @@ public abstract class AbstractStrategyGrid implements Serializable {
+ 	 */
+ 	public abstract void addArrowObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, float hitStrength, ShortPoint2D attackedPos);
+ 
++	/**
++	 * Searches the nearest tower (tower, big tower or castle) of an enemy of the given player that a cannon can shoot at.
++	 *
++	 * @return the target or null if there is none between minRadius and maxRadius
++	 */
++	public ICannonTarget getEnemyCannonTargetInArea(ShortPoint2D centerPos, IPlayer player, int minRadius, int maxRadius) {
++		return null;
++	}
++
++	/**
++	 * Adds a cannonball flying to the given position.
++	 *
++	 * @param launchDelay
++	 *            time in seconds the cannon needs to fire before the ball leaves it
++	 */
++	public void addCannonBallObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, ShortPoint2D attackedPos, float launchDelay) {
++	}
++
+ 	public abstract boolean hasNoMovableAt(int x, int y);
+ 
+ 	/**
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/ICannonTarget.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/ICannonTarget.java
+new file mode 100644
+index 000000000..68aa64b12
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/interfaces/ICannonTarget.java
+@@ -0,0 +1,39 @@
++/*******************************************************************************
++ * Copyright (c) 2015 - 2017
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ *******************************************************************************/
++package jsettlers.logic.movable.interfaces;
++
++import jsettlers.common.player.IPlayer;
++import jsettlers.common.position.ShortPoint2D;
++
++/**
++ * Something a cannon can shoot at: the door of a tower, a big tower or a castle.
++ */
++public interface ICannonTarget extends IAttackable {
++
++	/**
++	 * @return true while the building behind the target stands and can be hit by cannonballs.
++	 */
++	boolean canBeHitByCannon();
++
++	/**
++	 * A cannonball hits the building.
++	 *
++	 * @param shooterPos
++	 *            the position of the cannon
++	 * @param shooterPlayer
++	 *            the owner of the cannon
++	 */
++	void receiveCannonHit(ShortPoint2D shooterPos, IPlayer shooterPlayer);
++}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index 5158ad14c..c9436148d 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -4,18 +4,40 @@ import static jsettlers.algorithms.simplebehaviortree.BehaviorTreeHelper.*;
+ 
+ import jsettlers.algorithms.simplebehaviortree.Node;
+ import jsettlers.algorithms.simplebehaviortree.Root;
++import jsettlers.common.action.EMoveToType;
+ import jsettlers.common.material.EMaterialType;
++import jsettlers.common.movable.EDirection;
++import jsettlers.common.movable.EMovableAction;
+ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
++import jsettlers.logic.buildings.military.occupying.OccupyingBuilding;
++import jsettlers.logic.constants.Constants;
++import jsettlers.logic.constants.MatchConstants;
++import jsettlers.logic.map.grid.movable.MovableGrid;
+ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.MovableManager;
+ import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
++import jsettlers.logic.movable.interfaces.ICannonTarget;
+ import jsettlers.logic.movable.other.AttackableHumanMovable;
+ import jsettlers.logic.player.Player;
+ 
+ /**
+  * A cannon produced by the Asian Cannon Hall. It carries its cannonballs as a number. It can be loaded with cannonballs that lie on the map (within
+- * {@link #LOAD_RADIUS} positions) and it can put its cannonballs down on the map again. It does not fire yet.
++ * {@link #LOAD_RADIUS} positions) and it can put its cannonballs down on the map again.
++ * <p>
++ * The cannon shoots at enemy towers only (tower, big tower, castle - see the number of cannonballs in {@link OccupyingBuilding}). It never attacks
++ * soldiers or other units.
++ * <ul>
++ * <li>Whenever it stands still, has cannonballs and an enemy tower is between {@link #MIN_RANGE} and {@link #MAX_RANGE} positions away, it fires one
++ * ball per {@link #FIRE_DURATION} + {@link #RELOAD_TIME} milliseconds at it and keeps firing until the tower is destroyed (then it looks for the
++ * next tower in range).</li>
++ * <li>When the player sends the cannon to an enemy tower (right click on it), the cannon does not walk to the tower. It walks to a position
++ * {@link #STANDOFF} positions in front of the tower and starts to fire there.</li>
++ * <li>Balance: the bowmen inside of a tower can shoot {@link Constants#BOWMAN_IN_TOWER_ATTACK_RADIUS} positions far, measured from their place in the
++ * building, which is at most 10 positions away from the door (checked in the building xml files of all races). {@link #MIN_RANGE} is
++ * larger than that, so the soldiers in the attacked tower can never shoot back at the cannon. The owner of the tower has to send soldiers
++ * to attack the cannon (it has {@link EMovableType#CANNON} health and no weapons to defend itself).</li>
++ * </ul>
+  */
+ public class CannonMovable extends AttackableHumanMovable {
+ 
+@@ -28,11 +50,32 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	/** The cannon looks for a place to put its cannonballs down within this distance. */
+ 	private static final int UNLOAD_RADIUS = 8;
+ 
++	/** The cannon cannot hit a tower that is closer than this (in positions). */
++	public static final int MIN_RANGE = Constants.BOWMAN_IN_TOWER_ATTACK_RADIUS + 10 + 3;
++	/** The cannon does not hit a tower that is further away than this (in positions). */
++	public static final int MAX_RANGE = MIN_RANGE + 8;
++	/** When sent to a tower, the cannon stops at this distance (in positions) in front of it. */
++	private static final int STANDOFF = MIN_RANGE + 2;
++	/** Clicking this close to the door of an enemy tower (positions) means the cannon is sent to attack the tower. */
++	private static final int CLICK_RADIUS = 5;
++	/** Duration of the firing animation in milliseconds (18 pictures). */
++	private static final short FIRE_DURATION = 1800;
++	/** The ball leaves the cannon this many seconds after the firing animation started (the flash is the 7th of the 18 pictures). */
++	private static final float LAUNCH_DELAY = 0.6f;
++	/** Time in milliseconds the crew needs to load the cannon again after it fired. */
++	private static final int RELOAD_TIME = 3000;
++	/** An idle cannon looks for a tower to shoot at this often (milliseconds). */
++	private static final int TARGET_SEARCH_PERIOD = 1000;
++
+ 	private ShortPoint2D goToTarget = null;
+ 	private int ammo = 0;
+ 	private boolean loading = false;
+ 	private boolean unloading = false;
+ 	private ShortPoint2D ammoTarget = null;
++	private transient ICannonTarget cannonTarget = null;
++	/** The tower the player sent the cannon to; it is shot at first. */
++	private transient ICannonTarget assignedTower = null;
++	private int nextTargetSearch = 0;
+ 
+ 	public CannonMovable(AbstractMovableGrid grid, ShortPoint2D position, Player player, Movable movable) {
+ 		super(grid, EMovableType.CANNON, position, player, movable);
+@@ -75,6 +118,108 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		unloading = ammo > 0;
+ 	}
+ 
++	@Override
++	public void moveTo(ShortPoint2D targetPosition, EMoveToType moveToType) {
++		if (!playerControlled) return;
++
++		assignedTower = grid.getEnemyCannonTargetInArea(targetPosition, player, 0, CLICK_RADIUS);
++		if (assignedTower != null) {
++			targetPosition = getFiringPosition(assignedTower.getPosition());
++			cannonTarget = null;
++			nextTargetSearch = 0;
++		}
++		super.moveTo(targetPosition, moveToType);
++	}
++
++	@Override
++	public void stopOrStartWorking(boolean stop) {
++		if (stop) assignedTower = null;
++		super.stopOrStartWorking(stop);
++	}
++
++	/**
++	 * Calculates where the cannon has to stand to shoot at the tower with the given door position: on the line from the door to the cannon, {@link #STANDOFF}
++	 * positions away from the door (the cannon stays where it is if it is in firing distance already).
++	 */
++	private ShortPoint2D getFiringPosition(ShortPoint2D door) {
++		int distance = door.getOnGridDistTo(position);
++		if (distance >= MIN_RANGE && distance <= MAX_RANGE) {
++			return position;
++		}
++
++		double dx = position.x - door.x;
++		double dy = position.y - door.y;
++		if (distance == 0) {
++			dx = 1;
++			distance = 1;
++		}
++		double factor = (double) STANDOFF / distance;
++		int wantedX = (int) Math.round(door.x + dx * factor);
++		int wantedY = (int) Math.round(door.y + dy * factor);
++
++		ShortPoint2D best = null;
++		int bestDistance = Integer.MAX_VALUE;
++		for (int x = wantedX - 6; x <= wantedX + 6; x++) {
++			for (int y = wantedY - 6; y <= wantedY + 6; y++) {
++				if (!grid.isValidPosition(this, x, y) || !grid.isFreePosition(x, y)) continue;
++
++				int doorDistance = door.getOnGridDistTo(x, y);
++				if (doorDistance <= MIN_RANGE || doorDistance >= MAX_RANGE - 1) continue;
++
++				int wantedDistance = Math.abs(x - wantedX) + Math.abs(y - wantedY);
++				if (wantedDistance < bestDistance) {
++					bestDistance = wantedDistance;
++					best = new ShortPoint2D(x, y);
++				}
++			}
++		}
++		return best != null ? best : new ShortPoint2D(wantedX, wantedY);
++	}
++
++	/** @return true if the cannon has cannonballs and an enemy tower in range to shoot at (searches for one if needed). */
++	private boolean canShoot() {
++		if (ammo <= 0) return false;
++
++		if (assignedTower != null) {
++			if (!assignedTower.canBeHitByCannon() || !MovableGrid.isEnemy(player, assignedTower)) {
++				assignedTower = null; // destroyed or conquered
++			} else if (isTargetInRange(assignedTower)) {
++				cannonTarget = assignedTower;
++				return true;
++			}
++		}
++
++		if (cannonTarget != null && !isTargetInRange(cannonTarget)) {
++			cannonTarget = null;
++		}
++
++		if (cannonTarget == null) {
++			int now = MatchConstants.clock().getTime();
++			if (now < nextTargetSearch) return false;
++			nextTargetSearch = now + TARGET_SEARCH_PERIOD;
++
++			cannonTarget = grid.getEnemyCannonTargetInArea(position, player, MIN_RANGE, MAX_RANGE);
++		}
++		return cannonTarget != null;
++	}
++
++	private boolean isTargetInRange(ICannonTarget target) {
++		if (!target.canBeHitByCannon() || !MovableGrid.isEnemy(player, target)) return false;
++
++		int distance = target.getPosition().getOnGridDistTo(position);
++		return distance >= MIN_RANGE && distance <= MAX_RANGE;
++	}
++
++	private void turnToTarget() {
++		setDirection(EDirection.getApproxDirection(position, cannonTarget.getPosition()));
++	}
++
++	/** The cannon fires: one cannonball is used up and flies to the door of the tower. */
++	private void fireAtTarget() {
++		ammo--;
++		grid.addCannonBallObject(position, player, cannonTarget.getPosition(), LAUNCH_DELAY);
++	}
++
+ 	private void stopLoadingAndUnloading() {
+ 		loading = false;
+ 		unloading = false;
+@@ -168,6 +313,14 @@ public class CannonMovable extends AttackableHumanMovable {
+ 						action(mov -> mov.goToTarget = null)
+ 					)
+ 				),
++				guard(CannonMovable::canShoot,
++					sequence(
++						action(CannonMovable::turnToTarget),
++						action(CannonMovable::fireAtTarget),
++						playAction(EMovableAction.ACTION1, FIRE_DURATION),
++						sleep(RELOAD_TIME)
++					)
++				),
+ 				doingNothingGuard()
+ 		);
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/CannonBallObject.java b/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/CannonBallObject.java
+new file mode 100644
+index 000000000..a3fa72d5f
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/CannonBallObject.java
+@@ -0,0 +1,122 @@
++/*******************************************************************************
++ * Copyright (c) 2015 - 2017
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ *******************************************************************************/
++package jsettlers.logic.objects.arrow;
++
++import jsettlers.common.mapobject.EMapObjectType;
++import jsettlers.common.mapobject.ICannonBallMapObject;
++import jsettlers.common.movable.EDirection;
++import jsettlers.common.player.IPlayer;
++import jsettlers.common.position.ShortPoint2D;
++import jsettlers.common.utils.MathUtils;
++import jsettlers.logic.objects.ProgressingSoundableObject;
++
++/**
++ * A cannonball flying from a cannon to the door of a tower. When it arrives, it hits the tower (see {@link IArrowAttackableGrid#hitWithCannonBallAt}).
++ */
++public final class CannonBallObject extends ProgressingSoundableObject implements ICannonBallMapObject {
++	private static final long serialVersionUID = 1L;
++
++	/** The flight time of a cannonball per position of distance (a cannonball is a lot slower than an arrow). */
++	private static final float SECONDS_PER_TILE = 0.06f;
++	/** The ball stays on the map for this long after its impact (seconds) so the last drawn frame is never skipped. */
++	public static final float REMOVE_DELAY = 0.2f;
++
++	private final short sourceX;
++	private final short sourceY;
++	private final IPlayer shooterPlayer;
++	private final float launchFraction;
++	private final IArrowAttackableGrid grid;
++
++	/**
++	 * @param launchDelay
++	 *            time in seconds the cannon needs to fire before the ball leaves it
++	 */
++	public CannonBallObject(IArrowAttackableGrid grid, ShortPoint2D targetPos, ShortPoint2D shooterPos, IPlayer shooterPlayer, float launchDelay) {
++		super(targetPos);
++
++		this.grid = grid;
++		this.sourceX = shooterPos.x;
++		this.sourceY = shooterPos.y;
++		this.shooterPlayer = shooterPlayer;
++
++		float flightTime = Math.max(0.2f, SECONDS_PER_TILE * (float) MathUtils.hypot(shooterPos.x - targetPos.x, shooterPos.y - targetPos.y));
++		float totalTime = launchDelay + flightTime;
++		this.launchFraction = launchDelay / totalTime;
++		super.setDuration(totalTime);
++	}
++
++	@Override
++	public EMapObjectType getObjectType() {
++		return EMapObjectType.CANNON_BALL;
++	}
++
++	@Override
++	public boolean cutOff() {
++		throw new UnsupportedOperationException();
++	}
++
++	@Override
++	public boolean isBlocking() {
++		return false;
++	}
++
++	@Override
++	public EDirection getDirection() {
++		return EDirection.getApproxDirection(getSourceX(), getSourceY(), getTargetX(), getTargetY());
++	}
++
++	@Override
++	public boolean canBeCut() {
++		return false;
++	}
++
++	@Override
++	protected void changeState() {
++		grid.hitWithCannonBallAt(this);
++	}
++
++	@Override
++	public float getLaunchFraction() {
++		return launchFraction;
++	}
++
++	@Override
++	public short getSourceX() {
++		return sourceX;
++	}
++
++	@Override
++	public short getSourceY() {
++		return sourceY;
++	}
++
++	@Override
++	public short getTargetX() {
++		return super.getX();
++	}
++
++	@Override
++	public short getTargetY() {
++		return super.getY();
++	}
++
++	public ShortPoint2D getSourcePos() {
++		return new ShortPoint2D(sourceX, sourceY);
++	}
++
++	public IPlayer getShooterPlayer() {
++		return shooterPlayer;
++	}
++}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/IArrowAttackableGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/IArrowAttackableGrid.java
+index 5353fe2e8..5820ac0a8 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/IArrowAttackableGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/IArrowAttackableGrid.java
+@@ -30,4 +30,10 @@ public interface IArrowAttackableGrid {
+ 	 */
+ 	void hitWithArrowAt(ArrowObject arrowObject);
+ 
++	/**
++	 * A cannonball has arrived at its target. If an enemy tower stands there, it is hit.
++	 */
++	default void hitWithCannonBallAt(CannonBallObject cannonBall) {
++	}
++
+ }
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/objects/stack/StackMapObject.java b/jsettlers.logic/src/main/java/jsettlers/logic/objects/stack/StackMapObject.java
+index 5931b5b8f..a1d6f8fc3 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/objects/stack/StackMapObject.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/objects/stack/StackMapObject.java
+@@ -43,7 +43,7 @@ public final class StackMapObject extends AbstractHexMapObject implements IStack
+ 	}
+ 
+ 	public final boolean isFull() {
+-		return size >= Constants.STACK_SIZE;
++		return size >= Math.min(Constants.STACK_SIZE, EMaterialType.VALUES[materialType].getMaxStackSize());
+ 	}
+ 
+ 	public final void incrementStolenMarks() {
+PATCH_EOF
+PATCH_NAMES="01-lan-multiplayer-broadcast 02-endgame-player-names 03-gifts-of-the-gods-spell 04-soldiers-ignore-far-civilians 05-font-quality-and-size 06-building-cost-tooltip 07-tooltip-position 08-in-game-messages 09-messages-layout-and-settings-file 10-game-speed-and-fps-limit 11-amazon-storage-shadow 12-language-selection-czech 13-thief-fixes 14-zoom-indicator 15-control-groups 16-peacetime 17-hd-graphics 18-smithy-output 19-auto-work-area 20-convert-specialists-to-bearers 21-faster-growth 22-settler-messages-and-tool-demand 23-lobby-colors-and-positions 24-lan-load-game 25-shared-player 26-save-game-improvements 27-ingame-chat 28-lobby-peace-time-and-layout 29-fix-black-terrain 30-construction-workers 31-settlers-info-in-buildings 32-peace-time-thieves 33-find-building-from-menu 34-lobby-slots-available 35-quit-key-saves-game 36-workers-real-count 37-gunpowder-maker-cannon-hall 38-cannon-hall-icons 39-cannon-hall-worker 40-gunpowder-worker 41-gunpowder-worker-fallback 42-gunpowder-old-saves 43-cannon-ammo-production 44-cannon-hall-orders 45-cannon-hall-fixes 46-cannon-units 47-cannon-hall-hangar 48-cannon-ammo-and-controls 49-cannon-selection-and-log 50-cannon-hall-left-edge 51-cannon-attack-on-towers"
 for P in $PATCH_NAMES; do
 	git apply --check "$WORK/patches/$P.patch" || die "Patch $P cannot be applied - the source code has changed since the tested version."
 	git apply --whitespace=nowarn "$WORK/patches/$P.patch"
@@ -12689,6 +16665,21 @@ grep -q "FIND_BUILDING" jsettlers.common/src/main/java/jsettlers/common/action/E
 grep -q "setAvailable(true)" jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java || die "Patch 34 was not applied."
 grep -q "SAVE_AND_EXIT" jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java || die "Patch 35 was not applied."
 grep -q "TWO_LINES" jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java || die "Patch 36 was not applied."
+grep -q "GUNPOWDER_MAKER" jsettlers.common/src/main/java/jsettlers/common/buildings/EBuildingType.java || die "Patch 37 was not applied."
+grep -q "addCannonHallIcons" jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java || die "Patch 38 was not applied."
+grep -q "storedCannonAmmo" jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java || die "Patch 39 was not applied."
+grep -q "GUNPOWDER_WORKER" jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java || die "Patch 40 was not applied."
+grep -q "never show the default bearer picture" jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt || die "Patch 41 was not applied."
+grep -q "Games saved before the Gunpowder Maker" jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/settlerimages/SettlerImageMap.java || die "Patch 42 was not applied."
+grep -q "AMMO_PER_BATCH" jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java || die "Patch 43 was not applied."
+grep -q "SET_CANNON_HALL_ORDER" jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java || die "Patch 44 was not applied."
+grep -q "SETTLER_MATERIAL(MELTER, GUN_POWDER, 30, 39)" jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt || die "Patch 45 was not applied."
+grep -q "CannonMovable" jsettlers.logic/src/main/java/jsettlers/logic/movable/Movable.java || die "Patch 46 was not applied."
+grep -q "HANGAR_DX" jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java || die "Patch 47 was not applied."
+grep -q "LOAD_CANNONS" jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java || die "Patch 48 was not applied."
+grep -q "CANNONS" jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java || die "Patch 49 was not applied."
+grep -q 'flag dx="-5"' jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml || die "Patch 50 was not applied."
+grep -q "class CannonBallObject" jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/CannonBallObject.java || die "Patch 51 was not applied."
 
 # ---------------------------------------------------------------- compilation
 say "Compiling (the first run takes several minutes, dependencies are downloaded)"

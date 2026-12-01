@@ -1,0 +1,451 @@
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/buildings/EBuildingType.java b/jsettlers.common/src/main/java/jsettlers/common/buildings/EBuildingType.java
+index afbd02d81..6e8fd15e9 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/buildings/EBuildingType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/buildings/EBuildingType.java
+@@ -87,6 +87,11 @@ public enum EBuildingType {
+ 	DISTILLERY,
+ 	LABORATORY,
+ 	MEAD_BREWERY,
++
++	/** Asian gunpowder production (coal + sulfur -> gunpowder). Appended at the end to keep save/network ordinals stable. */
++	GUNPOWDER_MAKER,
++	/** Asian cannon hall (needs planks, iron and gunpowder). Appended at the end to keep save/network ordinals stable. */
++	CANNON_HALL,
+ 	;
+ 
+ 	/**
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+new file mode 100644
+index 000000000..288dc2ccc
+--- /dev/null
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+@@ -0,0 +1,143 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE building SYSTEM "../building.dtd" >
++<building worker="" workradius="0">
++	<ground groundtype="GRASS"/>
++	<ground groundtype="EARTH"/>
++	<ground groundtype="FLATTENED"/>
++
++	<blocked dx="0" dy="0" />
++	<blocked dx="1" dy="1" />
++	<blocked dx="1" dy="2" />
++	<blocked dx="0" dy="1" />
++	<blocked dx="-1" dy="0" />
++	<blocked dx="-2" dy="-1" />
++	<blocked dx="-2" dy="-2" />
++	<blocked dx="-1" dy="-2" />
++	<blocked dx="-1" dy="-3" />
++	<blocked dx="0" dy="-3" />
++	<blocked dx="1" dy="-3" />
++	<blocked dx="2" dy="-2" />
++	<blocked dx="3" dy="-1" />
++	<blocked dx="4" dy="1" />
++	<blocked dx="-1" dy="-1" />
++	<blocked dx="0" dy="-1" />
++	<blocked dx="0" dy="-2" />
++	<blocked dx="1" dy="-2" />
++	<blocked dx="1" dy="-1" />
++	<blocked dx="1" dy="0" />
++	<blocked dx="2" dy="-1" />
++	<blocked dx="2" dy="0" />
++	<blocked dx="-2" dy="-3" />
++	<blocked dx="-1" dy="-4" />
++	<blocked dx="-2" dy="-4" />
++	<blocked dx="-2" dy="-5" />
++	<blocked dx="3" dy="0" />
++	<blocked dx="3" dy="1" />
++	<blocked dx="4" dy="4" />
++	<blocked dx="4" dy="3" />
++	<blocked dx="5" dy="3" />
++	<blocked dx="3" dy="2" />
++	<blocked dx="3" dy="3" />
++	<blocked dx="5" dy="2" />
++	<blocked dx="5" dy="1" />
++	<blocked dx="4" dy="0" />
++	<blocked dx="-3" dy="-6" />
++	<blocked dx="-3" dy="-5" />
++	<blocked dx="-4" dy="-6" />
++	<blocked dx="-4" dy="-5" />
++	<blocked dx="-4" dy="-4" />
++	<blocked dx="-4" dy="-3" />
++	<blocked dx="-4" dy="-2" />
++	<blocked dx="-3" dy="-1" />
++	<blocked dx="-2" dy="0" />
++	<blocked dx="-1" dy="1" />
++	<blocked dx="-3" dy="-4" />
++	<blocked dx="-3" dy="-3" />
++	<blocked dx="-3" dy="-2" />
++	<blocked dx="2" dy="1" />
++	<blocked dx="2" dy="2" />
++	<blocked dx="2" dy="3" />
++	<blocked dx="4" dy="2" />
++	<blocked dx="-1" dy="2" />
++	<blocked dx="-2" dy="1" />
++	<blocked dx="-3" dy="0" />
++	<blocked dx="0" dy="2" />
++	<blocked dx="1" dy="3" />
++	<blocked dx="5" dy="4" />
++	<blocked dx="5" dy="5" />
++	<blocked dx="-4" dy="-1" />
++
++	<blocked dx="0" dy="3" block="false" />
++	<blocked dx="1" dy="-4" block="false" />
++	<blocked dx="2" dy="-3" block="false" />
++	<blocked dx="6" dy="1" block="false" />
++	<blocked dx="6" dy="2" block="false" />
++	<blocked dx="-2" dy="-6" block="false" />
++	<blocked dx="-2" dy="2" block="false" />
++	<blocked dx="-1" dy="3" block="false" />
++	<blocked dx="1" dy="4" block="false" />
++	<blocked dx="2" dy="4" block="false" />
++	<blocked dx="3" dy="4" block="false" />
++	<blocked dx="6" dy="3" block="false" />
++	<blocked dx="3" dy="5" block="false" />
++	<blocked dx="4" dy="6" block="false" />
++	<blocked dx="4" dy="5" block="false" />
++	<blocked dx="5" dy="6" block="false" />
++	<blocked dx="5" dy="7" block="false" />
++	<blocked dx="5" dy="0" block="false" />
++	<blocked dx="4" dy="-1" block="false" />
++	<blocked dx="3" dy="-2" block="false" />
++	<blocked dx="6" dy="4" block="false" />
++	<blocked dx="6" dy="5" block="false" />
++	<blocked dx="-5" dy="-3" block="false" />
++	<blocked dx="-5" dy="-5" block="false" />
++	<blocked dx="-5" dy="-6" block="false" />
++	<blocked dx="-5" dy="-7" block="false" />
++	<blocked dx="-5" dy="-8" block="false" />
++	<blocked dx="-4" dy="-7" block="false" />
++	<blocked dx="-3" dy="-7" block="false" />
++	<blocked dx="-5" dy="-4" block="false" />
++	<blocked dx="-5" dy="-2" block="false" />
++	<blocked dx="-3" dy="1" block="false" />
++	<blocked dx="2" dy="5" block="false" />
++	<blocked dx="-4" dy="0" block="false" />
++	<blocked dx="6" dy="6" block="false" />
++	<blocked dx="0" dy="-4" block="false" />
++	<blocked dx="-1" dy="-5" block="false" />
++	<blocked dx="-5" dy="-1" block="false" />
++
++	<door dx="3" dy="4" />
++
++	<constructionStack dx="5" dy="7" material="PLANK" buildrequired="9" />
++	<constructionStack dx="6" dy="6" material="STONE" buildrequired="3" />
++
++
++
++	<requestStack dx="0" dy="3" material="PLANK" />
++	<requestStack dx="2" dy="5" material="IRON" />
++	<requestStack dx="6" dy="5" material="GUN_POWDER" />
++	<bricklayer dx="-3" dy="1" direction="NORTH_EAST" />
++	<bricklayer dx="-2" dy="2" direction="NORTH_EAST" />
++	<bricklayer dx="-1" dy="3" direction="NORTH_EAST" />
++	<bricklayer dx="2" dy="4" direction="NORTH_EAST" />
++	<bricklayer dx="6" dy="5" direction="NORTH_WEST" />
++	<bricklayer dx="6" dy="3" direction="NORTH_WEST" />
++
++	<flag dx="-2" dy="2" />
++
++	<buildmark dx="4" dy="2" />
++	<buildmark dx="-3" dy="0" />
++	<buildmark dx="-3" dy="-5" />
++	<buildmark dx="4" dy="5" />
++	<buildmark dx="5" dy="1" />
++	<buildmark dx="-4" dy="-2" />
++
++
++	<workcenter dx="-1" dy="3"/>
++
++	<image file="34" type="GUI" for="GUI" image="0" sequence="111"/>
++    <image file="33" type="SETTLER" for="FINAL" image="0" sequence="34"/>
++    <image file="33" type="SETTLER" for="BUILD" image="1" sequence="34"/>
++    <image file="33" type="SETTLER" for="FINAL" image="2" sequence="34"/>
++
++</building>
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
+new file mode 100644
+index 000000000..1038ed633
+--- /dev/null
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/gunpowder_maker.xml
+@@ -0,0 +1,141 @@
++<?xml version="1.1" encoding="UTF-8"?><!DOCTYPE building SYSTEM "../building.dtd">
++<building worker="MELTER" workradius="0">
++
++  	<ground groundtype="GRASS" />
++	<ground groundtype="EARTH" />
++	<ground groundtype="FLATTENED" />
++
++	<blocked dx="2" dy="0" />
++	<blocked dx="1" dy="0" />
++	<blocked dx="1" dy="1" />
++	<blocked dx="0" dy="0" />
++	<blocked dx="0" dy="-1" />
++	<blocked dx="0" dy="-2" />
++	<blocked dx="1" dy="-1" />
++	<blocked dx="2" dy="-1" />
++	<blocked dx="1" dy="-2" />
++	<blocked dx="0" dy="-3" />
++	<blocked dx="-1" dy="-4" />
++	<blocked dx="-2" dy="-5" />
++	<blocked dx="-3" dy="-2" />
++	<blocked dx="-3" dy="-1" />
++	<blocked dx="-3" dy="0" />
++	<blocked dx="-2" dy="1" />
++	<blocked dx="-1" dy="2" />
++	<blocked dx="0" dy="3" />
++	<blocked dx="1" dy="3" />
++	<blocked dx="1" dy="2" />
++	<blocked dx="0" dy="1" />
++	<blocked dx="0" dy="2" />
++	<blocked dx="-1" dy="-3" />
++	<blocked dx="-2" dy="-4" />
++	<blocked dx="-2" dy="-3" />
++	<blocked dx="-1" dy="-2" />
++	<blocked dx="-2" dy="-2" />
++	<blocked dx="-1" dy="-1" />
++	<blocked dx="-2" dy="-1" />
++	<blocked dx="-1" dy="0" />
++	<blocked dx="-2" dy="0" />
++	<blocked dx="-1" dy="1" />
++	<blocked dx="-3" dy="1" />
++	<blocked dx="3" dy="0" />
++	<blocked dx="3" dy="1" />
++	<blocked dx="2" dy="1" />
++	<blocked dx="2" dy="2" />
++	<blocked dx="2" dy="3" />
++	<blocked dx="2" dy="4" />
++	<blocked dx="2" dy="5" />
++	<blocked dx="1" dy="4" />
++	<blocked dx="1" dy="5" />
++	<blocked dx="0" dy="4" />
++	<blocked dx="0" dy="5" />
++	<blocked dx="-1" dy="3" />
++	<blocked dx="-2" dy="2" />
++	<blocked dx="-2" dy="3" />
++	<blocked dx="-3" dy="2" />
++	<blocked dx="0" dy="-4" />
++	<blocked dx="1" dy="-3" />
++	<blocked dx="2" dy="-2" />
++	<blocked dx="3" dy="-1" />
++	<blocked dx="-1" dy="-5" />
++	<blocked dx="1" dy="6" />
++	<blocked dx="-3" dy="3" />
++	<blocked dx="-1" dy="4" />
++	<blocked dx="-1" dy="5" />
++	<blocked dx="0" dy="6" />
++
++	<blocked dx="3" dy="2" block="false" />
++	<blocked dx="3" dy="3" block="false" />
++	<blocked dx="-3" dy="-6" block="false" />
++	<blocked dx="-2" dy="-6" block="false" />
++	<blocked dx="-4" dy="-3" block="false" />
++	<blocked dx="3" dy="5" block="false" />
++	<blocked dx="3" dy="4" block="false" />
++	<blocked dx="4" dy="0" block="false" />
++	<blocked dx="4" dy="1" block="false" />
++	<blocked dx="4" dy="2" block="false" />
++	<blocked dx="-4" dy="0" block="false" />
++	<blocked dx="-4" dy="-1" block="false" />
++	<blocked dx="-4" dy="-2" block="false" />
++	<blocked dx="-3" dy="-3" block="false" />
++	<blocked dx="-3" dy="-4" block="false" />
++	<blocked dx="-3" dy="-5" block="false" />
++	<blocked dx="-1" dy="-6" block="false" />
++	<blocked dx="0" dy="-5" block="false" />
++	<blocked dx="1" dy="-4" block="false" />
++	<blocked dx="2" dy="-3" block="false" />
++	<blocked dx="3" dy="-2" block="false" />
++	<blocked dx="4" dy="-1" block="false" />
++	<blocked dx="3" dy="6" block="false" />
++	<blocked dx="1" dy="7" block="false" />
++	<blocked dx="2" dy="7" block="false" />
++	<blocked dx="-2" dy="4" block="false" />
++	<blocked dx="-3" dy="4" block="false" />
++	<blocked dx="-4" dy="3" block="false" />
++	<blocked dx="-4" dy="1" block="false" />
++	<blocked dx="-4" dy="2" block="false" />
++	<blocked dx="3" dy="7" block="false" />
++	<blocked dx="4" dy="3" block="false" />
++	<blocked dx="4" dy="4" block="false" />
++	<blocked dx="4" dy="5" block="false" />
++	<blocked dx="-2" dy="5" block="false" />
++	<blocked dx="-1" dy="6" block="false" />
++	<blocked dx="0" dy="7" block="false" />
++	<blocked dx="2" dy="6" block="false" />
++
++	<door dx="3" dy="2" />
++
++	<constructionStack dx="3" dy="5" material="STONE" buildrequired="3" />
++	<constructionStack dx="2" dy="6" material="PLANK" buildrequired="5" />
++	<requestStack dx="-4" dy="3" material="COAL" />
++	<requestStack dx="4" dy="5" material="SULFUR" />
++	<offerStack dx="4" dy="1" material="GUN_POWDER" />
++
++	<bricklayer dx="3" dy="5" direction="NORTH_WEST" />
++	<bricklayer dx="3" dy="4" direction="NORTH_WEST" />
++	<bricklayer dx="3" dy="3" direction="NORTH_WEST" />
++	<bricklayer dx="4" dy="1" direction="NORTH_WEST" />
++	<bricklayer dx="-2" dy="5" direction="NORTH_EAST" />
++	<bricklayer dx="-1" dy="6" direction="NORTH_EAST" />
++
++	<flag dx="0" dy="-3" />
++
++	<buildmark dx="-3" dy="1" />
++	<buildmark dx="-3" dy="-5" />
++	<buildmark dx="-2" dy="-5" />
++	<buildmark dx="3" dy="-1" />
++	<buildmark dx="2" dy="4" />
++	<buildmark dx="1" dy="6" />
++
++	<smokePosition dx="-2" dy="1"/>
++
++	<moltenMetal dx="0" dy="0"/>
++
++	<meltInput dx="-2" dy="4" direction="NORTH_EAST" material="SULFUR"/>
++	<meltOutput dx="2" dy="7" direction="NORTH_WEST" material="GUN_POWDER"/>
++
++	<image file="34" for="GUI" type="GUI" sequence="105" image="0"/>
++    <image file="33" type="SETTLER" for="FINAL" image="0" sequence="28"/>
++    <image file="33" type="SETTLER" for="BUILD" image="1" sequence="28"/>
++
++</building>
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/EBuildingsCategory.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/EBuildingsCategory.java
+index ae1963a8d..4869767e0 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/EBuildingsCategory.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/EBuildingsCategory.java
+@@ -37,7 +37,8 @@ public enum EBuildingsCategory {
+ 			EBuildingType.TOOLSMITH,
+ 			EBuildingType.CHARCOAL_BURNER,
+ 			EBuildingType.SULFURMINE,
+-			EBuildingType.GEMSMINE),
++			EBuildingType.GEMSMINE,
++			EBuildingType.GUNPOWDER_MAKER),
+ 	BUILDINGS_CATEGORY_FOOD(
+ 			EBuildingType.FISHER,
+ 			EBuildingType.FARM,
+@@ -61,7 +62,8 @@ public enum EBuildingsCategory {
+ 			EBuildingType.WEAPONSMITH,
+ 			EBuildingType.BARRACK,
+ 			EBuildingType.DOCKYARD,
+-			EBuildingType.HOSPITAL),
++			EBuildingType.HOSPITAL,
++			EBuildingType.CANNON_HALL),
+ 	BUILDINGS_CATEGORY_SOCIAL(
+ 			EBuildingType.SMALL_LIVINGHOUSE,
+ 			EBuildingType.MEDIUM_LIVINGHOUSE,
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index 8f25f5b22..47a4364e7 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -900,7 +900,7 @@ public class MapObjectDrawer {
+ 
+ 			IBuilding building = ((IGraphicsBuildingWorker)movable).getGarrisonedBuilding();
+ 
+-			if(building != null) {
++			if(building != null && !building.getBuildingVariant().isVariantOf(EBuildingType.GUNPOWDER_MAKER)) {
+ 				ShortPoint2D position = building.getBuildingVariant().getMoltenMetalPosition().calculatePoint(building.getPosition());
+ 				int metalHeight = context.getHeight(position.x, position.y);
+ 
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index 56f93c4dc..6a76a4c09 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -57,6 +57,8 @@ building_BEEKEEPING    = Včelín
+ building_DISTILLERY    = Palírna
+ building_LABORATORY    = Laboratoř
+ building_MEAD_BREWERY  = Medovírna
++building_GUNPOWDER_MAKER = Výrobna střelného prachu
++building_CANNON_HALL   = Dělová dílna
+ 
+ # soldiers
+ soldier_SWORDSMAN = Šermíř
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+index e9e15c254..b63f1d455 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_de.properties
+@@ -63,6 +63,8 @@ building_BEEKEEPING    = Imkerei
+ building_DISTILLERY    = Destille
+ building_LABORATORY    = Laboratorium
+ building_MEAD_BREWERY  = Metwinzerei
++building_GUNPOWDER_MAKER = Pulvermacherei
++building_CANNON_HALL   = Kanonenwerkstatt
+ 
+ # manna
+ soldier_SWORDSMAN = Schwertkämpfer
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index 63c977cfd..86b4c3ac3 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -63,6 +63,8 @@ building_BEEKEEPING    = Beekeeping
+ building_DISTILLERY    = Distillery
+ building_LABORATORY    = Laboratory
+ building_MEAD_BREWERY  = Mead Winery
++building_GUNPOWDER_MAKER = Gunpowder Maker
++building_CANNON_HALL   = Cannon Hall
+ 
+ # manna
+ soldier_SWORDSMAN = Swordsman
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+index f4e336c82..ba8e7dba3 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/map/draw/settlerimages/movables-ASIAN.txt
+@@ -165,6 +165,16 @@ MELTER, ACTION1, NO_MATERIAL, EAST       = 31, 84, 48, 1
+ MELTER, ACTION1, NO_MATERIAL, SOUTH_EAST = 31, 84, 60, 1
+ 
+ SETTLER_MATERIAL(MELTER, IRON, 31, 83)
++
++# Gunpowder maker (placeholder sprites: sulfur is shown like iron ore, gunpowder like iron)
++SETTLER_MATERIAL(MELTER, SULFUR, 31, 80)
++SETTLER_MATERIAL(MELTER, GUN_POWDER, 31, 83)
++
++MELTER, BEND_DOWN, SULFUR, NORTH_WEST = 31, 81, 0,  4
++MELTER, RAISE_UP, SULFUR, NORTH_WEST  = 31, 81, 3, -4
++MELTER, BEND_DOWN, SULFUR, NORTH_EAST = 31, 82, 0,  4
++MELTER, RAISE_UP, SULFUR, NORTH_EAST  = 31, 82, 3, -4
++
+ SETTLER_MATERIAL(MELTER, COAL, 31, 122)
+ 
+ MELTER, BEND_DOWN, COAL, NORTH_WEST = 31, 123, 3, -4
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+index 91c360cd5..ee16b7a7d 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+@@ -943,6 +943,7 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 		case DISTILLERY:
+ 		case LABORATORY:
+ 		case MEAD_BREWERY:
++		case GUNPOWDER_MAKER:
+ 			return new WorkerBuilding(type, player, position, buildingsGrid);
+ 
+ 		case DOCKYARD:
+@@ -988,6 +989,7 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 			return new BigTemple(player, position, buildingsGrid);
+ 
+ 		case LOOKOUT_TOWER:
++		case CANNON_HALL:
+ 			return new DefaultBuilding(type, player, position, buildingsGrid);
+ 
+ 		default:
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapBuildingType.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapBuildingType.java
+index 937b9f6ec..fec9590da 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapBuildingType.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapBuildingType.java
+@@ -63,7 +63,7 @@ public enum EOriginalMapBuildingType {
+ 	GEMSMINE(EBuildingType.GEMSMINE),
+ 	Brauerei(EBuildingType.BREWERY),
+ 	CHARCOAL_BURNER(EBuildingType.CHARCOAL_BURNER),
+-	Pulvermacherei(null),
++	Pulvermacherei(EBuildingType.GUNPOWDER_MAKER),
+ 	Pyramide(EBuildingType.BIG_TEMPLE),
+ 	Sphinx(EBuildingType.TEMPLE),
+ 	BIG_TEMPLE(EBuildingType.BIG_TEMPLE), // TODO : does not work?!
+@@ -71,7 +71,7 @@ public enum EOriginalMapBuildingType {
+ 	grosse_Pagode(EBuildingType.BIG_TEMPLE),
+ 	kleine_Pagode(EBuildingType.TEMPLE),
+ 	Ballistenwerkstatt(null),
+-	Kanonenwerkstatt(null),
++	Kanonenwerkstatt(EBuildingType.CANNON_HALL),
+ 	DONKEY_FARM(EBuildingType.DONKEY_FARM),
+ 	grosser_Gong(null),
+ 	BEEKEEPING(EBuildingType.BEEKEEPING),

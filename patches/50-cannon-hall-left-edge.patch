@@ -1,0 +1,26 @@
+diff --git a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+index c913fe3db..5d87b16ef 100644
+--- a/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
++++ b/jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml
+@@ -123,7 +123,7 @@
+ 	<bricklayer dx="6" dy="5" direction="NORTH_WEST" />
+ 	<bricklayer dx="6" dy="3" direction="NORTH_WEST" />
+ 
+-	<flag dx="-2" dy="2" />
++	<flag dx="-5" dy="5" />
+ 
+ 	<buildmark dx="4" dy="2" />
+ 	<buildmark dx="-3" dy="0" />
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index 3fb040350..cf347a81c 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -81,7 +81,7 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	 */
+ 	private static final int HANGAR_DX = 0;
+ 	private static final int HANGAR_DY = 5;
+-	private static final int BALLS_DX = -2;
++	private static final int BALLS_DX = -4;
+ 	private static final int BALLS_DY = 5;
+ 
+ 	/**

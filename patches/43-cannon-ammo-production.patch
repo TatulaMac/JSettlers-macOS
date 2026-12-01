@@ -1,0 +1,161 @@
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index 48366640a..1260db85a 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -47,6 +47,10 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	 */
+ 	private int storedCannonAmmo = 0;
+ 
++	/** Iron and gunpowder that the worker of a Cannon Hall has already carried inside for the next batch of ammunition. */
++	private int ammoIron = 0;
++	private int ammoGunpowder = 0;
++
+ 	/**
+ 	 * Points where we need to clean up pigs or donkeys.
+ 	 */
+@@ -60,8 +64,27 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		return storedCannonAmmo;
+ 	}
+ 
+-	public void addStoredCannonAmmo() {
+-		storedCannonAmmo++;
++	public int getAmmoIron() {
++		return ammoIron;
++	}
++
++	public int getAmmoGunpowder() {
++		return ammoGunpowder;
++	}
++
++	public void addAmmoMaterial(EMaterialType material) {
++		if (material == EMaterialType.IRON) {
++			ammoIron++;
++		} else if (material == EMaterialType.GUN_POWDER) {
++			ammoGunpowder++;
++		}
++	}
++
++	/** Uses up the material of a batch and adds the finished cannonballs. */
++	public void finishAmmoBatch(int ironCost, int gunpowderCost, int amount) {
++		ammoIron -= ironCost;
++		ammoGunpowder -= gunpowderCost;
++		storedCannonAmmo += amount;
+ 	}
+ 
+ 	@Override
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index 91c457b7a..d49c84353 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -33,8 +33,17 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 		MovableManager.registerBehaviour(EMovableType.GUNPOWDER_WORKER, new Root<>(createMelterBehaviour()));
+ 	}
+ 
+-	/** The Cannon Hall stores at most this many pieces of ammunition. */
+-	private static final int MAX_CANNON_AMMO = 20;
++	/**
++	 * Production data of the Cannon Hall (taken from the original game as far as known, to be checked against the original):
++	 * one batch of ammunition needs 3 iron and 6 gunpowder and gives 6 cannonballs. A cannon (later) needs 3 planks, 8 iron and 6 gunpowder
++	 * and is delivered together with a batch of 6 cannonballs.
++	 */
++	private static final int AMMO_IRON_COST = 3;
++	private static final int AMMO_GUNPOWDER_COST = 6;
++	private static final int AMMO_PER_BATCH = 6;
++	/** The Cannon Hall stores at most this many pieces of ammunition (a few batches). */
++	private static final int MAX_CANNON_AMMO = 24;
++	/** Time in milliseconds the worker needs inside to make one batch of ammunition once all material is there. */
+ 	private static final int CANNON_AMMO_PRODUCTION_TIME = 4000;
+ 
+ 	private static Node<MelterMovable> createMelterBehaviour() {
+@@ -47,26 +56,34 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	}
+ 
+ 	/**
+-	 * The worker of the Cannon Hall fetches iron and gunpowder from the stacks in front of the building, carries them inside and comes out again.
+-	 * Preliminary: one iron and one gunpowder become one piece of ammunition that is stored in the building (planks are for the cannons later).
++	 * The worker of the Cannon Hall fetches iron and gunpowder from the stacks in front of the building, one piece at a time, carries it inside and
++	 * comes out again. As soon as 3 iron and 6 gunpowder are inside, he needs some time to make a batch of 6 cannonballs that are stored in the building
++	 * (planks are for the cannons later).
+ 	 */
+ 	private static Node<MelterMovable> createCannonHallWork() {
++		return selector(
++				sequence(condition(MelterMovable::needsAmmoIron), inputStackNotEmpty(EMaterialType.IRON), fetchForAmmo(EMaterialType.IRON)),
++				sequence(condition(MelterMovable::needsAmmoGunpowder), inputStackNotEmpty(EMaterialType.GUN_POWDER), fetchForAmmo(EMaterialType.GUN_POWDER))
++		);
++	}
++
++	private static Node<MelterMovable> fetchForAmmo(EMaterialType material) {
+ 		return sequence(
+-				goToInputStack(EMaterialType.IRON),
++				goToInputStack(material),
+ 				setDirectionNode(EDirection.NORTH_WEST),
+-				take(mov -> EMaterialType.IRON, true),
++				take(mov -> material, true),
+ 				enterHome(),
+ 				setMaterialNode(EMaterialType.NO_MATERIAL),
+ 				sleep(1000),
+-				show(),
+-
+-				goToInputStack(EMaterialType.GUN_POWDER),
+-				setDirectionNode(EDirection.NORTH_WEST),
+-				take(mov -> EMaterialType.GUN_POWDER, true),
+-				enterHome(),
+-				setMaterialNode(EMaterialType.NO_MATERIAL),
+-				sleep(CANNON_AMMO_PRODUCTION_TIME),
+-				action(MelterMovable::addCannonAmmo),
++				action(mov -> mov.addAmmoMaterial(material)),
++				selector(
++						sequence(
++								condition(MelterMovable::ammoBatchComplete),
++								sleep(CANNON_AMMO_PRODUCTION_TIME),
++								action(MelterMovable::finishAmmoBatch)
++						),
++						condition(mov -> true)
++				),
+ 				show()
+ 		);
+ 	}
+@@ -110,18 +127,36 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	private static Node<MelterMovable> cannonHallWorkPreconditions() {
+ 		return sequence(
+ 				isAllowedToWork(),
+-				inputStackNotEmpty(EMaterialType.IRON),
+-				inputStackNotEmpty(EMaterialType.GUN_POWDER),
+-				condition(mov -> ((WorkerBuilding) mov.building).getStoredCannonAmmo() < MAX_CANNON_AMMO)
++				condition(mov -> ((WorkerBuilding) mov.building).getStoredCannonAmmo() + AMMO_PER_BATCH <= MAX_CANNON_AMMO),
++				selector(
++						sequence(condition(MelterMovable::needsAmmoIron), inputStackNotEmpty(EMaterialType.IRON)),
++						sequence(condition(MelterMovable::needsAmmoGunpowder), inputStackNotEmpty(EMaterialType.GUN_POWDER))
++				)
+ 		);
+ 	}
+ 
+-	private boolean isCannonHall() {
+-		return building != null && building.getBuildingVariant().getType() == EBuildingType.CANNON_HALL;
++	private boolean needsAmmoIron() {
++		return ((WorkerBuilding) building).getAmmoIron() < AMMO_IRON_COST;
++	}
++
++	private boolean needsAmmoGunpowder() {
++		return ((WorkerBuilding) building).getAmmoGunpowder() < AMMO_GUNPOWDER_COST;
++	}
++
++	private boolean ammoBatchComplete() {
++		return !needsAmmoIron() && !needsAmmoGunpowder();
+ 	}
+ 
+-	private void addCannonAmmo() {
+-		((WorkerBuilding) building).addStoredCannonAmmo();
++	private void addAmmoMaterial(EMaterialType material) {
++		((WorkerBuilding) building).addAmmoMaterial(material);
++	}
++
++	private void finishAmmoBatch() {
++		((WorkerBuilding) building).finishAmmoBatch(AMMO_IRON_COST, AMMO_GUNPOWDER_COST, AMMO_PER_BATCH);
++	}
++
++	private boolean isCannonHall() {
++		return building != null && building.getBuildingVariant().getType() == EBuildingType.CANNON_HALL;
+ 	}
+ 
+ 	private static Node<MelterMovable> dropIntoMeltingPot() {

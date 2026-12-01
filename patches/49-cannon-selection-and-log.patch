@@ -1,0 +1,110 @@
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+index 50bee90aa..3a56dd940 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/movable/EMovableType.java
+@@ -88,7 +88,7 @@ public enum EMovableType {
+ 	GUNPOWDER_WORKER(EMaterialType.NO_MATERIAL, ESelectionType.PEOPLE, true, false),
+ 
+ 	/** Cannon produced by the Asian Cannon Hall (appended at the end to keep save/network ordinals stable). */
+-	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.SOLDIERS, false, true, 1.2, 150f, 0f),
++	CANNON(EMaterialType.NO_MATERIAL, ESelectionType.CANNONS, false, true, 1.2, 150f, 0f),
+ 	;
+ 
+ 	/**
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java b/jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java
+index fc9c057a5..553d90649 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java
+@@ -27,7 +27,9 @@ public enum ESelectionType {
+ 	PRIESTS(true),
+ 	SPECIALISTS(),
+ 	SOLDIERS(),
+-	SHIPS();
++	SHIPS(),
++	/** Cannons are selected on their own, they cannot be selected together with other military units (appended at the end). */
++	CANNONS();
+ 
+ 	public final int priority;
+ 	public final int maxSelected;
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
+index 07e7153bd..f63424dd5 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
+@@ -393,6 +393,7 @@ public class OriginalControls implements IControls {
+ 				mainPanel.setContent(new PeopleSelectionContent(player, selection));
+ 				break;
+ 			case SOLDIERS:
++			case CANNONS:
+ 				mainPanel.setContent(new SoldierSelectionContent(selection));
+ 				break;
+ 			case SPECIALISTS:
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index aa5bfa35f..800574dad 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -56,6 +56,9 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	/** The material the worker of a Cannon Hall fetches next and the job it is for (cannon or ammunition); set by chooseHallMaterial(). */
+ 	private EMaterialType hallMaterial = null;
+ 	private boolean hallCannon = false;
++	/** Only used for the messages in the log (not saved). */
++	private transient long hallLastLogMs = 0;
++	private transient long hallJobStartMs = 0;
+ 
+ 	private static Node<MelterMovable> createMelterBehaviour() {
+ 		return busyWorkCycle(MelterMovable::workPreconditions,
+@@ -207,11 +210,44 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 				}
+ 			}
+ 		}
++		logHallWaiting(hall);
+ 		return false;
+ 	}
+ 
++	/** Writes to the log why the worker of the Cannon Hall has nothing to do although something is ordered (at most every 10 seconds). */
++	private void logHallWaiting(WorkerBuilding hall) {
++		if (hall.getOrderedCannons() <= 0 && hall.getOrderedAmmoBatches() <= 0) {
++			return;
++		}
++		long now = System.currentTimeMillis();
++		if (now - hallLastLogMs < 10000) {
++			return;
++		}
++		hallLastLogMs = now;
++		StringBuilder text = new StringBuilder("[CannonHall] waiting: ordered cannon=").append(hall.getOrderedCannons())
++				.append(" ammo=").append(hall.getOrderedAmmoBatches()).append(" ammoBlocked=").append(hall.isCannonAmmoBlocked());
++		for (boolean cannon : new boolean[] { true, false }) {
++			text.append(cannon ? " | cannon job delivered" : " | ammo job delivered");
++			for (EMaterialType material : HALL_MATERIALS) {
++				text.append(' ').append(material).append('=').append(hall.getHallDelivered(cannon, material)).append('/')
++						.append(hallCost(cannon, material));
++			}
++		}
++		text.append(" | material on the stacks:");
++		for (EMaterialType material : HALL_MATERIALS) {
++			text.append(' ').append(material).append('=').append(grid.canTakeMaterial(getInputStackPosition(material), material));
++		}
++		System.out.println(text);
++	}
++
+ 	private void registerHallMaterial() {
+-		((WorkerBuilding) building).addHallDelivered(hallCannon, hallMaterial, 1);
++		WorkerBuilding hall = (WorkerBuilding) building;
++		hall.addHallDelivered(hallCannon, hallMaterial, 1);
++		if (hallJobStartMs == 0) {
++			hallJobStartMs = System.currentTimeMillis();
++		}
++		System.out.println("[CannonHall] carried in " + hallMaterial + " for the " + (hallCannon ? "cannon" : "cannonballs") + " ("
++				+ hall.getHallDelivered(hallCannon, hallMaterial) + "/" + hallCost(hallCannon, hallMaterial) + ")");
+ 	}
+ 
+ 	private void finishHallJob() {
+@@ -220,6 +256,9 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 			hall.addHallDelivered(hallCannon, material, -hallCost(hallCannon, material));
+ 		}
+ 		hall.completeHallJob(hallCannon, AMMO_PER_BATCH);
++		System.out.println("[CannonHall] finished the " + (hallCannon ? "cannon" : "cannonballs") + " after "
++				+ (hallJobStartMs == 0 ? 0 : (System.currentTimeMillis() - hallJobStartMs) / 1000) + " s");
++		hallJobStartMs = 0;
+ 	}
+ 
+ 	private boolean isCannonHall() {

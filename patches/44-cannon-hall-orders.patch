@@ -1,0 +1,667 @@
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java b/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
+index 74508837a..46dd0a259 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
+@@ -423,6 +423,13 @@ public enum EActionType {
+ 	 */
+ 	SET_CONSTRUCTION_WORKERS,
+ 
++	/**
++	 * Orders a cannon or a batch of cannonballs in a Cannon Hall (or takes an order back).
++	 *
++	 * @see SetCannonHallOrderAction
++	 */
++	SET_CANNON_HALL_ORDER,
++
+ 	TOGGLE_MUSIC,
+ 	MUSIC_VOLUME_UP,
+ 	MUSIC_VOLUME_DOWN;
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/action/SetCannonHallOrderAction.java b/jsettlers.common/src/main/java/jsettlers/common/action/SetCannonHallOrderAction.java
+new file mode 100644
+index 000000000..2ce7e3351
+--- /dev/null
++++ b/jsettlers.common/src/main/java/jsettlers/common/action/SetCannonHallOrderAction.java
+@@ -0,0 +1,54 @@
++/*
++ * Copyright (c) 2018
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ */
++package jsettlers.common.action;
++
++import jsettlers.common.position.ShortPoint2D;
++
++/**
++ * The user wants to order one more (or one less) cannon or batch of cannonballs in the selected Cannon Hall.
++ */
++public class SetCannonHallOrderAction extends Action {
++
++	private final ShortPoint2D position;
++	private final boolean cannon;
++	private final int change;
++
++	/**
++	 * @param position
++	 *            The position of the Cannon Hall.
++	 * @param cannon
++	 *            true to change the number of cannons, false to change the number of batches of cannonballs.
++	 * @param change
++	 *            The change of the order (+1 or -1).
++	 */
++	public SetCannonHallOrderAction(ShortPoint2D position, boolean cannon, int change) {
++		super(EActionType.SET_CANNON_HALL_ORDER);
++		this.position = position;
++		this.cannon = cannon;
++		this.change = change;
++	}
++
++	public ShortPoint2D getPosition() {
++		return position;
++	}
++
++	public boolean isCannon() {
++		return cannon;
++	}
++
++	public int getChange() {
++		return change;
++	}
++}
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java b/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java
+index 31d324948..2799e3d21 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/buildings/IBuilding.java
+@@ -135,6 +135,25 @@ public interface IBuilding extends IMapObject, IPlayerable, ISelectable, ILocata
+ 		return 0;
+ 	}
+ 
++	/**
++	 * Cannon Hall: the cannonballs / cannons stored in the building and the orders of the player that are not finished yet.
++	 */
++	default int getStoredCannonAmmo() {
++		return 0;
++	}
++
++	default int getStoredCannons() {
++		return 0;
++	}
++
++	default int getOrderedCannons() {
++		return 0;
++	}
++
++	default int getOrderedAmmoBatches() {
++		return 0;
++	}
++
+ 	/**
+ 	 * Gets the materials this building produces or needs.
+ 	 * <p>
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+index 451cd80c1..5ced23bb3 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+@@ -38,6 +38,7 @@ import jsettlers.graphics.action.AskSetTradingWaypointAction;
+ import jsettlers.common.action.ChangeTradingRequestAction;
+ import jsettlers.common.action.SetBuildingPriorityAction;
+ import jsettlers.common.action.SetConstructionWorkersAction;
++import jsettlers.common.action.SetCannonHallOrderAction;
+ import jsettlers.common.action.SetTradingWaypointAction;
+ import jsettlers.common.action.SetTradingWaypointAction.EWaypointType;
+ import jsettlers.common.action.SoldierAction;
+@@ -412,20 +413,58 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	 * They use the same place as the workers of a construction site / the settlers info of other buildings.
+ 	 */
+ 	private void addCannonHallIcons(UIPanel background) {
+-		int guiFile = building.getPlayer().getCivilisation().getFileIndex() * 10 + 4;
+ 		float top = 1 - (INFO_TOP_PX + 1) / PANEL_HEIGHT_PX;
+-		float iconHeight = CANNON_ICON_PX / PANEL_HEIGHT_PX;
+-		float iconWidth = CANNON_ICON_PX / PANEL_WIDTH_PX;
+-		float gap = CANNON_ICON_GAP_PX / PANEL_WIDTH_PX;
+-		float left = (1 - (2 * iconWidth + gap)) / 2;
++		float bottom = top - CANNON_ICON_PX / PANEL_HEIGHT_PX;
++		float half = 59f / PANEL_WIDTH_PX;
++
++		background.addChild(new CannonHallOrderPanel(building, true), 0f, bottom, half, top);
++		background.addChild(new CannonHallOrderPanel(building, false), half, bottom, 2 * half, top);
++	}
+ 
+-		UIPanel cannon = new UIPanel();
+-		cannon.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, 243, 0));
+-		background.addChild(cannon, left, top - iconHeight, left + iconWidth, top);
++	/**
++	 * The cannon or the ammunition icon of a Cannon Hall with the number of finished pieces / pieces still ordered and arrows to order more
++	 * (or fewer). The worker of the building does the orders one after the other.
++	 */
++	public static class CannonHallOrderPanel extends UIPanel {
++		private static final float CELL_WIDTH_PX = 59;
++		private static final float ICON_WIDTH = CANNON_ICON_PX / CELL_WIDTH_PX;
++		private static final float ARROWS_WIDTH = 12f / CELL_WIDTH_PX;
++		private static final float LABEL_WIDTH = 1f - ICON_WIDTH - ARROWS_WIDTH;
+ 
+-		UIPanel ammo = new UIPanel();
+-		ammo.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, 249, 0));
+-		background.addChild(ammo, left + iconWidth + gap, top - iconHeight, left + 2 * iconWidth + gap, top);
++		private final IBuilding building;
++		private final boolean cannon;
++		private final Label label = new Label("", EFontSize.NORMAL);
++		private String shownText = null;
++
++		public CannonHallOrderPanel(IBuilding building, boolean cannon) {
++			this.building = building;
++			this.cannon = cannon;
++
++			int guiFile = building.getPlayer().getCivilisation().getFileIndex() * 10 + 4;
++			UIPanel icon = new UIPanel();
++			icon.setBackground(new OriginalImageLink(EImageLinkType.GUI, guiFile, cannon ? 243 : 249, 0));
++
++			CountArrows arrows = new CountArrows(
++					() -> new SetCannonHallOrderAction(building.getPosition(), cannon, 1),
++					() -> new SetCannonHallOrderAction(building.getPosition(), cannon, -1));
++
++			float left = 0;
++			addChild(icon, left, 0f, left += ICON_WIDTH, 1f);
++			addChild(label, left, 0f, left += LABEL_WIDTH, 1f);
++			addChild(arrows, left, 0f, left += ARROWS_WIDTH, 1f);
++		}
++
++		@Override
++		public void drawAt(GLDrawContext gl) {
++			int finished = cannon ? building.getStoredCannons() : building.getStoredCannonAmmo();
++			int ordered = cannon ? building.getOrderedCannons() : building.getOrderedAmmoBatches();
++			String text = finished + "/" + ordered;
++			if (!text.equals(shownText)) {
++				shownText = text;
++				label.setText(text);
++			}
++			super.drawAt(gl);
++		}
+ 	}
+ 
+ 	/**
+@@ -488,7 +527,6 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 	private static final float INFO_ICON_WIDTH_PX = 14.6f;
+ 	/** Size of the cannon / ammunition icons of the Cannon Hall (same as the material icons) and the gap between them. */
+ 	private static final float CANNON_ICON_PX = 24;
+-	private static final float CANNON_ICON_GAP_PX = 8;
+ 
+ 	/**
+ 	 * Adds the numbers of diggers and bricklayers (working / limit) of a construction site with the arrows to change the limits.
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java b/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
+index e6ff4cf28..0450b4107 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
++++ b/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
+@@ -51,6 +51,7 @@ import jsettlers.common.action.SetDockAction;
+ import jsettlers.common.action.SetMaterialDistributionSettingsAction;
+ import jsettlers.common.action.SetMaterialPrioritiesAction;
+ import jsettlers.common.action.SetConstructionWorkersAction;
++import jsettlers.common.action.SetCannonHallOrderAction;
+ import jsettlers.common.action.SetMaterialProductionAction;
+ import jsettlers.common.action.ChangeMovableSettingsAction;
+ import jsettlers.common.action.SetMovableLimitTypeAction;
+@@ -90,6 +91,7 @@ import jsettlers.input.tasks.MoveToGuiTask;
+ import jsettlers.input.tasks.OrderShipGuiTask;
+ import jsettlers.input.tasks.SetAcceptedStockMaterialGuiTask;
+ import jsettlers.input.tasks.ConstructionWorkersGuiTask;
++import jsettlers.input.tasks.CannonHallOrderGuiTask;
+ import jsettlers.input.tasks.SetBuildingPriorityGuiTask;
+ import jsettlers.input.tasks.SetDockGuiTask;
+ import jsettlers.input.tasks.SetMaterialDistributionSettingsGuiTask;
+@@ -392,6 +394,12 @@ public class GuiInterface implements IMapInterfaceListener, ITaskExecutorGuiInte
+ 				break;
+ 			}
+ 
++			case SET_CANNON_HALL_ORDER: {
++				final SetCannonHallOrderAction a = (SetCannonHallOrderAction) action;
++				taskScheduler.scheduleTask(new CannonHallOrderGuiTask(playerId, a.getPosition(), a.isCannon(), a.getChange()));
++				break;
++			}
++
+ 			case NEXT_OF_TYPE:
+ 				selectNextOfType();
+ 				break;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
+index 213308b74..4e5828ea3 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
++++ b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
+@@ -43,6 +43,7 @@ import jsettlers.input.tasks.MovableGuiTask;
+ import jsettlers.input.tasks.MoveToGuiTask;
+ import jsettlers.input.tasks.OrderShipGuiTask;
+ import jsettlers.input.tasks.ConstructionWorkersGuiTask;
++import jsettlers.input.tasks.CannonHallOrderGuiTask;
+ import jsettlers.input.tasks.PeaceTimeGuiTask;
+ import jsettlers.input.tasks.SetAcceptedStockMaterialGuiTask;
+ import jsettlers.input.tasks.SetBuildingPriorityGuiTask;
+@@ -64,6 +65,7 @@ import jsettlers.logic.buildings.military.occupying.OccupyingBuilding;
+ import jsettlers.logic.buildings.others.StockBuilding;
+ import jsettlers.logic.buildings.trading.TradingBuilding;
+ import jsettlers.logic.buildings.workers.DockyardBuilding;
++import jsettlers.logic.buildings.workers.WorkerBuilding;
+ import jsettlers.logic.constants.MatchConstants;
+ import jsettlers.logic.map.grid.partition.manager.settings.MaterialProductionSettings;
+ import jsettlers.logic.movable.Movable;
+@@ -256,6 +258,16 @@ class GuiTaskExecutor implements ITaskExecutor {
+ 				break;
+ 			}
+ 
++			case SET_CANNON_HALL_ORDER: {
++				CannonHallOrderGuiTask task = (CannonHallOrderGuiTask) guiTask;
++				this.<Building>forBuilding(task, building -> {
++					if (building instanceof WorkerBuilding) {
++						((WorkerBuilding) building).changeCannonHallOrder(task.isCannon(), task.getChange());
++					}
++				});
++				break;
++			}
++
+ 			case SET_PEACE_TIME: {
+ 				PeaceTimeGuiTask task = (PeaceTimeGuiTask) guiTask;
+ 				MatchConstants.setPeaceTimeEnd(task.getMinutes() * 60 * 1000);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/tasks/CannonHallOrderGuiTask.java b/jsettlers.logic/src/main/java/jsettlers/input/tasks/CannonHallOrderGuiTask.java
+new file mode 100644
+index 000000000..710daf81e
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/input/tasks/CannonHallOrderGuiTask.java
+@@ -0,0 +1,63 @@
++package jsettlers.input.tasks;
++
++import java.io.DataInputStream;
++import java.io.DataOutputStream;
++import java.io.IOException;
++
++import jsettlers.common.position.ShortPoint2D;
++
++/**
++ * Orders a cannon or a batch of cannonballs in a Cannon Hall (or takes an order back). A normal lockstep task, so it works in network games and replays.
++ */
++public class CannonHallOrderGuiTask extends SimpleBuildingGuiTask {
++	private boolean cannon;
++	private int change;
++
++	public CannonHallOrderGuiTask() {
++	}
++
++	public CannonHallOrderGuiTask(byte playerId, ShortPoint2D buildingPos, boolean cannon, int change) {
++		super(EGuiAction.SET_CANNON_HALL_ORDER, playerId, buildingPos);
++		this.cannon = cannon;
++		this.change = change;
++	}
++
++	public boolean isCannon() {
++		return cannon;
++	}
++
++	public int getChange() {
++		return change;
++	}
++
++	@Override
++	protected void serializeTask(DataOutputStream dos) throws IOException {
++		super.serializeTask(dos);
++		dos.writeBoolean(cannon);
++		dos.writeInt(change);
++	}
++
++	@Override
++	protected void deserializeTask(DataInputStream dis) throws IOException {
++		super.deserializeTask(dis);
++		cannon = dis.readBoolean();
++		change = dis.readInt();
++	}
++
++	@Override
++	public boolean equals(Object o) {
++		if (this == o) {
++			return true;
++		}
++		if (!(o instanceof CannonHallOrderGuiTask) || !super.equals(o)) {
++			return false;
++		}
++		CannonHallOrderGuiTask other = (CannonHallOrderGuiTask) o;
++		return cannon == other.cannon && change == other.change;
++	}
++
++	@Override
++	public int hashCode() {
++		return 31 * (31 * super.hashCode() + (cannon ? 1 : 0)) + change;
++	}
++}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
+index be514d038..4d78281bb 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
++++ b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
+@@ -71,6 +71,13 @@ public enum EGuiAction {
+ 	 * @see ConstructionWorkersGuiTask
+ 	 */
+ 	SET_CONSTRUCTION_WORKERS,
++
++	/**
++	 * Orders a cannon or a batch of cannonballs in a Cannon Hall.
++	 *
++	 * @see CannonHallOrderGuiTask
++	 */
++	SET_CANNON_HALL_ORDER,
+ 	;
+ 
+ 	public static final EGuiAction[] VALUES = values();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index 1260db85a..e298867c4 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -43,13 +43,21 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 	private IManageableWorker worker;
+ 
+ 	/**
+-	 * Cannon ammunition produced inside of a Cannon Hall (the worker carries gunpowder and iron in, nothing is carried out).
++	 * Cannon Hall: cannonballs and cannons produced inside of the building (the worker carries the material in, nothing is carried out), the orders
++	 * of the player that are still to do and the material the worker has already carried in for the job he is working on.
+ 	 */
+ 	private int storedCannonAmmo = 0;
+-
+-	/** Iron and gunpowder that the worker of a Cannon Hall has already carried inside for the next batch of ammunition. */
++	private int storedCannons = 0;
++	private int orderedCannons = 0;
++	private int orderedAmmoBatches = 0;
+ 	private int ammoIron = 0;
+ 	private int ammoGunpowder = 0;
++	private int cannonPlanks = 0;
++	private int cannonIron = 0;
++	private int cannonGunpowder = 0;
++
++	/** The player cannot order more than this at a time. */
++	private static final int MAX_CANNON_HALL_ORDERS = 9;
+ 
+ 	/**
+ 	 * Points where we need to clean up pigs or donkeys.
+@@ -60,31 +68,86 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		super(type, player, position, buildingsGrid);
+ 	}
+ 
++	@Override
+ 	public int getStoredCannonAmmo() {
+ 		return storedCannonAmmo;
+ 	}
+ 
+-	public int getAmmoIron() {
+-		return ammoIron;
++	@Override
++	public int getStoredCannons() {
++		return storedCannons;
+ 	}
+ 
+-	public int getAmmoGunpowder() {
+-		return ammoGunpowder;
++	@Override
++	public int getOrderedCannons() {
++		return orderedCannons;
+ 	}
+ 
+-	public void addAmmoMaterial(EMaterialType material) {
+-		if (material == EMaterialType.IRON) {
+-			ammoIron++;
+-		} else if (material == EMaterialType.GUN_POWDER) {
+-			ammoGunpowder++;
++	@Override
++	public int getOrderedAmmoBatches() {
++		return orderedAmmoBatches;
++	}
++
++	/** Changes the number of cannons or batches of ammunition the Cannon Hall is ordered to produce. */
++	public void changeCannonHallOrder(boolean cannon, int change) {
++		if (getBuildingVariant().getType() != EBuildingType.CANNON_HALL) {
++			return;
++		}
++		if (cannon) {
++			orderedCannons = Math.max(0, Math.min(MAX_CANNON_HALL_ORDERS, orderedCannons + change));
++		} else {
++			orderedAmmoBatches = Math.max(0, Math.min(MAX_CANNON_HALL_ORDERS, orderedAmmoBatches + change));
+ 		}
+ 	}
+ 
+-	/** Uses up the material of a batch and adds the finished cannonballs. */
+-	public void finishAmmoBatch(int ironCost, int gunpowderCost, int amount) {
+-		ammoIron -= ironCost;
+-		ammoGunpowder -= gunpowderCost;
+-		storedCannonAmmo += amount;
++	public int getHallDelivered(boolean cannon, EMaterialType material) {
++		switch (material) {
++		case PLANK:
++			return cannon ? cannonPlanks : 0;
++		case IRON:
++			return cannon ? cannonIron : ammoIron;
++		case GUN_POWDER:
++			return cannon ? cannonGunpowder : ammoGunpowder;
++		default:
++			return 0;
++		}
++	}
++
++	public void addHallDelivered(boolean cannon, EMaterialType material, int amount) {
++		switch (material) {
++		case PLANK:
++			if (cannon) {
++				cannonPlanks += amount;
++			}
++			break;
++		case IRON:
++			if (cannon) {
++				cannonIron += amount;
++			} else {
++				ammoIron += amount;
++			}
++			break;
++		case GUN_POWDER:
++			if (cannon) {
++				cannonGunpowder += amount;
++			} else {
++				ammoGunpowder += amount;
++			}
++			break;
++		default:
++			break;
++		}
++	}
++
++	/** A cannon (together with a batch of cannonballs) or a batch of cannonballs is finished. */
++	public void completeHallJob(boolean cannon, int cannonballs) {
++		storedCannonAmmo += cannonballs;
++		if (cannon) {
++			storedCannons++;
++			orderedCannons = Math.max(0, orderedCannons - 1);
++		} else {
++			orderedAmmoBatches = Math.max(0, orderedAmmoBatches - 1);
++		}
+ 	}
+ 
+ 	@Override
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+index d49c84353..0ceb66be7 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/MelterMovable.java
+@@ -35,16 +35,26 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 
+ 	/**
+ 	 * Production data of the Cannon Hall (taken from the original game as far as known, to be checked against the original):
+-	 * one batch of ammunition needs 3 iron and 6 gunpowder and gives 6 cannonballs. A cannon (later) needs 3 planks, 8 iron and 6 gunpowder
+-	 * and is delivered together with a batch of 6 cannonballs.
++	 * one batch of ammunition needs 3 iron and 6 gunpowder and gives 6 cannonballs. A cannon needs 3 planks, 8 iron and 6 gunpowder and is
++	 * delivered together with a batch of 6 cannonballs.
+ 	 */
+ 	private static final int AMMO_IRON_COST = 3;
+ 	private static final int AMMO_GUNPOWDER_COST = 6;
+ 	private static final int AMMO_PER_BATCH = 6;
++	private static final int CANNON_PLANK_COST = 3;
++	private static final int CANNON_IRON_COST = 8;
++	private static final int CANNON_GUNPOWDER_COST = 6;
+ 	/** The Cannon Hall stores at most this many pieces of ammunition (a few batches). */
+ 	private static final int MAX_CANNON_AMMO = 24;
+-	/** Time in milliseconds the worker needs inside to make one batch of ammunition once all material is there. */
++	/** Time in milliseconds the worker needs inside to finish a batch of ammunition / a cannon once all material is there. */
+ 	private static final int CANNON_AMMO_PRODUCTION_TIME = 4000;
++	private static final int CANNON_PRODUCTION_TIME = 8000;
++
++	private static final EMaterialType[] HALL_MATERIALS = { EMaterialType.IRON, EMaterialType.GUN_POWDER, EMaterialType.PLANK };
++
++	/** The material the worker of a Cannon Hall fetches next and the job it is for (cannon or ammunition); set by chooseHallMaterial(). */
++	private EMaterialType hallMaterial = null;
++	private boolean hallCannon = false;
+ 
+ 	private static Node<MelterMovable> createMelterBehaviour() {
+ 		return busyWorkCycle(MelterMovable::workPreconditions,
+@@ -56,31 +66,30 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	}
+ 
+ 	/**
+-	 * The worker of the Cannon Hall fetches iron and gunpowder from the stacks in front of the building, one piece at a time, carries it inside and
+-	 * comes out again. As soon as 3 iron and 6 gunpowder are inside, he needs some time to make a batch of 6 cannonballs that are stored in the building
+-	 * (planks are for the cannons later).
++	 * The worker of the Cannon Hall works on the orders of the player (cannons and batches of ammunition): he fetches the missing material from the
++	 * stacks in front of the building, one piece at a time, carries it inside and comes out again. As soon as everything for a job is inside, he
++	 * needs some time to finish it. The result (a cannon and/or cannonballs) is stored in the building.
+ 	 */
+ 	private static Node<MelterMovable> createCannonHallWork() {
+-		return selector(
+-				sequence(condition(MelterMovable::needsAmmoIron), inputStackNotEmpty(EMaterialType.IRON), fetchForAmmo(EMaterialType.IRON)),
+-				sequence(condition(MelterMovable::needsAmmoGunpowder), inputStackNotEmpty(EMaterialType.GUN_POWDER), fetchForAmmo(EMaterialType.GUN_POWDER))
+-		);
+-	}
+-
+-	private static Node<MelterMovable> fetchForAmmo(EMaterialType material) {
+ 		return sequence(
+-				goToInputStack(material),
++				condition(MelterMovable::chooseHallMaterial),
++				goToInputStack(mov -> mov.hallMaterial),
+ 				setDirectionNode(EDirection.NORTH_WEST),
+-				take(mov -> material, true),
++				take(mov -> mov.hallMaterial, true),
+ 				enterHome(),
+ 				setMaterialNode(EMaterialType.NO_MATERIAL),
+ 				sleep(1000),
+-				action(mov -> mov.addAmmoMaterial(material)),
++				action(MelterMovable::registerHallMaterial),
+ 				selector(
+ 						sequence(
+-								condition(MelterMovable::ammoBatchComplete),
++								condition(mov -> mov.hallJobComplete() && mov.hallCannon),
++								sleep(CANNON_PRODUCTION_TIME),
++								action(MelterMovable::finishHallJob)
++						),
++						sequence(
++								condition(mov -> mov.hallJobComplete() && !mov.hallCannon),
+ 								sleep(CANNON_AMMO_PRODUCTION_TIME),
+-								action(MelterMovable::finishAmmoBatch)
++								action(MelterMovable::finishHallJob)
+ 						),
+ 						condition(mov -> true)
+ 				),
+@@ -127,32 +136,86 @@ public class MelterMovable extends BuildingWorkerMovable {
+ 	private static Node<MelterMovable> cannonHallWorkPreconditions() {
+ 		return sequence(
+ 				isAllowedToWork(),
+-				condition(mov -> ((WorkerBuilding) mov.building).getStoredCannonAmmo() + AMMO_PER_BATCH <= MAX_CANNON_AMMO),
+-				selector(
+-						sequence(condition(MelterMovable::needsAmmoIron), inputStackNotEmpty(EMaterialType.IRON)),
+-						sequence(condition(MelterMovable::needsAmmoGunpowder), inputStackNotEmpty(EMaterialType.GUN_POWDER))
+-				)
++				condition(MelterMovable::chooseHallMaterial)
+ 		);
+ 	}
+ 
+-	private boolean needsAmmoIron() {
+-		return ((WorkerBuilding) building).getAmmoIron() < AMMO_IRON_COST;
++	private static int hallCost(boolean cannon, EMaterialType material) {
++		switch (material) {
++		case PLANK:
++			return cannon ? CANNON_PLANK_COST : 0;
++		case IRON:
++			return cannon ? CANNON_IRON_COST : AMMO_IRON_COST;
++		case GUN_POWDER:
++			return cannon ? CANNON_GUNPOWDER_COST : AMMO_GUNPOWDER_COST;
++		default:
++			return 0;
++		}
+ 	}
+ 
+-	private boolean needsAmmoGunpowder() {
+-		return ((WorkerBuilding) building).getAmmoGunpowder() < AMMO_GUNPOWDER_COST;
++	private boolean hallJobStarted(boolean cannon) {
++		WorkerBuilding hall = (WorkerBuilding) building;
++		for (EMaterialType material : HALL_MATERIALS) {
++			if (hall.getHallDelivered(cannon, material) > 0) {
++				return true;
++			}
++		}
++		return false;
+ 	}
+ 
+-	private boolean ammoBatchComplete() {
+-		return !needsAmmoIron() && !needsAmmoGunpowder();
++	private boolean hallJobComplete() {
++		WorkerBuilding hall = (WorkerBuilding) building;
++		for (EMaterialType material : HALL_MATERIALS) {
++			if (hall.getHallDelivered(hallCannon, material) < hallCost(hallCannon, material)) {
++				return false;
++			}
++		}
++		return true;
++	}
++
++	/**
++	 * Decides what the worker fetches next: jobs that are already started come first, then cannons, then ammunition. Only jobs that the player
++	 * ordered are done, and only while the building has room for more cannonballs.
++	 *
++	 * @return true if there is something to fetch (hallMaterial and hallCannon are set then).
++	 */
++	private boolean chooseHallMaterial() {
++		hallMaterial = null;
++		WorkerBuilding hall = (WorkerBuilding) building;
++		if (hall.getStoredCannonAmmo() + AMMO_PER_BATCH > MAX_CANNON_AMMO) {
++			return false;
++		}
++
++		boolean[] jobs = { true, false, true, false };
++		for (int i = 0; i < jobs.length; i++) {
++			boolean cannon = jobs[i];
++			boolean started = i < 2;
++			int ordered = cannon ? hall.getOrderedCannons() : hall.getOrderedAmmoBatches();
++			if (ordered <= 0 || hallJobStarted(cannon) != started) {
++				continue;
++			}
++			for (EMaterialType material : HALL_MATERIALS) {
++				if (hall.getHallDelivered(cannon, material) < hallCost(cannon, material)
++						&& grid.canTakeMaterial(getInputStackPosition(material), material)) {
++					hallMaterial = material;
++					hallCannon = cannon;
++					return true;
++				}
++			}
++		}
++		return false;
+ 	}
+ 
+-	private void addAmmoMaterial(EMaterialType material) {
+-		((WorkerBuilding) building).addAmmoMaterial(material);
++	private void registerHallMaterial() {
++		((WorkerBuilding) building).addHallDelivered(hallCannon, hallMaterial, 1);
+ 	}
+ 
+-	private void finishAmmoBatch() {
+-		((WorkerBuilding) building).finishAmmoBatch(AMMO_IRON_COST, AMMO_GUNPOWDER_COST, AMMO_PER_BATCH);
++	private void finishHallJob() {
++		WorkerBuilding hall = (WorkerBuilding) building;
++		for (EMaterialType material : HALL_MATERIALS) {
++			hall.addHallDelivered(hallCannon, material, -hallCost(hallCannon, material));
++		}
++		hall.completeHallJob(hallCannon, AMMO_PER_BATCH);
+ 	}
+ 
+ 	private boolean isCannonHall() {
