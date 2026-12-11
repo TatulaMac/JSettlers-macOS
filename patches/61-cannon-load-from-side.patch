@@ -1,0 +1,107 @@
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index b57bc01c7..df1250fd6 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -92,6 +92,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private boolean loading = false;
+ 	private boolean unloading = false;
+ 	private ShortPoint2D ammoTarget = null;
++	/** The cannon stands beside the pile of cannonballs, not on it, when it loads or unloads: the place next to {@link #ammoTarget}. */
++	private ShortPoint2D ammoStand = null;
+ 	private transient ICannonTarget cannonTarget = null;
+ 	/** The tower the player sent the cannon to; it is the only target of the cannon. */
+ 	private transient ICannonTarget assignedTower = null;
+@@ -316,20 +318,54 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		loading = false;
+ 		unloading = false;
+ 		ammoTarget = null;
++		ammoStand = null;
++	}
++
++	/**
++	 * @return the place beside the given pile of cannonballs where the cannon stands to load or unload (the free neighbour of the pile that is nearest to
++	 *         the cannon, so the cannon comes to the pile from the side); the pile itself if all neighbours are occupied.
++	 */
++	private ShortPoint2D findPlaceBesidePile(ShortPoint2D pile) {
++		if (position.getOnGridDistTo(pile) == 1) return position;
++
++		ShortPoint2D best = pile;
++		int bestDistance = Integer.MAX_VALUE;
++		for (EDirection direction : EDirection.VALUES) {
++			int x = pile.x + direction.gridDeltaX;
++			int y = pile.y + direction.gridDeltaY;
++			if (!grid.isValidPosition(this, x, y) || !grid.isFreePosition(x, y)) continue;
++
++			int distance = position.getOnGridDistTo(x, y);
++			if (distance < bestDistance) {
++				bestDistance = distance;
++				best = new ShortPoint2D(x, y);
++			}
++		}
++		return best;
++	}
++
++	/** The cannon looks at the pile of cannonballs that it loads or unloads. */
++	private void turnToPile() {
++		if (ammoTarget != null && !ammoTarget.equals(position)) {
++			setDirection(EDirection.getApproxDirection(position, ammoTarget));
++		}
+ 	}
+ 
+ 	/** Looks for the nearest cannonballs on the map; the target is null if the cannon is full or there are none. */
+ 	private void searchAmmoToLoad() {
+ 		ammoTarget = null;
++		ammoStand = null;
+ 		if (ammo < MAX_AMMO) {
+ 			ammoTarget = grid.findMaterialPosition(position, EMaterialType.CANNON_AMMO, LOAD_RADIUS);
++			if (ammoTarget != null) ammoStand = findPlaceBesidePile(ammoTarget);
+ 		}
+ 	}
+ 
+-	/** Takes cannonballs from the pile at the position of the cannon until the cannon is full or the pile is empty. */
++	/** Takes cannonballs from the pile beside the cannon until the cannon is full or the pile is empty. */
+ 	private void takeAmmoFromMap() {
++		turnToPile();
+ 		int taken = 0;
+-		while (ammo < MAX_AMMO && grid.takeMaterialOfType(position, EMaterialType.CANNON_AMMO)) {
++		while (ammo < MAX_AMMO && grid.takeMaterialOfType(ammoTarget, EMaterialType.CANNON_AMMO)) {
+ 			ammo++;
+ 			taken++;
+ 		}
+@@ -341,11 +377,13 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	/** Looks for the nearest place where the cannonballs can be put down without being in the way. */
+ 	private void searchAmmoPlace() {
+ 		ammoTarget = ammo > 0 ? grid.findStackPosition(position, EMaterialType.CANNON_AMMO, UNLOAD_RADIUS) : null;
++		ammoStand = ammoTarget != null ? findPlaceBesidePile(ammoTarget) : null;
+ 	}
+ 
+ 	/** Puts the cannonballs down at the target (the nearest free places if the stack is full). */
+ 	private void putAmmoOnMap() {
+-		while (ammo > 0 && grid.dropMaterial(position, EMaterialType.CANNON_AMMO, false, true)) {
++		turnToPile();
++		while (ammo > 0 && grid.dropMaterial(ammoTarget, EMaterialType.CANNON_AMMO, false, true)) {
+ 			ammo--;
+ 		}
+ 		unloading = false;
+@@ -372,8 +410,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 							),
+ 							sequence(
+ 								selector(
+-									condition(mov -> mov.position.equals(mov.ammoTarget)),
+-									goToPos(mov -> mov.ammoTarget)
++									condition(mov -> mov.position.equals(mov.ammoStand)),
++									goToPos(mov -> mov.ammoStand)
+ 								),
+ 								action(CannonMovable::takeAmmoFromMap)
+ 							),
+@@ -391,8 +429,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 							),
+ 							sequence(
+ 								selector(
+-									condition(mov -> mov.position.equals(mov.ammoTarget)),
+-									goToPos(mov -> mov.ammoTarget)
++									condition(mov -> mov.position.equals(mov.ammoStand)),
++									goToPos(mov -> mov.ammoStand)
+ 								),
+ 								action(CannonMovable::putAmmoOnMap)
+ 							),

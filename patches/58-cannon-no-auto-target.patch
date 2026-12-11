@@ -1,0 +1,98 @@
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index c9436148d..301afc180 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -12,7 +12,6 @@ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
+ import jsettlers.logic.buildings.military.occupying.OccupyingBuilding;
+ import jsettlers.logic.constants.Constants;
+-import jsettlers.logic.constants.MatchConstants;
+ import jsettlers.logic.map.grid.movable.MovableGrid;
+ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.MovableManager;
+@@ -28,11 +27,12 @@ import jsettlers.logic.player.Player;
+  * The cannon shoots at enemy towers only (tower, big tower, castle - see the number of cannonballs in {@link OccupyingBuilding}). It never attacks
+  * soldiers or other units.
+  * <ul>
+- * <li>Whenever it stands still, has cannonballs and an enemy tower is between {@link #MIN_RANGE} and {@link #MAX_RANGE} positions away, it fires one
+- * ball per {@link #FIRE_DURATION} + {@link #RELOAD_TIME} milliseconds at it and keeps firing until the tower is destroyed (then it looks for the
+- * next tower in range).</li>
+- * <li>When the player sends the cannon to an enemy tower (right click on it), the cannon does not walk to the tower. It walks to a position
+- * {@link #STANDOFF} positions in front of the tower and starts to fire there.</li>
++ * <li>The cannon only shoots at the tower the player sent it to (right click on the tower). The cannon does not walk to the tower. It walks to a
++ * position {@link #STANDOFF} positions in front of the tower and, as soon as it stands still, has cannonballs and the tower is between
++ * {@link #MIN_RANGE} and {@link #MAX_RANGE} positions away, it fires one ball per {@link #FIRE_DURATION} + {@link #RELOAD_TIME} milliseconds
++ * at it. It keeps firing until the tower is destroyed or conquered. After that the cannon does <b>not</b> pick a new target on its own, it waits
++ * for the next order of the player. So the player decides which tower a group of cannons attacks next and the fire of several cannons is not
++ * scattered over several towers.</li>
+  * <li>Balance: the bowmen inside of a tower can shoot {@link Constants#BOWMAN_IN_TOWER_ATTACK_RADIUS} positions far, measured from their place in the
+  * building, which is at most 10 positions away from the door (checked in the building xml files of all races). {@link #MIN_RANGE} is
+  * larger than that, so the soldiers in the attacked tower can never shoot back at the cannon. The owner of the tower has to send soldiers
+@@ -64,8 +64,6 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private static final float LAUNCH_DELAY = 0.6f;
+ 	/** Time in milliseconds the crew needs to load the cannon again after it fired. */
+ 	private static final int RELOAD_TIME = 3000;
+-	/** An idle cannon looks for a tower to shoot at this often (milliseconds). */
+-	private static final int TARGET_SEARCH_PERIOD = 1000;
+ 
+ 	private ShortPoint2D goToTarget = null;
+ 	private int ammo = 0;
+@@ -73,9 +71,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private boolean unloading = false;
+ 	private ShortPoint2D ammoTarget = null;
+ 	private transient ICannonTarget cannonTarget = null;
+-	/** The tower the player sent the cannon to; it is shot at first. */
++	/** The tower the player sent the cannon to; it is the only target of the cannon. */
+ 	private transient ICannonTarget assignedTower = null;
+-	private int nextTargetSearch = 0;
+ 
+ 	public CannonMovable(AbstractMovableGrid grid, ShortPoint2D position, Player player, Movable movable) {
+ 		super(grid, EMovableType.CANNON, position, player, movable);
+@@ -126,7 +123,6 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		if (assignedTower != null) {
+ 			targetPosition = getFiringPosition(assignedTower.getPosition());
+ 			cannonTarget = null;
+-			nextTargetSearch = 0;
+ 		}
+ 		super.moveTo(targetPosition, moveToType);
+ 	}
+@@ -176,31 +172,20 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		return best != null ? best : new ShortPoint2D(wantedX, wantedY);
+ 	}
+ 
+-	/** @return true if the cannon has cannonballs and an enemy tower in range to shoot at (searches for one if needed). */
++	/** @return true if the cannon has cannonballs and the tower it was sent to is in range (the cannon never looks for another tower itself). */
+ 	private boolean canShoot() {
+-		if (ammo <= 0) return false;
++		if (ammo <= 0 || assignedTower == null) return false;
+ 
+-		if (assignedTower != null) {
+-			if (!assignedTower.canBeHitByCannon() || !MovableGrid.isEnemy(player, assignedTower)) {
+-				assignedTower = null; // destroyed or conquered
+-			} else if (isTargetInRange(assignedTower)) {
+-				cannonTarget = assignedTower;
+-				return true;
+-			}
+-		}
+-
+-		if (cannonTarget != null && !isTargetInRange(cannonTarget)) {
++		if (!assignedTower.canBeHitByCannon() || !MovableGrid.isEnemy(player, assignedTower)) {
++			assignedTower = null; // destroyed or conquered => wait for the next order of the player
+ 			cannonTarget = null;
++			return false;
+ 		}
+ 
+-		if (cannonTarget == null) {
+-			int now = MatchConstants.clock().getTime();
+-			if (now < nextTargetSearch) return false;
+-			nextTargetSearch = now + TARGET_SEARCH_PERIOD;
++		if (!isTargetInRange(assignedTower)) return false;
+ 
+-			cannonTarget = grid.getEnemyCannonTargetInArea(position, player, MIN_RANGE, MAX_RANGE);
+-		}
+-		return cannonTarget != null;
++		cannonTarget = assignedTower;
++		return true;
+ 	}
+ 
+ 	private boolean isTargetInRange(ICannonTarget target) {

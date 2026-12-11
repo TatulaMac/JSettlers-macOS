@@ -1,0 +1,173 @@
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index 301afc180..b57bc01c7 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -12,11 +12,13 @@ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
+ import jsettlers.logic.buildings.military.occupying.OccupyingBuilding;
+ import jsettlers.logic.constants.Constants;
++import jsettlers.logic.constants.MatchConstants;
+ import jsettlers.logic.map.grid.movable.MovableGrid;
+ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.MovableManager;
+ import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
+ import jsettlers.logic.movable.interfaces.ICannonTarget;
++import jsettlers.logic.movable.interfaces.ILogicMovable;
+ import jsettlers.logic.movable.other.AttackableHumanMovable;
+ import jsettlers.logic.player.Player;
+ 
+@@ -33,6 +35,9 @@ import jsettlers.logic.player.Player;
+  * at it. It keeps firing until the tower is destroyed or conquered. After that the cannon does <b>not</b> pick a new target on its own, it waits
+  * for the next order of the player. So the player decides which tower a group of cannons attacks next and the fire of several cannons is not
+  * scattered over several towers.</li>
++ * <li>Cannons that stand still keep a distance from each other: if a cannon stands so close to another standing cannon that their wide pictures
++ * would overlap, the one with the higher id moves to the nearest free place that is not that close to a cannon (from where it still hits its tower).
++ * Cannons never swap their places with each other like other units do.</li>
+  * <li>Balance: the bowmen inside of a tower can shoot {@link Constants#BOWMAN_IN_TOWER_ATTACK_RADIUS} positions far, measured from their place in the
+  * building, which is at most 10 positions away from the door (checked in the building xml files of all races). {@link #MIN_RANGE} is
+  * larger than that, so the soldiers in the attacked tower can never shoot back at the cannon. The owner of the tower has to send soldiers
+@@ -65,7 +70,24 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	/** Time in milliseconds the crew needs to load the cannon again after it fired. */
+ 	private static final int RELOAD_TIME = 3000;
+ 
++	/**
++	 * Standing cannons keep this horizontal distance (in positions, measured on the screen) from each other: the picture of a cannon is about 4 positions
++	 * wide (66 pixels, a position is 16 pixels wide), so cannons that are closer would overlap.
++	 */
++	private static final float CANNON_SPACING_X = 4f;
++	/**
++	 * Cannons on rows that are further apart than this do not overlap on the screen: the picture of a cannon is about 6 rows high (53 pixels, a row is 9
++	 * pixels high), only its upper and lower edge is almost empty.
++	 */
++	private static final int CANNON_SPACING_ROWS = 4;
++	/** A cannon that stands too close to another one looks for a free place within this distance (in positions). */
++	private static final int SPACING_SEARCH_RADIUS = 9;
++	/** When no place was found, the cannon waits this long (milliseconds) before it looks again. */
++	private static final int SPACING_RETRY_PERIOD = 2000;
++
+ 	private ShortPoint2D goToTarget = null;
++	private ShortPoint2D spacingTarget = null;
++	private int nextSpacingSearch = 0;
+ 	private int ammo = 0;
+ 	private boolean loading = false;
+ 	private boolean unloading = false;
+@@ -127,6 +149,14 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		super.moveTo(targetPosition, moveToType);
+ 	}
+ 
++	/** Cannons do not swap their places with other cannons (they would walk through each other), they walk around each other instead. */
++	@Override
++	public void push(ILogicMovable pushingMovable) {
++		if (pushingMovable instanceof CannonMovable) return;
++
++		super.push(pushingMovable);
++	}
++
+ 	@Override
+ 	public void stopOrStartWorking(boolean stop) {
+ 		if (stop) assignedTower = null;
+@@ -188,6 +218,83 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		return true;
+ 	}
+ 
++	/** @return true if this cannon stands still and another cannon that stands still (and has the lower id) is right next to it. */
++	private boolean isCrowded() {
++		if (goToTarget != null || nextTarget != null || loading || unloading) return false;
++
++		return hasStandingCannonNear(position.x, position.y, true);
++	}
++
++	/** @return true if cannons that stand on the two positions would overlap on the screen (the screen x coordinate of a position is x - y / 2). */
++	private static boolean areTooClose(int x1, int y1, int x2, int y2) {
++		int rows = Math.abs(y1 - y2);
++		if (rows > CANNON_SPACING_ROWS) return false;
++
++		return Math.abs((x1 - x2) - (y1 - y2) / 2f) < CANNON_SPACING_X;
++	}
++
++	/** @return true if a cannon would overlap with a cannon that stands (or goes to) near the given position (this cannon itself is ignored). */
++	private boolean hasStandingCannonNear(int x, int y, boolean onlyStandingWithLowerId) {
++		int rangeX = (int) Math.ceil(CANNON_SPACING_X) + CANNON_SPACING_ROWS;
++		for (int ny = y - CANNON_SPACING_ROWS; ny <= y + CANNON_SPACING_ROWS; ny++) {
++			for (int nx = x - rangeX; nx <= x + rangeX; nx++) {
++				if (nx < 0 || ny < 0 || nx >= grid.getWidth() || ny >= grid.getHeight()) continue;
++
++				ILogicMovable other = grid.getMovableAt(nx, ny);
++				if (!(other instanceof CannonMovable) || other == this) continue;
++
++				CannonMovable otherCannon = (CannonMovable) other;
++				boolean otherStands = otherCannon.goToTarget == null && otherCannon.nextTarget == null;
++				if (onlyStandingWithLowerId && !(otherStands && otherCannon.getID() < getID())) continue;
++
++				if (areTooClose(x, y, nx, ny)) return true;
++
++				// a cannon that is on its way keeps its destination free, too
++				ShortPoint2D destination = otherCannon.goToTarget != null ? otherCannon.goToTarget : otherCannon.spacingTarget;
++				if (!onlyStandingWithLowerId && destination != null && areTooClose(x, y, destination.x, destination.y)) return true;
++			}
++		}
++		return false;
++	}
++
++	/**
++	 * Looks for the nearest free place that is not next to another cannon (and, if the cannon has a tower to shoot at, from where the tower can be hit).
++	 *
++	 * @return true if a place was found and stored in {@link #spacingTarget}
++	 */
++	private boolean searchSpacingTarget() {
++		int now = MatchConstants.clock().getTime();
++		if (now < nextSpacingSearch) return false;
++
++		ShortPoint2D best = null;
++		int bestDistance = Integer.MAX_VALUE;
++		for (int x = position.x - SPACING_SEARCH_RADIUS; x <= position.x + SPACING_SEARCH_RADIUS; x++) {
++			for (int y = position.y - SPACING_SEARCH_RADIUS; y <= position.y + SPACING_SEARCH_RADIUS; y++) {
++				if (x == position.x && y == position.y) continue;
++				if (!grid.isValidPosition(this, x, y) || !grid.isFreePosition(x, y)) continue;
++				if (hasStandingCannonNear(x, y, false)) continue;
++
++				if (assignedTower != null) {
++					int distance = assignedTower.getPosition().getOnGridDistTo(x, y);
++					if (distance < MIN_RANGE || distance > MAX_RANGE) continue;
++				}
++
++				int distance = position.getOnGridDistTo(x, y);
++				if (distance < bestDistance) {
++					bestDistance = distance;
++					best = new ShortPoint2D(x, y);
++				}
++			}
++		}
++
++		if (best == null) {
++			nextSpacingSearch = now + SPACING_RETRY_PERIOD;
++			return false;
++		}
++		spacingTarget = best;
++		return true;
++	}
++
+ 	private boolean isTargetInRange(ICannonTarget target) {
+ 		if (!target.canBeHitByCannon() || !MovableGrid.isEnemy(player, target)) return false;
+ 
+@@ -249,6 +356,7 @@ public class CannonMovable extends AttackableHumanMovable {
+ 				handleFrozenEffect(),
+ 				guard(mov -> mov.nextTarget != null,
+ 					action(mov -> {
++						mov.spacingTarget = null;
+ 						mov.stopLoadingAndUnloading();
+ 						mov.goToTarget = mov.nextTarget;
+ 						mov.nextTarget = null;
+@@ -298,6 +406,12 @@ public class CannonMovable extends AttackableHumanMovable {
+ 						action(mov -> mov.goToTarget = null)
+ 					)
+ 				),
++				guard(mov -> mov.spacingTarget != null || (mov.isCrowded() && mov.searchSpacingTarget()),
++					sequence(
++						ignoreFailure(goToPos(mov -> mov.spacingTarget)),
++						action(mov -> mov.spacingTarget = null)
++					)
++				),
+ 				guard(CannonMovable::canShoot,
+ 					sequence(
+ 						action(CannonMovable::turnToTarget),

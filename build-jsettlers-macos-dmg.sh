@@ -10,8 +10,8 @@
 #
 # What the script needs: a Mac with Apple Silicon, git, JDK 17 (brew install --cask temurin@17) and an internet
 # connection (Gradle downloads the dependencies). The results are placed in:
-#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.6-alpha-arm64.dmg       (the app, this is what users download)
-#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.6-alpha-source.zip      (complete, already patched source code)
+#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.7-alpha-arm64.dmg       (the app, this is what users download)
+#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.7-alpha-source.zip      (complete, already patched source code)
 #
 # How it works: it downloads the upstream source code (https://github.com/paulwedeck/settlers-remake, the state of
 # pull request #92 "Apple Silicon support", commit 47d1d4e), applies the patches embedded below (the same patches
@@ -19,7 +19,7 @@
 #
 set -euo pipefail
 
-RELEASE_VERSION="0.6.6-alpha"   # shown in the game (window title and top right corner) and used in the file names
+RELEASE_VERSION="0.6.7-alpha"   # shown in the game (window title and top right corner) and used in the file names
 
 say() { printf '\n==> %s\n' "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
@@ -16629,7 +16629,2683 @@ index 5931b5b8f..a1d6f8fc3 100644
  
  	public final void incrementStolenMarks() {
 PATCH_EOF
-PATCH_NAMES="01-lan-multiplayer-broadcast 02-endgame-player-names 03-gifts-of-the-gods-spell 04-soldiers-ignore-far-civilians 05-font-quality-and-size 06-building-cost-tooltip 07-tooltip-position 08-in-game-messages 09-messages-layout-and-settings-file 10-game-speed-and-fps-limit 11-amazon-storage-shadow 12-language-selection-czech 13-thief-fixes 14-zoom-indicator 15-control-groups 16-peacetime 17-hd-graphics 18-smithy-output 19-auto-work-area 20-convert-specialists-to-bearers 21-faster-growth 22-settler-messages-and-tool-demand 23-lobby-colors-and-positions 24-lan-load-game 25-shared-player 26-save-game-improvements 27-ingame-chat 28-lobby-peace-time-and-layout 29-fix-black-terrain 30-construction-workers 31-settlers-info-in-buildings 32-peace-time-thieves 33-find-building-from-menu 34-lobby-slots-available 35-quit-key-saves-game 36-workers-real-count 37-gunpowder-maker-cannon-hall 38-cannon-hall-icons 39-cannon-hall-worker 40-gunpowder-worker 41-gunpowder-worker-fallback 42-gunpowder-old-saves 43-cannon-ammo-production 44-cannon-hall-orders 45-cannon-hall-fixes 46-cannon-units 47-cannon-hall-hangar 48-cannon-ammo-and-controls 49-cannon-selection-and-log 50-cannon-hall-left-edge 51-cannon-attack-on-towers"
+cat > "$WORK/patches/52-material-counts-display.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java b/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java
+index b9e22ad93..9e4d22ff6 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java
+@@ -40,6 +40,18 @@ public interface IPartitionData {
+ 	 */
+ 	int getAmountOf(EMaterialType materialType);
+ 
++	/**
++	 * Returns the total number of items of the given material lying in stock in the partition, including items that are already reserved for a
++	 * delivery by a bearer. This is the number shown in the goods overview.
++	 *
++	 * @param materialType
++	 *            Type of material.
++	 * @return Total stock of that material.
++	 */
++	default int getTotalAmountOf(EMaterialType materialType) {
++		return getAmountOf(materialType);
++	}
++
+ 	/**
+ 	 * Returns the number of buildings in the partition and of the player over all.
+ 	 * 
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
+index 92d080917..cbd775594 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
+@@ -62,7 +62,7 @@ public class InventoryPanel extends AbstractContentProvider {
+ 
+ 		@Override
+ 		public void update(IPartitionData partitionData) {
+-			int amountOf = partitionData != null ? partitionData.getAmountOf(material) : 0;
++			int amountOf = partitionData != null ? partitionData.getTotalAmountOf(material) : 0;
+ 			plural = amountOf != 1;
+ 			setText(amountOf + "");
+ 		}
+@@ -90,7 +90,7 @@ public class InventoryPanel extends AbstractContentProvider {
+ 
+ 		@Override
+ 		public void update(IPartitionData partitionData) {
+-			int amountOf = partitionData != null ? partitionData.getAmountOf(material) : 0;
++			int amountOf = partitionData != null ? partitionData.getTotalAmountOf(material) : 0;
+ 			plural = amountOf != 1;
+ 		}
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+index 7b43ce795..66e0627cb 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+@@ -53,6 +53,7 @@ import jsettlers.logic.buildings.spawn.BigTemple;
+ import jsettlers.logic.buildings.spawn.MediumLivinghouse;
+ import jsettlers.logic.buildings.spawn.SmallLivinghouse;
+ import jsettlers.logic.buildings.stack.IRequestStack;
++import jsettlers.logic.buildings.stack.multi.MultiRequestAndOfferStack;
+ import jsettlers.logic.buildings.stack.RequestStack;
+ import jsettlers.logic.buildings.trading.HarborBuilding;
+ import jsettlers.logic.buildings.trading.MarketBuilding;
+@@ -795,6 +796,26 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 		return stacks;
+ 	}
+ 
++	/**
++	 * Adds the number of items lying in the input piles of this building (or construction site) to the given array (indexed by material ordinal).
++	 * Piles of stocks are skipped, because their items are already counted as offers.
++	 */
++	public final void addStackedAmountsTo(int[] amounts) {
++		List<? extends IRequestStack> currentStacks = stacks;
++		if (currentStacks == null) {
++			return;
++		}
++		for (IRequestStack stack : currentStacks) {
++			if (stack instanceof MultiRequestAndOfferStack) {
++				continue;
++			}
++			EMaterialType material = stack.getMaterialType();
++			if (material != null && material.ordinal < amounts.length) {
++				amounts[material.ordinal] += stack.getStackSize();
++			}
++		}
++	}
++
+ 	public static Queue<Building> getAllBuildings() {
+ 		return allBuildings;
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java
+index 1346ae866..397772837 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java
+@@ -16,11 +16,15 @@ package jsettlers.logic.map.grid.partition;
+ 
+ import java.io.Serializable;
+ 
++import jsettlers.common.material.EMaterialType;
++import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.player.IPlayer;
+ import jsettlers.common.position.ShortPoint2D;
++import jsettlers.logic.buildings.Building;
+ import jsettlers.logic.map.grid.partition.data.PartitionDataSupplier;
+ import jsettlers.logic.map.grid.partition.manager.PartitionManager;
+ import jsettlers.logic.map.grid.partition.manager.materials.offers.IOffersCountListener;
++import jsettlers.logic.movable.MovableManager;
+ import jsettlers.logic.movable.interfaces.ILogicMovable;
+ 
+ /**
+@@ -101,7 +105,48 @@ public final class Partition extends PartitionManager implements Serializable {
+ 	}
+ 
+ 	public PartitionDataSupplier getPartitionData() {
+-		return new PartitionDataSupplier(playerId, partitionId, getPartitionSettings(), getMaterialCounts());
++		return new PartitionDataSupplier(playerId, partitionId, getPartitionSettings(), getMaterialCounts(), this::getStoredAmountOf);
++	}
++
++	private transient int[] storedAmounts = null;
++	private transient long storedAmountsTime = 0;
++
++	/**
++	 * Number of items of the given material that are not lying in an offer pile, but still belong to the stock of this partition: items in the
++	 * input piles of buildings and construction sites and items carried by bearers. Items taken into the hands of a worker of a building are not
++	 * counted anymore. This is only used to display the goods overview. The values are cached for a short time because they are computed by looking
++	 * at all buildings and bearers.
++	 */
++	private synchronized int getStoredAmountOf(EMaterialType materialType) {
++		long now = System.nanoTime();
++		if (storedAmounts == null || now - storedAmountsTime > 250_000_000L) {
++			int[] amounts = new int[EMaterialType.NUMBER_OF_DROPPABLE_MATERIALS];
++			try {
++				for (Building building : Building.getAllBuildings()) {
++					if (building.getPlayer().playerId == playerId && !building.isDestroyed()) {
++						ShortPoint2D pos = building.getPosition();
++						if (grid.getPartitionAt(pos.x, pos.y) == this) {
++							building.addStackedAmountsTo(amounts);
++						}
++					}
++				}
++				for (ILogicMovable movable : MovableManager.getAllMovables()) {
++					EMaterialType carried = movable.getMaterial();
++					if (carried != null && carried.ordinal < amounts.length && movable.getMovableType() == EMovableType.BEARER
++							&& movable.getPlayer().playerId == playerId) {
++						ShortPoint2D pos = movable.getPosition();
++						if (grid.getPartitionAt(pos.x, pos.y) == this) {
++							amounts[carried.ordinal]++;
++						}
++					}
++				}
++			} catch (RuntimeException e) {
++				// the data is only displayed and can change while it is read: keep the values collected so far
++			}
++			storedAmounts = amounts;
++			storedAmountsTime = now;
++		}
++		return materialType.ordinal < storedAmounts.length ? storedAmounts[materialType.ordinal] : 0;
+ 	}
+ 
+ 	@Override
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/MaterialCounts.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/MaterialCounts.java
+index 725c42487..cbd81bbdd 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/MaterialCounts.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/MaterialCounts.java
+@@ -22,6 +22,7 @@ import java.io.Serializable;
+ public class MaterialCounts implements IOffersCountListener, Serializable {
+ 	private static final long serialVersionUID = -8286813022643703889L;
+ 	private final int[] materialCounts = new int[EMaterialType.NUMBER_OF_DROPPABLE_MATERIALS];
++	private final int[] totalCounts = new int[EMaterialType.NUMBER_OF_DROPPABLE_MATERIALS];
+ 	private final IOffersCountListener listener;
+ 
+ 	public MaterialCounts() {
+@@ -41,6 +42,34 @@ public class MaterialCounts implements IOffersCountListener, Serializable {
+ 		}
+ 	}
+ 
++	/**
++	 * Total stock of the given material, including items that are already reserved for a delivery.
++	 */
++	public int getTotalAmountOf(EMaterialType materialType) {
++		byte materialTypeIndex = materialType.ordinal;
++		if (materialTypeIndex < totalCounts.length) {
++			return totalCounts[materialTypeIndex];
++		} else {
++			return 0;
++		}
++	}
++
++	@Override
++	public void offersTotalChanged(EMaterialType materialType, int delta) {
++		byte materialTypeIndex = materialType.ordinal;
++
++		if (materialTypeIndex < totalCounts.length) {
++			totalCounts[materialTypeIndex] += delta;
++			if (totalCounts[materialTypeIndex] < 0) {
++				System.err.println("Sanity check: total material count cannot be negative!");
++			}
++		}
++
++		if (listener != null) {
++			listener.offersTotalChanged(materialType, delta);
++		}
++	}
++
+ 	@Override
+ 	public void offersCountChanged(EMaterialType materialType, int delta) {
+ 		byte materialTypeIndex = materialType.ordinal;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java
+index 37bd7145e..87ad8fe0c 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java
+@@ -19,14 +19,19 @@ import jsettlers.common.map.partition.IPartitionData;
+ import jsettlers.common.map.partition.IPartitionSettings;
+ import jsettlers.common.material.EMaterialType;
+ 
++import java.util.function.ToIntFunction;
++
+ public final class PartitionDataSupplier implements IPartitionData {
+ 
+ 	private final byte playerId;
+ 	private final short partitionId;
+ 	private final IPartitionSettings settings;
+ 	private final MaterialCounts materialCounts;
++	private final ToIntFunction<EMaterialType> additionalStock;
+ 
+-	public PartitionDataSupplier(byte playerId, short partitionId, IPartitionSettings settings, MaterialCounts materialCounts) {
++	public PartitionDataSupplier(byte playerId, short partitionId, IPartitionSettings settings, MaterialCounts materialCounts,
++			ToIntFunction<EMaterialType> additionalStock) {
++		this.additionalStock = additionalStock;
+ 		this.playerId = playerId;
+ 		this.partitionId = partitionId;
+ 		this.settings = settings;
+@@ -43,6 +48,11 @@ public final class PartitionDataSupplier implements IPartitionData {
+ 		return materialCounts.getAmountOf(materialType);
+ 	}
+ 
++	@Override
++	public int getTotalAmountOf(EMaterialType materialType) {
++		return materialCounts.getTotalAmountOf(materialType) + (additionalStock != null ? additionalStock.applyAsInt(materialType) : 0);
++	}
++
+ 	@Override
+ 	public IBuildingCounts getBuildingCounts() {
+ 		return new BuildingCounts(playerId, partitionId);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/IOffersCountListener.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/IOffersCountListener.java
+index fcc5859e4..4df39f3cc 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/IOffersCountListener.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/IOffersCountListener.java
+@@ -31,5 +31,15 @@ public interface IOffersCountListener extends Serializable {
+ 		}
+ 	};
+ 
++	/**
++	 * Called when the number of <b>available</b> items changes (items reserved for a delivery are not counted).
++	 */
+ 	void offersCountChanged(EMaterialType materialType, int delta);
++
++	/**
++	 * Called when the <b>total</b> number of items lying in stock changes (items reserved for a delivery are still counted). This is what the player
++	 * expects to see in the goods overview.
++	 */
++	default void offersTotalChanged(EMaterialType materialType, int delta) {
++	}
+ }
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/MaterialOffer.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/MaterialOffer.java
+index 08dce0920..1b3c7664d 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/MaterialOffer.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/MaterialOffer.java
+@@ -48,6 +48,7 @@ public class MaterialOffer implements Serializable, ILocatable, IPrioritizable<E
+ 		this.amount = amount;
+ 
+ 		countChangedListener.offersCountChanged(materialType, amount);
++		countChangedListener.offersTotalChanged(materialType, amount);
+ 	}
+ 
+ 	@Override
+@@ -63,6 +64,7 @@ public class MaterialOffer implements Serializable, ILocatable, IPrioritizable<E
+ 	public void incrementAmount() {
+ 		++amount;
+ 		countChangedListener.offersCountChanged(materialType, +1);
++		countChangedListener.offersTotalChanged(materialType, +1);
+ 	}
+ 
+ 	public byte getAmount() {
+@@ -114,6 +116,7 @@ public class MaterialOffer implements Serializable, ILocatable, IPrioritizable<E
+ 	public void offerTaken() {
+ 		inDistribution--;
+ 		amount--;
++		countChangedListener.offersTotalChanged(materialType, -1);
+ 	}
+ 
+ 	@Override
+@@ -125,6 +128,8 @@ public class MaterialOffer implements Serializable, ILocatable, IPrioritizable<E
+ 		int countedMaterials = amount - inDistribution;
+ 		this.countChangedListener.offersCountChanged(materialType, -countedMaterials);
+ 		newCountChangedListener.offersCountChanged(materialType, countedMaterials);
++		this.countChangedListener.offersTotalChanged(materialType, -amount);
++		newCountChangedListener.offersTotalChanged(materialType, amount);
+ 		this.countChangedListener = newCountChangedListener;
+ 	}
+ }
+diff --git a/jsettlers.main.android/src/main/java/jsettlers/main/android/gameplay/controlsmenu/goods/InventoryMaterialState.java b/jsettlers.main.android/src/main/java/jsettlers/main/android/gameplay/controlsmenu/goods/InventoryMaterialState.java
+index 55fc008d3..a333fbb3b 100644
+--- a/jsettlers.main.android/src/main/java/jsettlers/main/android/gameplay/controlsmenu/goods/InventoryMaterialState.java
++++ b/jsettlers.main.android/src/main/java/jsettlers/main/android/gameplay/controlsmenu/goods/InventoryMaterialState.java
+@@ -28,7 +28,7 @@ public class InventoryMaterialState {
+ 
+ 	public InventoryMaterialState(EMaterialType materialType, IPartitionData partitionData) {
+ 		this.materialType = materialType;
+-		this.count = partitionData.getAmountOf(materialType);
++		this.count = partitionData.getTotalAmountOf(materialType);
+ 	}
+ 
+ 	public EMaterialType getMaterialType() {
+PATCH_EOF
+cat > "$WORK/patches/53-building-counts-refresh.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingBuildContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingBuildContent.java
+index d49c2c6aa..d787695b6 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingBuildContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingBuildContent.java
+@@ -48,6 +48,8 @@ public class BuildingBuildContent extends AbstractContentProvider {
+ 
+ 	public BuildingBuildContent(EBuildingsCategory buildingsCategory) {
+ 		this.buildingsCategory = buildingsCategory;
++		// when the shown position is no longer owned by the player (e.g. the land was lost), the old building counts must not stay visible
++		uiContentUpdater.setNotifyWhenNoData(true);
+ 	}
+ 
+ 	public void setPlayer(IInGamePlayer player) {
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/updaters/UiContentUpdater.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/updaters/UiContentUpdater.java
+index 459c68d34..03ee1aff7 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/updaters/UiContentUpdater.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/updaters/UiContentUpdater.java
+@@ -32,6 +32,16 @@ public abstract class UiContentUpdater<T> {
+ 
+ 	private T currentData;
+ 
++	/**
++	 * If true, the listeners are also informed when there is currently no data (e.g. because the shown position does not belong to the player), so
++	 * that they can clear their display instead of showing outdated values.
++	 */
++	private boolean notifyWhenNoData = false;
++
++	public void setNotifyWhenNoData(boolean notifyWhenNoData) {
++		this.notifyWhenNoData = notifyWhenNoData;
++	}
++
+ 	private final ArrayList<IUiContentReceiver<T>> listeners = new ArrayList<>();
+ 
+ 	public void addListener(IUiContentReceiver<T> listener) {
+@@ -47,7 +57,7 @@ public abstract class UiContentUpdater<T> {
+ 	}
+ 
+ 	protected void notifyListeners() {
+-		if (currentData == null) {
++		if (currentData == null && !notifyWhenNoData) {
+ 			return;
+ 		}
+ 		synchronized (listeners) {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/BuildingCounts.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/BuildingCounts.java
+index dfb57c533..7d1723a1f 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/BuildingCounts.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/BuildingCounts.java
+@@ -27,7 +27,7 @@ public class BuildingCounts implements IBuildingCounts {
+ 
+ 	public BuildingCounts(byte playerId, short partitionId) {
+ 		Building.getAllBuildings().stream()
+-				.filter(building -> building.getPlayer().getPlayerId() == playerId)
++				.filter(building -> building.getPlayer().getPlayerId() == playerId && !building.isDestroyed())
+ 				.forEach(building -> {
+ 			int buildingTypeIdx = building.getBuildingVariant().ordinal;
+ 			boolean finishedConstruction = building.isConstructionFinished();
+PATCH_EOF
+cat > "$WORK/patches/54-goods-overview-own-territory-only.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
+index cbd775594..c2e357505 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
+@@ -62,7 +62,13 @@ public class InventoryPanel extends AbstractContentProvider {
+ 
+ 		@Override
+ 		public void update(IPartitionData partitionData) {
+-			int amountOf = partitionData != null ? partitionData.getTotalAmountOf(material) : 0;
++			if (partitionData == null) {
++				// the shown position is not in a territory of the player: show no numbers
++				plural = true;
++				setText("");
++				return;
++			}
++			int amountOf = partitionData.getTotalAmountOf(material);
+ 			plural = amountOf != 1;
+ 			setText(amountOf + "");
+ 		}
+@@ -100,6 +106,8 @@ public class InventoryPanel extends AbstractContentProvider {
+ 
+ 	public InventoryPanel() {
+ 		panel = new MaterialInventoryLayout()._root;
++		// when the shown position is not owned by the player, the old numbers must not stay visible
++		uiContentUpdater.setNotifyWhenNoData(true);
+ 
+ 		// noinspection unchecked
+ 		panel.getChildren().stream()
+PATCH_EOF
+cat > "$WORK/patches/55-map-decorations.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+index a7eb281fd..12b422b57 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+@@ -184,6 +184,18 @@ public enum EMapObjectType {
+ 	 * A cannonball flying from a cannon to a tower. Map objects with this type must implement {@link ICannonBallMapObject}.
+ 	 */
+ 	CANNON_BALL(false),
++
++	/**
++	 * Decoration taken over from the original maps (plants, mushrooms, flowers, stumps, stones, wrecks, ...). The picture is chosen by the state
++	 * progress of the map object: progress * 256 is the variant (0-99: image of sequence 27, 100-199: image of sequence 28 and 200-299: image of
++	 * sequence 29 of the objects file).
++	 */
++	MAP_DECORATION,
++
++	/**
++	 * Like {@link #MAP_DECORATION}, but the object blocks its position (big, medium and boundary stones of the original maps) and is never removed.
++	 */
++	MAP_BLOCKING_DECORATION,
+ 	;
+ 
+ 	public static final EMapObjectType[] VALUES = EMapObjectType.values();
+@@ -203,6 +215,7 @@ public enum EMapObjectType {
+ 			EMapObjectType.WINE_DEAD,
+ 			EMapObjectType.CUT_OFF_STONE,
+ 			EMapObjectType.DESERT_DECORATION,
++			EMapObjectType.MAP_DECORATION,
+ 			EMapObjectType.PLANT_DECORATION,
+ 			EMapObjectType.SWAMP_DECORATION,
+ 			EMapObjectType.TREE_DEAD);
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index d28e4754d..8d00a76f9 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -602,6 +602,11 @@ public class MapObjectDrawer {
+ 				drawByProgressWithHeight(x, y, SMOKE_HEIGHT, object, color);
+ 				break;
+ 
++			case MAP_DECORATION:
++			case MAP_BLOCKING_DECORATION:
++				drawMapDecoration(x, y, Math.round(object.getStateProgress() * 256), color);
++				break;
++
+ 			case PLANT_DECORATION:
+ 				drawPlantDecoration(x, y, color);
+ 				break;
+@@ -655,6 +660,13 @@ public class MapObjectDrawer {
+ 		}
+ 	}
+ 
++	private void drawMapDecoration(int x, int y, int variant, float color) {
++		int sequence = 27 + variant / 100;
++		int frame = variant % 100;
++		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(OBJECTS_FILE, sequence);
++		draw(seq.getImageSafe(frame, () -> "map-decoration"), x, y, 0, color);
++	}
++
+ 	private void drawPlantDecoration(int x, int y, float color) {
+ 		int step = (x * 13 + y * 233) % 8;
+ 		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(1, 27);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index 983248001..0f55e1d4c 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -117,6 +117,7 @@ import jsettlers.logic.map.grid.partition.manager.settings.MaterialProductionSet
+ import jsettlers.logic.map.grid.partition.manager.settings.ProfessionSettings;
+ import jsettlers.logic.map.loading.data.IMapData;
+ import jsettlers.logic.map.loading.data.objects.BuildingMapDataObject;
++import jsettlers.logic.map.loading.data.objects.DecorationMapDataObject;
+ import jsettlers.logic.map.loading.data.objects.IPlayerIdProvider;
+ import jsettlers.logic.map.loading.data.objects.MapDataObject;
+ import jsettlers.logic.map.loading.data.objects.MapTreeObject;
+@@ -342,6 +343,24 @@ public final class MainGrid implements Serializable {
+ 			}
+ 		} else if (object instanceof StoneMapDataObject) {
+ 			mapObjectsManager.addStone(pos, ((StoneMapDataObject) object).getCapacity());
++		} else if (object instanceof DecorationMapDataObject) {
++			// purely visual objects (plants, flowers, mushrooms, stones, ...); they are removed when a building is built on them, only the big,
++			// medium and boundary stones block their position
++			DecorationMapDataObject decorationData = (DecorationMapDataObject) object;
++			EMapObjectType decoration = decorationData.getType();
++			if (decoration == EMapObjectType.MAP_DECORATION) {
++				// decorations of the original maps; only wrecks (variants 100-104) may lie in the water
++				boolean wreck = decorationData.getVariant() >= 100 && decorationData.getVariant() < 105;
++				if (isInBounds(x, y) && !flagsGrid.isBlocked(x, y) && (wreck || !landscapeGrid.getLandscapeTypeAt(x, y).isWater())
++						&& !objectsGrid.hasMapObjectType(x, y, EMapObjectType.MAP_DECORATION, EMapObjectType.MAP_BLOCKING_DECORATION)) {
++					mapObjectsManager.addSpriteDecoration(pos, decorationData.getVariant(), decorationData.isBlocking());
++				}
++			} else if ((decoration == EMapObjectType.PLANT_DECORATION || decoration == EMapObjectType.DESERT_DECORATION
++					|| decoration == EMapObjectType.SWAMP_DECORATION) && isInBounds(x, y) && !flagsGrid.isBlocked(x, y)
++					&& !landscapeGrid.getLandscapeTypeAt(x, y).isWater() && !objectsGrid.hasMapObjectType(x, y,
++							EMapObjectType.PLANT_DECORATION, EMapObjectType.DESERT_DECORATION, EMapObjectType.SWAMP_DECORATION)) {
++				mapObjectsManager.addDecoration(pos, decoration);
++			}
+ 		} else if (object instanceof StackMapDataObject) {
+ 			placeStack(pos, ((StackMapDataObject) object).getType(), ((StackMapDataObject) object).getCount());
+ 		} else if (object instanceof BuildingMapDataObject) {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+index c8ec03088..877f0cc97 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+@@ -696,6 +696,14 @@ public final class MapObjectsManager implements IScheduledTimerable, Serializabl
+ 		grid.addMapObject(x, y, new DecorationMapObject(EMapObjectType.WAVES));
+ 	}
+ 
++	public void addDecoration(ShortPoint2D pos, EMapObjectType decorationType) {
++		grid.addMapObject(pos.x, pos.y, new DecorationMapObject(decorationType));
++	}
++
++	public boolean addSpriteDecoration(ShortPoint2D pos, int variant, boolean blocking) {
++		return addMapObject(pos, new SpriteDecorationMapObject(variant, blocking));
++	}
++
+ 	public void addFish(short x, short y) {
+ 		grid.addMapObject(x, y, new DecorationMapObject(EMapObjectType.FISH_DECORATION));
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/SpriteDecorationMapObject.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/SpriteDecorationMapObject.java
+new file mode 100644
+index 000000000..7fc3e4ffc
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/SpriteDecorationMapObject.java
+@@ -0,0 +1,57 @@
++/*******************************************************************************
++ * Copyright (c) 2015
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ *******************************************************************************/
++package jsettlers.logic.map.grid.objects;
++
++import jsettlers.common.mapobject.EMapObjectType;
++
++/**
++ * A decoration object of an original map (plant, mushroom, flower, stump, stone, wreck, ...). Only the big, medium and boundary stones block their position.
++ */
++public class SpriteDecorationMapObject extends AbstractHexMapObject {
++	private static final long serialVersionUID = 6310512396347795331L;
++
++	private final int variant;
++	private final boolean blocking;
++
++	public SpriteDecorationMapObject(int variant, boolean blocking) {
++		this.variant = variant;
++		this.blocking = blocking;
++	}
++
++	@Override
++	public EMapObjectType getObjectType() {
++		return blocking ? EMapObjectType.MAP_BLOCKING_DECORATION : EMapObjectType.MAP_DECORATION;
++	}
++
++	@Override
++	public float getStateProgress() {
++		return variant / 256f;
++	}
++
++	@Override
++	protected boolean isBlocking() {
++		return blocking;
++	}
++
++	@Override
++	public boolean cutOff() {
++		return false;
++	}
++
++	@Override
++	public boolean canBeCut() {
++		return false;
++	}
++}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/data/objects/DecorationMapDataObject.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/data/objects/DecorationMapDataObject.java
+index 831869aea..bd4d6d08a 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/data/objects/DecorationMapDataObject.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/data/objects/DecorationMapDataObject.java
+@@ -18,9 +18,25 @@ import jsettlers.common.mapobject.EMapObjectType;
+ 
+ public class DecorationMapDataObject implements MapDataObject {
+ 	private final EMapObjectType type;
++	private final int variant;
++	private final boolean blocking;
+ 
+ 	public DecorationMapDataObject(EMapObjectType type) {
++		this(type, 0, false);
++	}
++
++	public DecorationMapDataObject(EMapObjectType type, int variant, boolean blocking) {
+ 		this.type = type;
++		this.variant = variant;
++		this.blocking = blocking;
++	}
++
++	public int getVariant() {
++		return variant;
++	}
++
++	public boolean isBlocking() {
++		return blocking;
+ 	}
+ 
+ 	public EMapObjectType getType() {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapObjectType.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapObjectType.java
+index d7b03e4f4..e9f9861e1 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapObjectType.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapObjectType.java
+@@ -29,74 +29,75 @@ public enum EOriginalMapObjectType {
+ 
+ 	NO_OBJECT(null, 0), // - 0
+ 
+-	// TODO: EOriginalMapObjectClass.DECORATION does not work!
+-	UNKNOWN_01(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_1 = 1,
+-	UNKNOWN_02(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_2 = 2,
+-	UNKNOWN_03(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_3 = 3,
+-	UNKNOWN_04(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_4 = 4,
+-	UNKNOWN_05(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_5 = 5,
+-	UNKNOWN_06(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_6 = 6,
+-	UNKNOWN_07(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_7 = 7,
+-	UNKNOWN_08(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_8 = 8,
+-	UNKNOWN_09(null, 0), // - GAME_OBJECT_STONE_1 = 9,
+-	UNKNOWN_0A(null, 0), // - GAME_OBJECT_STONE_2 = 10,
+-	UNKNOWN_0B(null, 0), // - GAME_OBJECT_STONE_3 = 11,
+-	UNKNOWN_0C(null, 0), // - GAME_OBJECT_STONE_4 = 12,
+-	UNKNOWN_0D(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_1 = 13,
+-	UNKNOWN_0E(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_2 = 14,
+-	UNKNOWN_0F(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_3 = 15,
+-	UNKNOWN_10(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_4 = 16,
+-	UNKNOWN_11(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_5 = 17,
+-	UNKNOWN_12(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_6 = 18,
+-	UNKNOWN_13(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_7 = 19,
+-	UNKNOWN_14(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_8 = 20,
+-	UNKNOWN_15(null, 0), // - GAME_OBJECT_SMALL_STONE_1 = 21,
+-	UNKNOWN_16(null, 0), // - GAME_OBJECT_SMALL_STONE_2 = 22,
+-	UNKNOWN_17(null, 0), // - GAME_OBJECT_SMALL_STONE_3 = 23,
+-	UNKNOWN_18(null, 0), // - GAME_OBJECT_SMALL_STONE_4 = 24,
+-	UNKNOWN_19(null, 0), // - GAME_OBJECT_SMALL_STONE_5 = 25,
+-	UNKNOWN_1A(null, 0), // - GAME_OBJECT_SMALL_STONE_6 = 26,
+-	UNKNOWN_1B(null, 0), // - GAME_OBJECT_SMALL_STONE_7 = 27,
+-	UNKNOWN_1C(null, 0), // - GAME_OBJECT_SMALL_STONE_8 = 28,
+-	UNKNOWN_1D(null, 0), // - GAME_OBJECT_WRECK_1 = 29,
+-	UNKNOWN_1E(null, 0), // - GAME_OBJECT_WRECK_2 = 30,
+-	UNKNOWN_1F(null, 0), // - GAME_OBJECT_WRECK_3 = 31,
+-	UNKNOWN_20(null, 0), // - GAME_OBJECT_WRECK_4 = 32,
+-	UNKNOWN_21(null, 0), // - GAME_OBJECT_WRECK_5 = 33,
+-	UNKNOWN_22(null, 0), // - GAME_OBJECT_GRAVE = 34,
+-	UNKNOWN_23(null, 0), // - GAME_OBJECT_PLANT_SMALL_1 = 35,
+-	UNKNOWN_24(null, 0), // - GAME_OBJECT_PLANT_SMALL_2 = 36,
+-	UNKNOWN_25(null, 0), // - GAME_OBJECT_PLANT_SMALL_3 = 37,
+-	UNKNOWN_26(null, 0), // - GAME_OBJECT_MUSHROOM_1 = 38,
+-	UNKNOWN_27(null, 0), // - GAME_OBJECT_MUSHROOM_2 = 39,
+-	UNKNOWN_28(null, 0), // - GAME_OBJECT_MUSHROOM_3 = 40,
+-	UNKNOWN_29(null, 0), // - GAME_OBJECT_TREE_STUMP_1 = 41,
+-	UNKNOWN_2A(null, 0), // - GAME_OBJECT_TREE_STUMP_2 = 42,
+-	UNKNOWN_2B(null, 0), // - GAME_OBJECT_TREE_DEAD_1 = 43,
+-	UNKNOWN_2C(null, 0), // - GAME_OBJECT_TREE_DEAD_2 = 44,
+-	UNKNOWN_2D(null, 0), // - GAME_OBJECT_CACTUS_1 = 45,
+-	UNKNOWN_2E(null, 0), // - GAME_OBJECT_CACTUS_2 = 46,
+-	UNKNOWN_2F(null, 0), // - GAME_OBJECT_CACTUS_3 = 47,
+-	UNKNOWN_30(null, 0), // - GAME_OBJECT_CACTUS_4 = 48,
+-	UNKNOWN_31(null, 0), // - GAME_OBJECT_BONES = 49,
+-	UNKNOWN_32(null, 0), // - GAME_OBJECT_FLOWER_1 = 50,
+-	UNKNOWN_33(null, 0), // - GAME_OBJECT_FLOWER_2 = 51,
+-	UNKNOWN_34(null, 0), // - GAME_OBJECT_FLOWER_3 = 52,
+-	UNKNOWN_35(null, 0), // - GAME_OBJECT_STRUB_SMALL_1 = 53,
+-	UNKNOWN_36(null, 0), // - GAME_OBJECT_STRUB_SMALL_2 = 54,
+-	UNKNOWN_37(null, 0), // - GAME_OBJECT_STRUB_SMALL_3 = 55,
+-	UNKNOWN_38(null, 0), // - GAME_OBJECT_STRUB_SMALL_4 = 56,
+-	UNKNOWN_39(null, 0), // - GAME_OBJECT_STRUB_1 = 57,
+-	UNKNOWN_3A(null, 0), // - GAME_OBJECT_STRUB_2 = 58,
+-	UNKNOWN_3B(null, 0), // - GAME_OBJECT_STRUB_3 = 59,
+-	UNKNOWN_3C(null, 0), // - GAME_OBJECT_STRUB_4 = 60,
+-	UNKNOWN_3D(null, 0), // - GAME_OBJECT_STRUB_5 = 61,
+-	UNKNOWN_3E(null, 0), // - GAME_OBJECT_REED_BEDS_1 = 62,
+-	UNKNOWN_3F(null, 0), // - GAME_OBJECT_REED_BEDS_2 = 63,
+-	UNKNOWN_40(null, 0), // - GAME_OBJECT_REED_BEDS_3 = 64,
+-	UNKNOWN_41(null, 0), // - GAME_OBJECT_REED_BEDS_4 = 65,
+-	UNKNOWN_42(null, 0), // - GAME_OBJECT_REED_BEDS_5 = 66,
+-	UNKNOWN_43(null, 0), // - GAME_OBJEC()T_REED_BEDS_6 = 67,
++	// Ids 1-67 are decoration objects (stones, wrecks, grave, plants, mushrooms, stumps, dead trees, cactus, bones, flowers, shrubs, reed). They are
++	// placed as MAP_DECORATION, the picture is given by getDecorationVariant() (see MainGrid.addMapObject and MapObjectDrawer).
++	UNKNOWN_01(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_1 = 1,
++	UNKNOWN_02(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_2 = 2,
++	UNKNOWN_03(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_3 = 3,
++	UNKNOWN_04(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_4 = 4,
++	UNKNOWN_05(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_5 = 5,
++	UNKNOWN_06(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_6 = 6,
++	UNKNOWN_07(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_7 = 7,
++	UNKNOWN_08(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_8 = 8,
++	UNKNOWN_09(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STONE_1 = 9,
++	UNKNOWN_0A(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STONE_2 = 10,
++	UNKNOWN_0B(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STONE_3 = 11,
++	UNKNOWN_0C(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STONE_4 = 12,
++	UNKNOWN_0D(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_1 = 13,
++	UNKNOWN_0E(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_2 = 14,
++	UNKNOWN_0F(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_3 = 15,
++	UNKNOWN_10(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_4 = 16,
++	UNKNOWN_11(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_5 = 17,
++	UNKNOWN_12(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_6 = 18,
++	UNKNOWN_13(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_7 = 19,
++	UNKNOWN_14(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_8 = 20,
++	UNKNOWN_15(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_1 = 21,
++	UNKNOWN_16(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_2 = 22,
++	UNKNOWN_17(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_3 = 23,
++	UNKNOWN_18(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_4 = 24,
++	UNKNOWN_19(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_5 = 25,
++	UNKNOWN_1A(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_6 = 26,
++	UNKNOWN_1B(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_7 = 27,
++	UNKNOWN_1C(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_8 = 28,
++	UNKNOWN_1D(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_1 = 29,
++	UNKNOWN_1E(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_2 = 30,
++	UNKNOWN_1F(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_3 = 31,
++	UNKNOWN_20(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_4 = 32,
++	UNKNOWN_21(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_5 = 33,
++	UNKNOWN_22(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_GRAVE = 34,
++	UNKNOWN_23(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_PLANT_SMALL_1 = 35,
++	UNKNOWN_24(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_PLANT_SMALL_2 = 36,
++	UNKNOWN_25(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_PLANT_SMALL_3 = 37,
++	UNKNOWN_26(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_MUSHROOM_1 = 38,
++	UNKNOWN_27(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_MUSHROOM_2 = 39,
++	UNKNOWN_28(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_MUSHROOM_3 = 40,
++	UNKNOWN_29(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_TREE_STUMP_1 = 41,
++	UNKNOWN_2A(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_TREE_STUMP_2 = 42,
++	UNKNOWN_2B(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_TREE_DEAD_1 = 43,
++	UNKNOWN_2C(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_TREE_DEAD_2 = 44,
++	UNKNOWN_2D(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_CACTUS_1 = 45,
++	UNKNOWN_2E(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_CACTUS_2 = 46,
++	UNKNOWN_2F(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_CACTUS_3 = 47,
++	UNKNOWN_30(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_CACTUS_4 = 48,
++	UNKNOWN_31(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BONES = 49,
++	UNKNOWN_32(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_FLOWER_1 = 50,
++	UNKNOWN_33(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_FLOWER_2 = 51,
++	UNKNOWN_34(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_FLOWER_3 = 52,
++	UNKNOWN_35(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_SMALL_1 = 53,
++	UNKNOWN_36(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_SMALL_2 = 54,
++	UNKNOWN_37(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_SMALL_3 = 55,
++	UNKNOWN_38(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_SMALL_4 = 56,
++	UNKNOWN_39(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_1 = 57,
++	UNKNOWN_3A(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_2 = 58,
++	UNKNOWN_3B(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_3 = 59,
++	UNKNOWN_3C(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_4 = 60,
++	UNKNOWN_3D(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_5 = 61,
++	UNKNOWN_3E(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_1 = 62,
++	UNKNOWN_3F(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_2 = 63,
++	UNKNOWN_40(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_3 = 64,
++	UNKNOWN_41(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_4 = 65,
++	UNKNOWN_42(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_5 = 66,
++	UNKNOWN_43(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJEC()T_REED_BEDS_6 = 67,
+ 	TREE_BIRCH_1(EOriginalMapObjectClass.TREE, 0), // - GAME_OBJECT_TREE_BIRCH_1 = 68,
+ 	TREE_BIRCH_2(EOriginalMapObjectClass.TREE, 0), // - GAME_OBJECT_TREE_BIRCH_2 = 69,
+ 	TREE_ELM_1(EOriginalMapObjectClass.TREE, 0), // - GAME_OBJECT_TREE_ELM_1 = 70,
+@@ -181,6 +182,36 @@ public enum EOriginalMapObjectType {
+ 		}
+ 	}
+ 
++	/**
++	 * Image of a decoration in the objects file (see EMapObjectType.MAP_DECORATION): 0-32 = sequence 27 (plants, mushrooms, stumps, dead trees, cactus,
++	 * bones, flowers, shrubs, reed), 100-105 = sequence 28 (wrecks, grave), 200-226 = sequence 29 (stones).
++	 */
++	private int getDecorationVariant() {
++		int id = ordinal();
++		if (id >= 35) {
++			return id - 35;
++		} else if (id >= 29) {
++			return 100 + id - 29;
++		} else if (id >= 21) { // small stones
++			return 200 + 4 + id - 21;
++		} else if (id >= 13) { // boundary stones (dark rocks)
++			return 200 + 20 + Math.min(id - 13, 6);
++		} else if (id >= 9) { // stones
++			return 200 + id - 9;
++		} else { // big stones (tall pillars)
++			return 200 + 12 + id - 1;
++		}
++	}
++
++	/**
++	 * The big stones (tall pillars), the medium stones and the boundary stones (dark rocks) block their position, so units walk around them. Only the
++	 * small stones are passable.
++	 */
++	private boolean isBlockingDecoration() {
++		int id = ordinal();
++		return id >= 1 && id <= 20;
++	}
++
+ 	public MapDataObject getNewInstance() {
+ 		if (type == null) {
+ 			return null;
+@@ -191,7 +222,9 @@ public enum EOriginalMapObjectType {
+ 			if (style < 0 || style >= EMapObjectType.VALUES.length) {
+ 				return null;
+ 			} else {
+-				// - TODO: does not work?!
++				if (EMapObjectType.VALUES[style] == EMapObjectType.MAP_DECORATION) {
++					return new DecorationMapDataObject(EMapObjectType.MAP_DECORATION, getDecorationVariant(), isBlockingDecoration());
++				}
+ 				return new DecorationMapDataObject(EMapObjectType.VALUES[style]);
+ 			}
+ 
+PATCH_EOF
+cat > "$WORK/patches/56-swamp-bubbles.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+index ed27bc63b..96d3d7f04 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+@@ -37,6 +37,10 @@ public enum EMapObjectType {
+ 	MANNA_BOWL,
+ 
+ 	WAVES,
++	/**
++	 * Animated bubble in the swamp (decoration only).
++	 */
++	SWAMP_BUBBLES,
+ 	STONE,
+ 	/**
+ 	 * This is the arrow object type.
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index 8d00a76f9..88ac203b9 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -18,6 +18,7 @@ import java.util.ArrayList;
+ import java.util.Collections;
+ import java.util.ConcurrentModificationException;
+ import java.util.List;
++import java.util.Random;
+ 
+ import go.graphics.GLDrawContext;
+ import jsettlers.common.Color;
+@@ -171,6 +172,9 @@ public class MapObjectDrawer {
+ 
+ 
+ 	private static final int WAVES = 26;
++	private static final int SWAMP_BUBBLE = 108;
++	private static final int SWAMP_BUBBLE_MAX_ACTIVE = 3;
++	private static final int SWAMP_BUBBLE_MAX_ANCHORS = 2048;
+ 
+ 	private static final int FILE_BORDER_POST = 13;
+ 
+@@ -210,6 +214,17 @@ public class MapObjectDrawer {
+ 	 * An animation counter, used for trees and other waving/animated things.
+ 	 */
+ 	private int             animationStep = 0;
++	/** Wall clock (ms) used for the finer timing of the swamp bubbles. */
++	private long            bubbleClockMs = 0;
++	/** The bubbles that are currently growing or bursting. */
++	private final ArrayList<SwampBubble> swampBubbles = new ArrayList<>();
++	/** Positions of the bubble anchors that were drawn in the last frame and in the current frame. */
++	private int[] bubbleAnchorsShown = new int[SWAMP_BUBBLE_MAX_ANCHORS];
++	private int[] bubbleAnchorsDrawing = new int[SWAMP_BUBBLE_MAX_ANCHORS];
++	private int bubbleAnchorsShownCount = 0;
++	private int bubbleAnchorsDrawingCount = 0;
++	private long nextBubbleStart = 0;
++	private final Random bubbleRandom = new Random();
+ 	/**
+ 	 * The image provider that supplies us with the images we need.
+ 	 */
+@@ -513,6 +528,10 @@ public class MapObjectDrawer {
+ 				drawWaves(x, y, color);
+ 				break;
+ 
++			case SWAMP_BUBBLES:
++				drawSwampBubble(x, y, color);
++				break;
++
+ 			case STONE:
+ 				drawStones(x, y, (int) object.getStateProgress(), color);
+ 				break;
+@@ -1136,6 +1155,119 @@ public class MapObjectDrawer {
+ 		}
+ 	}
+ 
++	private static final class SwampBubble {
++		final int x;
++		final int y;
++		final int dx;
++		final int dy;
++		final long start;
++		final int frameMs;
++
++		SwampBubble(int x, int y, int dx, int dy, long start, int frameMs) {
++			this.x = x;
++			this.y = y;
++			this.dx = dx;
++			this.dy = dy;
++			this.start = start;
++			this.frameMs = frameMs;
++		}
++	}
++
++	/**
++	 * Swamp bubbles: a bubble grows and bursts, later another one appears somewhere nearby.
++	 * <p>
++	 * The bubbles are only a decoration and are managed here: from the anchor positions of the swamps that are currently on the screen a position
++	 * is chosen for a new bubble at irregular times. Sometimes the next bubble appears very soon (so that two bubbles exist at the same time),
++	 * sometimes there is a pause of a few seconds. There are never more than {@link #SWAMP_BUBBLE_MAX_ACTIVE} bubbles at the same time, no matter
++	 * how large the swamp is, and there is always a bubble as long as a swamp is visible. Every bubble has a slightly different animation speed
++	 * and is drawn on one of the tiles next to its anchor.
++	 */
++	private void updateSwampBubbles() {
++		long now = bubbleClockMs;
++		// the anchors drawn during the last frame are the ones from which the new bubbles are chosen
++		int[] swap = bubbleAnchorsShown;
++		bubbleAnchorsShown = bubbleAnchorsDrawing;
++		bubbleAnchorsShownCount = bubbleAnchorsDrawingCount;
++		bubbleAnchorsDrawing = swap;
++		bubbleAnchorsDrawingCount = 0;
++
++		for (int i = swampBubbles.size() - 1; i >= 0; i--) {
++			SwampBubble bubble = swampBubbles.get(i);
++			if (now - bubble.start >= bubble.frameMs * 8L) {
++				swampBubbles.remove(i);
++			}
++		}
++
++		if (now < nextBubbleStart) {
++			return;
++		}
++		if (bubbleAnchorsShownCount == 0) {
++			nextBubbleStart = now + 300;
++			return;
++		}
++		if (swampBubbles.size() >= SWAMP_BUBBLE_MAX_ACTIVE) {
++			nextBubbleStart = now + 200;
++			return;
++		}
++
++		// choose an anchor, not too close to the bubbles that exist right now
++		int anchor = 0;
++		for (int attempt = 0; attempt < 6; attempt++) {
++			anchor = bubbleAnchorsShown[bubbleRandom.nextInt(bubbleAnchorsShownCount)];
++			int ax = anchor & 0xffff;
++			int ay = anchor >>> 16;
++			boolean farEnough = true;
++			for (SwampBubble bubble : swampBubbles) {
++				if (Math.abs(bubble.x - ax) < 4 && Math.abs(bubble.y - ay) < 4) {
++					farEnough = false;
++					break;
++				}
++			}
++			if (farEnough) {
++				break;
++			}
++		}
++		int[] offsetX = { 0, 1, -1, 0, 0, 1, -1 }; // the anchor itself and the six neighbour tiles
++		int[] offsetY = { 0, 0, 0, 1, -1, 1, -1 };
++		int choice = bubbleRandom.nextInt(offsetX.length);
++		int frameMs = 140 + bubbleRandom.nextInt(120); // some bubbles are faster than others
++		swampBubbles.add(new SwampBubble(anchor & 0xffff, anchor >>> 16, offsetX[choice], offsetY[choice], now, frameMs));
++
++		// the time until the next bubble: soon (the bubbles overlap), medium, or a pause of a few seconds without any bubble
++		int kind = bubbleRandom.nextInt(100);
++		if (kind < 30) {
++			nextBubbleStart = now + 300 + bubbleRandom.nextInt(600);
++		} else if (kind < 70) {
++			nextBubbleStart = now + 1200 + bubbleRandom.nextInt(1000);
++		} else {
++			nextBubbleStart = now + 3400 + bubbleRandom.nextInt(1200);
++		}
++	}
++
++	private void drawSwampBubble(int x, int y, float color) {
++		if (bubbleAnchorsDrawingCount < bubbleAnchorsDrawing.length) {
++			bubbleAnchorsDrawing[bubbleAnchorsDrawingCount++] = x | (y << 16);
++		}
++		if (swampBubbles.isEmpty()) {
++			return;
++		}
++		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(OBJECTS_FILE, SWAMP_BUBBLE);
++		int len = seq.length();
++		if (len < 1) {
++			return;
++		}
++		for (int i = 0; i < swampBubbles.size(); i++) {
++			SwampBubble bubble = swampBubbles.get(i);
++			if (bubble.x != x || bubble.y != y) {
++				continue;
++			}
++			int frame = (int) ((bubbleClockMs - bubble.start) / bubble.frameMs);
++			if (frame >= 0 && frame < len) {
++				draw(seq.getImageSafe(frame, () -> "swamp-bubble"), x + bubble.dx, y + bubble.dy, BACKGROUND_Z, color);
++			}
++		}
++	}
++
+ 	//Corn
+ 	private void drawGrowingCorn(int x, int y, IMapObject object, float color) {
+ 		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(OBJECTS_FILE, CORN);
+@@ -1309,6 +1441,8 @@ public class MapObjectDrawer {
+ 	 */
+ 	public void nextFrame() {
+ 		this.animationStep = ((int) System.currentTimeMillis() / 100) & 0x7fffffff;
++		this.bubbleClockMs = System.currentTimeMillis();
++		updateSwampBubbles();
+ 
+ 		imageMap = SettlerImageMap.getInstance();
+ 		imageProvider = ImageProvider.getInstance();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index e6e06637f..014e24e61 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -298,6 +298,8 @@ public final class MainGrid implements Serializable {
+ 			}
+ 		}
+ 
++		addSwampBubbles();
++
+ 		for (short y = 0; y < height; y++) {
+ 			for (short x = 0; x < width; x++) {
+ 				MapDataObject object = mapGrid.getMapObject(x, y);
+@@ -330,6 +332,34 @@ public final class MainGrid implements Serializable {
+ 		return true;
+ 	}
+ 
++	/**
++	 * Places the anchors of the animated swamp bubbles inside of the swamps (on every second tile of every second row). The graphics choose
++	 * the positions of the bubbles among the anchors that are currently visible.
++	 */
++	private void addSwampBubbles() {
++		for (short y = 0; y < height; y += 2) {
++			for (short x = 0; x < width; x++) {
++				if ((x + y / 2) % 2 == 0 && isInsideSwamp(x, y)) {
++					mapObjectsManager.addSwampBubbles(x, y);
++				}
++			}
++		}
++	}
++
++	private boolean isInsideSwamp(int x, int y) {
++		if (landscapeGrid.getLandscapeTypeAt(x, y) != ELandscapeType.MOOR) {
++			return false;
++		}
++		for (EDirection direction : EDirection.VALUES) {
++			int nx = direction.getNextTileX(x);
++			int ny = direction.getNextTileY(y);
++			if (!isInBounds(nx, ny) || landscapeGrid.getLandscapeTypeAt(nx, ny) != ELandscapeType.MOOR) {
++				return false;
++			}
++		}
++		return true;
++	}
++
+ 	private boolean isWaterSafe(int x, int y) {
+ 		return isInBounds(x, y) && landscapeGrid.getLandscapeTypeAt(x, y).isWater();
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+index 877f0cc97..3a9a5b57f 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+@@ -696,6 +696,10 @@ public final class MapObjectsManager implements IScheduledTimerable, Serializabl
+ 		grid.addMapObject(x, y, new DecorationMapObject(EMapObjectType.WAVES));
+ 	}
+ 
++	public void addSwampBubbles(short x, short y) {
++		grid.addMapObject(x, y, new DecorationMapObject(EMapObjectType.SWAMP_BUBBLES));
++	}
++
+ 	public void addDecoration(ShortPoint2D pos, EMapObjectType decorationType) {
+ 		grid.addMapObject(pos.x, pos.y, new DecorationMapObject(decorationType));
+ 	}
+PATCH_EOF
+cat > "$WORK/patches/57-production-statistics.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java b/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java
+index 9e4d22ff6..e9a245121 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java
+@@ -52,6 +52,15 @@ public interface IPartitionData {
+ 		return getAmountOf(materialType);
+ 	}
+ 
++	/**
++	 * Returns the history of the production of materials in this partition.
++	 *
++	 * @return The production history or <code>null</code> if there is none.
++	 */
++	default IProductionHistory getProductionHistory() {
++		return null;
++	}
++
+ 	/**
+ 	 * Returns the number of buildings in the partition and of the player over all.
+ 	 * 
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/map/partition/IProductionHistory.java b/jsettlers.common/src/main/java/jsettlers/common/map/partition/IProductionHistory.java
+new file mode 100644
+index 000000000..4ea4cd8ca
+--- /dev/null
++++ b/jsettlers.common/src/main/java/jsettlers/common/map/partition/IProductionHistory.java
+@@ -0,0 +1,35 @@
++package jsettlers.common.map.partition;
++
++import jsettlers.common.material.EMaterialType;
++
++/**
++ * Gives access to the history of the production of materials in one territory (partition) of a player. Only items that were really produced by a
++ * worker of a building in this territory are counted. Materials that were conquered together with a territory, delivered by ships or taken from
++ * another territory are not part of this statistic.
++ * <p>
++ * The time is split into buckets of {@link #BUCKET_SECONDS} seconds of game time.
++ */
++public interface IProductionHistory {
++	/**
++	 * Length of one time bucket in seconds of game time.
++	 */
++	int BUCKET_SECONDS = 30;
++
++	/**
++	 * @return The index of the bucket of the current game time. This bucket is not finished yet.
++	 */
++	int getCurrentBucket();
++
++	/**
++	 * Gets the number of items of the given material produced in the territory.
++	 *
++	 * @param material
++	 *            The material.
++	 * @param firstBucket
++	 *            The first bucket to return. May be negative (the result is 0 for buckets before the start of the game).
++	 * @param bucketCount
++	 *            The number of buckets to return.
++	 * @return An array of length bucketCount with the number of produced items per bucket.
++	 */
++	int[] getProduction(EMaterialType material, int firstBucket, int bucketCount);
++}
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/ContentType.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/ContentType.java
+index 60b530187..750c5f8b2 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/ContentType.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/ContentType.java
+@@ -22,6 +22,7 @@ import jsettlers.graphics.map.controls.original.panel.content.material.inventory
+ import jsettlers.graphics.map.controls.original.panel.content.material.priorities.MaterialPriorityContent;
+ import jsettlers.graphics.map.controls.original.panel.content.material.production.MaterialsProductionPanel;
+ import jsettlers.graphics.map.controls.original.panel.content.settlers.profession.ProfessionPanel;
++import jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.ProductionStatisticsPanel;
+ import jsettlers.graphics.map.controls.original.panel.content.settlers.statistics.SettlersStatisticsPanel;
+ import jsettlers.graphics.map.controls.original.panel.content.settlers.warriors.WarriorsPanel;
+ import jsettlers.graphics.ui.UIPanel;
+@@ -58,7 +59,7 @@ public final class ContentType {
+ 	public static final SettlersStatisticsPanel SETTLER_STATISTIC = new SettlersStatisticsPanel();
+ 	public static final ProfessionPanel PROFESSION = new ProfessionPanel();
+ 	public static final WarriorsPanel WARRIORS = new WarriorsPanel();
+-	public static final AbstractContentProvider PRODUCTION = EMPTY;
++	public static final ProductionStatisticsPanel PRODUCTION = new ProductionStatisticsPanel();
+ 
+ 	private ContentType() {
+ 	}
+@@ -76,5 +77,6 @@ public final class ContentType {
+ 		SETTLER_STATISTIC.setPlayer(player);
+ 		PROFESSION.setPlayer(player);
+ 		WARRIORS.setPlayer(player);
++		PRODUCTION.setPlayer(player);
+ 	}
+ }
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/ProductionStatisticsPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/ProductionStatisticsPanel.java
+new file mode 100644
+index 000000000..db6e8f117
+--- /dev/null
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/statistics/ProductionStatisticsPanel.java
+@@ -0,0 +1,567 @@
++package jsettlers.graphics.map.controls.original.panel.content.settlers.statistics;
++
++import java.util.ArrayList;
++import java.util.EnumSet;
++import java.util.List;
++import java.util.Optional;
++
++import go.graphics.EPrimitiveType;
++import go.graphics.GLDrawContext;
++import go.graphics.UnifiedDrawHandle;
++import go.graphics.text.EFontSize;
++import go.graphics.text.TextDrawer;
++
++import jsettlers.common.Color;
++import jsettlers.common.action.Action;
++import jsettlers.common.buildings.BuildingVariant;
++import jsettlers.common.buildings.EBuildingType;
++import jsettlers.common.buildings.stacks.RelativeStack;
++import jsettlers.common.map.IGraphicsGrid;
++import jsettlers.common.map.partition.IPartitionData;
++import jsettlers.common.map.partition.IProductionHistory;
++import jsettlers.common.material.EMaterialType;
++import jsettlers.common.player.ECivilisation;
++import jsettlers.common.player.IInGamePlayer;
++import jsettlers.common.position.FloatRectangle;
++import jsettlers.common.position.ShortPoint2D;
++import jsettlers.graphics.action.ActionFireable;
++import jsettlers.graphics.action.ExecutableAction;
++import jsettlers.graphics.localization.Labels;
++import jsettlers.graphics.map.controls.original.panel.content.AbstractContentProvider;
++import jsettlers.graphics.map.controls.original.panel.content.ESecondaryTabType;
++import jsettlers.graphics.map.controls.original.panel.content.updaters.UiContentUpdater.IUiContentReceiver;
++import jsettlers.graphics.map.controls.original.panel.content.updaters.UiLocationDependingContentUpdater;
++import jsettlers.graphics.ui.Button;
++import jsettlers.graphics.ui.Label;
++import jsettlers.graphics.ui.LabeledButton;
++import jsettlers.graphics.ui.UIPanel;
++
++/**
++ * The production statistics of the game menu: a graph that shows how many items of the selected materials were produced per minute in the
++ * territory that is currently shown on the map. Below the graph there is one icon for every material that the civilisation of the player can
++ * produce. A click on an icon shows or hides the curve of that material.
++ * <p>
++ * The graph can be zoomed (time range 10 minutes up to more than 10 hours) and scrolled back in time.
++ */
++public class ProductionStatisticsPanel extends AbstractContentProvider implements IUiContentReceiver<IPartitionData> {
++
++	/** Reference size of the panel (the layout of the original panel is made for this size). */
++	private static final float PANEL_WIDTH = 118;
++	private static final float PANEL_HEIGHT = 216;
++
++	private static final int ICON_COLUMNS = 6;
++	private static final float ICON_SIZE = 18;
++	private static final float ICON_PITCH = 19;
++	private static final float CONTROLS_HEIGHT = 14;
++
++	/** The time ranges that can be shown in minutes. */
++	private static final int[] ZOOM_MINUTES = { 10, 20, 40, 80, 160, 320, 640 };
++	private static final int DEFAULT_ZOOM = 1;
++	private static final int BUCKETS_PER_MINUTE = 60 / IProductionHistory.BUCKET_SECONDS;
++	private static final int MAX_SAMPLES = 48;
++
++	private static final EMaterialType[] DEFAULT_SELECTION = { EMaterialType.PLANK, EMaterialType.STONE, EMaterialType.TRUNK };
++
++	private UIPanel panel = new UIPanel();
++	private final UiLocationDependingContentUpdater<IPartitionData> uiContentUpdater = new UiLocationDependingContentUpdater<>(
++			(grid, position) -> grid.getPartitionData(position.x, position.y));
++
++	private volatile IProductionHistory history;
++	private final List<EMaterialType> materials = new ArrayList<>();
++	private final EnumSet<EMaterialType> selected = EnumSet.noneOf(EMaterialType.class);
++
++	private int zoomIndex = DEFAULT_ZOOM;
++	/** How many buckets the shown time range is moved into the past. 0 means that the current time is shown. */
++	private int scrollBuckets = 0;
++
++	private Label rangeLabel;
++
++	public ProductionStatisticsPanel() {
++		uiContentUpdater.setNotifyWhenNoData(true);
++		uiContentUpdater.addListener(this);
++	}
++
++	public void setPlayer(IInGamePlayer player) {
++		materials.clear();
++		selected.clear();
++		zoomIndex = DEFAULT_ZOOM;
++		scrollBuckets = 0;
++		materials.addAll(getProducedMaterials(player.getCivilisation()));
++		for (EMaterialType material : DEFAULT_SELECTION) {
++			if (materials.contains(material)) {
++				selected.add(material);
++			}
++		}
++		buildPanel();
++		uiContentUpdater.setPlayer(player);
++	}
++
++	/**
++	 * Gets the materials that can be produced by the buildings of the given civilisation (in the order of the default priorities).
++	 */
++	static List<EMaterialType> getProducedMaterials(ECivilisation civilisation) {
++		EnumSet<EMaterialType> produced = EnumSet.noneOf(EMaterialType.class);
++		for (EBuildingType type : EBuildingType.VALUES) {
++			BuildingVariant variant = type.getVariant(civilisation);
++			if (variant == null) {
++				continue;
++			}
++			// the smiths have no fixed output stacks, they produce all tools or weapons
++			if (type == EBuildingType.TOOLSMITH) {
++				produced.addAll(EMaterialType.TOOLS);
++			} else if (type == EBuildingType.WEAPONSMITH) {
++				produced.addAll(EMaterialType.WEAPONS);
++			}
++			for (RelativeStack stack : variant.getOfferStacks()) {
++				EMaterialType material = stack.getMaterialType();
++				if (material != null && material.isDroppable()) {
++					produced.add(material);
++				}
++			}
++		}
++
++		List<EMaterialType> result = new ArrayList<>();
++		for (EMaterialType material : EMaterialType.DROPPABLE_MATERIALS) {
++			if (produced.contains(material)) {
++				result.add(material);
++			}
++		}
++		return result;
++	}
++
++	private static Color getSeriesColor(int index) {
++		// spread the hues, so that neighbouring materials get different colors
++		float hue = (index * 0.381966f) % 1f;
++		float h = hue * 6;
++		int i = (int) h;
++		float f = h - i;
++		float s = 0.85f;
++		float v = 1f;
++		float p = v * (1 - s);
++		float q = v * (1 - s * f);
++		float t = v * (1 - s * (1 - f));
++		switch (i % 6) {
++		case 0:
++			return new Color(v, t, p, 1);
++		case 1:
++			return new Color(q, v, p, 1);
++		case 2:
++			return new Color(p, v, t, 1);
++		case 3:
++			return new Color(p, q, v, 1);
++		case 4:
++			return new Color(t, p, v, 1);
++		default:
++			return new Color(v, p, q, 1);
++		}
++	}
++
++	private void buildPanel() {
++		panel = new UIPanel();
++
++		int rows = (materials.size() + ICON_COLUMNS - 1) / ICON_COLUMNS;
++		float iconsHeight = rows * ICON_PITCH;
++		float iconsBottom = 2;
++		float controlsBottom = iconsBottom + iconsHeight + 2;
++		float graphBottom = controlsBottom + CONTROLS_HEIGHT + 2;
++		float graphTop = PANEL_HEIGHT - 3;
++
++		panel.addChild(new GraphElement(), 0.01f, graphBottom / PANEL_HEIGHT, 0.99f, graphTop / PANEL_HEIGHT);
++
++		// controls: scroll back, scroll forward, zoom out (longer range), label, zoom in (shorter range)
++		float cb = controlsBottom / PANEL_HEIGHT;
++		float ct = (controlsBottom + CONTROLS_HEIGHT) / PANEL_HEIGHT;
++		rangeLabel = new Label("", EFontSize.SMALL);
++		panel.addChild(new LabeledButton("<", new ExecutableAction() {
++			@Override
++			public void execute() {
++				scroll(-1);
++			}
++		}, EFontSize.SMALL), 0.02f, cb, 0.18f, ct);
++		panel.addChild(new LabeledButton(">", new ExecutableAction() {
++			@Override
++			public void execute() {
++				scroll(1);
++			}
++		}, EFontSize.SMALL), 0.19f, cb, 0.35f, ct);
++		panel.addChild(rangeLabel, 0.36f, cb, 0.64f, ct);
++		panel.addChild(new LabeledButton("-", new ExecutableAction() {
++			@Override
++			public void execute() {
++				zoom(1);
++			}
++		}, EFontSize.SMALL), 0.65f, cb, 0.81f, ct);
++		panel.addChild(new LabeledButton("+", new ExecutableAction() {
++			@Override
++			public void execute() {
++				zoom(-1);
++			}
++		}, EFontSize.SMALL), 0.82f, cb, 0.98f, ct);
++		updateRangeLabel();
++
++		float left = (PANEL_WIDTH - (ICON_COLUMNS * ICON_PITCH - (ICON_PITCH - ICON_SIZE))) / 2;
++		for (int i = 0; i < materials.size(); i++) {
++			int column = i % ICON_COLUMNS;
++			int row = i / ICON_COLUMNS;
++			float x = left + column * ICON_PITCH;
++			float y = iconsBottom + (rows - 1 - row) * ICON_PITCH; // the first row is the upper one
++			panel.addChild(new MaterialToggleButton(materials.get(i), i), x / PANEL_WIDTH, y / PANEL_HEIGHT, (x + ICON_SIZE) / PANEL_WIDTH,
++					(y + ICON_SIZE) / PANEL_HEIGHT);
++		}
++	}
++
++	private void zoom(int delta) {
++		int newIndex = Math.max(0, Math.min(ZOOM_MINUTES.length - 1, zoomIndex + delta));
++		if (newIndex != zoomIndex) {
++			zoomIndex = newIndex;
++			scrollBuckets = Math.min(scrollBuckets, getMaxScroll());
++			updateRangeLabel();
++		}
++	}
++
++	private void scroll(int direction) {
++		// a positive direction moves towards the present
++		int step = Math.max(1, ZOOM_MINUTES[zoomIndex] * BUCKETS_PER_MINUTE / 2);
++		scrollBuckets = Math.max(0, Math.min(getMaxScroll(), scrollBuckets - direction * step));
++	}
++
++	private int getMaxScroll() {
++		IProductionHistory h = history;
++		if (h == null) {
++			return 0;
++		}
++		return Math.max(0, h.getCurrentBucket() - ZOOM_MINUTES[zoomIndex] * BUCKETS_PER_MINUTE);
++	}
++
++	private void updateRangeLabel() {
++		if (rangeLabel != null) {
++			rangeLabel.setText(formatMinutes(ZOOM_MINUTES[zoomIndex]));
++		}
++	}
++
++	/**
++	 * Formats a game time as hours:minutes.
++	 */
++	static String formatGameTime(float minutes) {
++		int total = Math.round(minutes);
++		int rest = total % 60;
++		return (total / 60) + ":" + (rest < 10 ? "0" : "") + rest;
++	}
++
++	static String formatMinutes(int minutes) {
++		if (minutes < 60) {
++			return minutes + " min";
++		}
++		int hours = minutes / 60;
++		int rest = minutes % 60;
++		return rest == 0 ? hours + " h" : hours + ":" + (rest < 10 ? "0" : "") + rest + " h";
++	}
++
++	@Override
++	public void update(IPartitionData partitionData) {
++		history = partitionData != null ? partitionData.getProductionHistory() : null;
++	}
++
++	@Override
++	public void showMapPosition(ShortPoint2D position, IGraphicsGrid grid) {
++		super.showMapPosition(position, grid);
++		uiContentUpdater.updatePosition(grid, position);
++	}
++
++	@Override
++	public ESecondaryTabType getTabs() {
++		return ESecondaryTabType.SETTLERS;
++	}
++
++	@Override
++	public UIPanel getPanel() {
++		return panel;
++	}
++
++	@Override
++	public void contentShowing(ActionFireable actionFireable) {
++		uiContentUpdater.start();
++	}
++
++	@Override
++	public void contentHiding(ActionFireable actionFireable, AbstractContentProvider nextContent) {
++		uiContentUpdater.stop();
++	}
++
++	/**
++	 * An icon of a material. A click shows or hides the curve of the material in the graph.
++	 */
++	private class MaterialToggleButton extends Button {
++		private final EMaterialType material;
++		private final Color color;
++		private UnifiedDrawHandle geometry = null;
++
++		MaterialToggleButton(EMaterialType material, int index) {
++			super(material.getIcon());
++			this.material = material;
++			this.color = getSeriesColor(index);
++			setAction(new ExecutableAction() {
++				@Override
++				public void execute() {
++					synchronized (selected) {
++						if (!selected.remove(MaterialToggleButton.this.material)) {
++							selected.add(MaterialToggleButton.this.material);
++						}
++					}
++				}
++			});
++		}
++
++		private boolean isSelected() {
++			synchronized (selected) {
++				return selected.contains(material);
++			}
++		}
++
++		@Override
++		public void drawAt(GLDrawContext gl) {
++			FloatRectangle position = getPosition();
++			boolean on = isSelected();
++			setIntensity(on ? 1f : 0.45f);
++			if (geometry == null || !geometry.isValid()) {
++				geometry = gl.createUnifiedDrawCall(4, "production-icon-mark", null, null, new float[] { 0, 0, 0, 1, 1, 1, 1, 0 });
++			}
++			if (on) {
++				// colored mark below the icon: the color of the curve in the graph
++				float height = Math.max(2, position.getHeight() * 0.16f);
++				geometry.drawSimple(EPrimitiveType.Quad, position.getMinX(), position.getMinY(), 0, position.getWidth(), height, color, 1);
++			}
++			super.drawAt(gl);
++		}
++
++		@Override
++		public String getDescription(float relativeX, float relativeY) {
++			return Labels.getName(material, true);
++		}
++	}
++
++	/**
++	 * Draws the graph with the axes and the curves of the selected materials.
++	 */
++	private class GraphElement extends UIPanel {
++		private UnifiedDrawHandle quad = null;
++		private UnifiedDrawHandle line = null;
++
++		private long cacheTime = 0;
++		private IProductionHistory cacheHistory = null;
++		private int cacheZoom = -1;
++		private int cacheScroll = -1;
++		private int cacheCurrentBucket = -1;
++		private String cacheSelection = "";
++		private List<EMaterialType> cacheMaterials = new ArrayList<>();
++		private List<float[]> cacheSeries = new ArrayList<>();
++		private int cacheSamples = 0;
++		private int cacheBucketsPerSample = 1;
++		private int cacheFirstBucket = 0;
++		private float cacheMax = 1;
++
++		private void refresh() {
++			IProductionHistory h = history;
++			long now = System.currentTimeMillis();
++			int zoom = zoomIndex;
++			int scroll = scrollBuckets;
++			int current = h != null ? h.getCurrentBucket() : 0;
++			StringBuilder selection = new StringBuilder();
++			List<EMaterialType> shown = new ArrayList<>();
++			synchronized (selected) {
++				for (EMaterialType material : materials) {
++					if (selected.contains(material)) {
++						shown.add(material);
++						selection.append(material.ordinal).append(',');
++					}
++				}
++			}
++			String selectionKey = selection.toString();
++			if (h == cacheHistory && zoom == cacheZoom && scroll == cacheScroll && current == cacheCurrentBucket && selectionKey.equals(cacheSelection)
++					&& now - cacheTime < 1000) {
++				return;
++			}
++			cacheTime = now;
++			cacheHistory = h;
++			cacheZoom = zoom;
++			cacheScroll = scroll;
++			cacheCurrentBucket = current;
++			cacheSelection = selectionKey;
++			cacheMaterials = shown;
++			cacheSeries = new ArrayList<>();
++			cacheMax = 1;
++			if (h == null) {
++				cacheSamples = 0;
++				return;
++			}
++
++			int totalBuckets = ZOOM_MINUTES[zoom] * BUCKETS_PER_MINUTE;
++			int bucketsPerSample = Math.max(1, totalBuckets / MAX_SAMPLES);
++			int samples = totalBuckets / bucketsPerSample;
++			// only finished buckets are shown, the current bucket is still running
++			int lastBucket = current - scroll; // exclusive
++			int firstBucket = lastBucket - samples * bucketsPerSample;
++			cacheSamples = samples;
++			cacheBucketsPerSample = bucketsPerSample;
++			cacheFirstBucket = firstBucket;
++
++			float minutesPerSample = bucketsPerSample / (float) BUCKETS_PER_MINUTE;
++			float max = 0;
++			for (EMaterialType material : shown) {
++				int[] counts = h.getProduction(material, firstBucket, samples * bucketsPerSample);
++				float[] values = new float[samples];
++				for (int i = 0; i < samples; i++) {
++					int sum = 0;
++					for (int j = 0; j < bucketsPerSample; j++) {
++						sum += counts[i * bucketsPerSample + j];
++					}
++					values[i] = sum / minutesPerSample;
++				}
++				// light smoothing, otherwise the curves are very jumpy
++				float[] smooth = new float[samples];
++				for (int i = 0; i < samples; i++) {
++					float before = values[Math.max(0, i - 1)];
++					float after = values[Math.min(samples - 1, i + 1)];
++					smooth[i] = 0.25f * before + 0.5f * values[i] + 0.25f * after;
++					max = Math.max(max, smooth[i]);
++				}
++				cacheSeries.add(smooth);
++			}
++			cacheMax = niceCeil(Math.max(max, 1f));
++		}
++
++		private float niceCeil(float value) {
++			float magnitude = 1;
++			while (magnitude * 10 <= value) {
++				magnitude *= 10;
++			}
++			float[] steps = { 1, 2, 5, 10 };
++			for (float step : steps) {
++				if (step * magnitude >= value - 0.0001f) {
++					return step * magnitude;
++				}
++			}
++			return 10 * magnitude;
++		}
++
++		private String formatValue(float value) {
++			if (value >= 10 || value == Math.floor(value)) {
++				return String.valueOf(Math.round(value));
++			}
++			return String.valueOf(Math.round(value * 10) / 10f);
++		}
++
++		private float getPlotLeft(FloatRectangle pos, TextDrawer drawer) {
++			return pos.getMinX() + drawer.getWidth("0000") + 3;
++		}
++
++		@Override
++		public void drawAt(GLDrawContext gl) {
++			refresh();
++			FloatRectangle pos = getPosition();
++			TextDrawer drawer = gl.getTextDrawer(EFontSize.SMALL);
++			float textHeight = drawer.getHeight("0");
++
++			if (quad == null || !quad.isValid()) {
++				quad = gl.createUnifiedDrawCall(4, "production-graph-quad", null, null, new float[] { 0, 0, 0, 1, 1, 1, 1, 0 });
++			}
++			if (line == null || !line.isValid()) {
++				line = gl.createUnifiedDrawCall(2, "production-graph-line", null, null, new float[] { 0, 0, 1, 1 });
++			}
++
++			float left = getPlotLeft(pos, drawer);
++			float right = pos.getMaxX() - 3;
++			float bottom = pos.getMinY() + textHeight + 4;
++			// the first line of the element is reserved for the unit of the value axis
++			float top = pos.getMaxY() - 1.5f * textHeight - 6;
++			float width = right - left;
++			float height = top - bottom;
++
++			// background
++			quad.drawSimple(EPrimitiveType.Quad, left, bottom, 0, width, height, new Color(0f, 0f, 0f, 0.45f), 1);
++
++			// grid lines and the labels of the value axis
++			Color gridColor = new Color(1f, 1f, 1f, 0.18f);
++			for (int i = 0; i <= 4; i++) {
++				float y = bottom + height * i / 4f;
++				line.drawSimple(EPrimitiveType.Line, left, y, 0, width, 0, gridColor, 1);
++			}
++			for (int i = 0; i <= 2; i++) {
++				String text = formatValue(cacheMax * i / 2f);
++				float y = bottom + height * i / 2f;
++				drawer.drawString(left - 2 - drawer.getWidth(text), y - textHeight / 2, text);
++			}
++			for (int i = 0; i <= 4; i++) {
++				float x = left + width * i / 4f;
++				line.drawSimple(EPrimitiveType.Line, x, bottom, 0, 0, height, gridColor, 1);
++			}
++
++			// labels of the time axis: the game time (hours:minutes) that belongs to the left, middle and right border of the graph
++			int rangeMinutes = ZOOM_MINUTES[Math.max(0, cacheZoom)];
++			float endMinute = (cacheCurrentBucket - Math.max(0, cacheScroll)) / (float) BUCKETS_PER_MINUTE;
++			for (int i = 0; i <= 2; i++) {
++				float minute = endMinute - rangeMinutes * (2 - i) / 2f;
++				if (minute < 0) {
++					continue; // before the start of the game
++				}
++				String text = formatGameTime(minute);
++				float textWidth = drawer.getWidth(text);
++				float x = left + width * i / 2f - textWidth * i / 2f;
++				drawer.drawString(x, pos.getMinY(), text);
++			}
++			drawer.drawString(pos.getMinX() + 2, pos.getMaxY() - textHeight - 1, Labels.getString("production_statistics_unit"));
++
++			// the curves
++			if (cacheSamples > 1) {
++				int firstValid = 0;
++				// samples before the start of the game are not drawn
++				while (firstValid < cacheSamples && cacheFirstBucket + (firstValid + 1) * cacheBucketsPerSample <= 0) {
++					firstValid++;
++				}
++				for (int s = 0; s < cacheSeries.size(); s++) {
++					EMaterialType material = cacheMaterials.get(s);
++					Color color = getSeriesColor(materials.indexOf(material));
++					float[] values = cacheSeries.get(s);
++					for (int i = Math.max(firstValid, 0); i < cacheSamples - 1; i++) {
++						float x0 = left + width * i / (cacheSamples - 1f);
++						float x1 = left + width * (i + 1) / (cacheSamples - 1f);
++						float y0 = bottom + height * Math.min(1f, values[i] / cacheMax);
++						float y1 = bottom + height * Math.min(1f, values[i + 1] / cacheMax);
++						// two lines next to each other make the curve thicker
++						line.drawSimple(EPrimitiveType.Line, x0, y0, 0, x1 - x0, y1 - y0, color, 1);
++						line.drawSimple(EPrimitiveType.Line, x0, y0 + 1, 0, x1 - x0, y1 - y0, color, 1);
++					}
++				}
++			}
++
++			super.drawChildren(gl);
++		}
++
++		@Override
++		public Optional<Action> getAction(float relativeX, float relativeY) {
++			return Optional.empty();
++		}
++
++		@Override
++		public String getDescription(float relativeX, float relativeY) {
++			if (cacheSamples < 1 || cacheMaterials.isEmpty()) {
++				return "";
++			}
++			FloatRectangle pos = getPosition();
++			// the plot starts a little bit right of the left border of the element
++			float plotLeft = 0.2f;
++			int index = Math.round((relativeX - plotLeft) / (0.97f - plotLeft) * (cacheSamples - 1));
++			if (index < 0 || index >= cacheSamples) {
++				return "";
++			}
++			float minute = (cacheFirstBucket + (index + 0.5f) * cacheBucketsPerSample) / BUCKETS_PER_MINUTE;
++			StringBuilder text = new StringBuilder(formatGameTime(Math.max(0, minute)));
++			for (int s = 0; s < cacheMaterials.size(); s++) {
++				float value = cacheSeries.get(s)[index];
++				text.append("  ").append(Labels.getName(cacheMaterials.get(s), true)).append(": ").append(formatValue(Math.round(value * 10) / 10f));
++			}
++			text.append("  ").append(Labels.getString("production_statistics_unit"));
++			return pos == null ? "" : text.toString();
++		}
++	}
++}
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index 4f5d73d19..b0b431c96 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -644,3 +644,4 @@ hd-graphics-preparing = Zvětšuji původní grafiku (jen poprvé) ...
+ hd-graphics-remaining = zbývá asi %d min
+ building_settlers_remaining = Zbývá: %d
+ building_free_settlers = Volní osadníci: %d
++production_statistics_unit = ks/min
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index 621c77e87..b347262d6 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -650,3 +650,4 @@ hd-graphics-preparing = Enlarging the original graphics (only the first time) ..
+ hd-graphics-remaining = about %d min left
+ building_settlers_remaining = Remaining: %d
+ building_free_settlers = Free settlers: %d
++production_statistics_unit = pcs/min
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java
+index 397772837..c7e942a45 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java
+@@ -16,12 +16,15 @@ package jsettlers.logic.map.grid.partition;
+ 
+ import java.io.Serializable;
+ 
++import jsettlers.common.map.partition.IProductionHistory;
+ import jsettlers.common.material.EMaterialType;
+ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.player.IPlayer;
+ import jsettlers.common.position.ShortPoint2D;
+ import jsettlers.logic.buildings.Building;
+ import jsettlers.logic.map.grid.partition.data.PartitionDataSupplier;
++import jsettlers.logic.map.grid.partition.data.PartitionProductionHistory;
++import jsettlers.logic.player.Player;
+ import jsettlers.logic.map.grid.partition.manager.PartitionManager;
+ import jsettlers.logic.map.grid.partition.manager.materials.offers.IOffersCountListener;
+ import jsettlers.logic.movable.MovableManager;
+@@ -105,7 +108,10 @@ public final class Partition extends PartitionManager implements Serializable {
+ 	}
+ 
+ 	public PartitionDataSupplier getPartitionData() {
+-		return new PartitionDataSupplier(playerId, partitionId, getPartitionSettings(), getMaterialCounts(), this::getStoredAmountOf);
++		Player player = playerId >= 0 ? grid.getPlayer(playerId) : null;
++		IProductionHistory productionHistory = player == null ? null
++				: new PartitionProductionHistory(player.getProductionStatistics(), (x, y) -> grid.getPartitionAt(x, y) == this ? 1 : 0);
++		return new PartitionDataSupplier(playerId, partitionId, getPartitionSettings(), getMaterialCounts(), this::getStoredAmountOf, productionHistory);
+ 	}
+ 
+ 	private transient int[] storedAmounts = null;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java
+index 87ad8fe0c..49e784f6a 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java
+@@ -17,6 +17,7 @@ package jsettlers.logic.map.grid.partition.data;
+ import jsettlers.common.map.partition.IBuildingCounts;
+ import jsettlers.common.map.partition.IPartitionData;
+ import jsettlers.common.map.partition.IPartitionSettings;
++import jsettlers.common.map.partition.IProductionHistory;
+ import jsettlers.common.material.EMaterialType;
+ 
+ import java.util.function.ToIntFunction;
+@@ -28,9 +29,11 @@ public final class PartitionDataSupplier implements IPartitionData {
+ 	private final IPartitionSettings settings;
+ 	private final MaterialCounts materialCounts;
+ 	private final ToIntFunction<EMaterialType> additionalStock;
++	private final IProductionHistory productionHistory;
+ 
+ 	public PartitionDataSupplier(byte playerId, short partitionId, IPartitionSettings settings, MaterialCounts materialCounts,
+-			ToIntFunction<EMaterialType> additionalStock) {
++			ToIntFunction<EMaterialType> additionalStock, IProductionHistory productionHistory) {
++		this.productionHistory = productionHistory;
+ 		this.additionalStock = additionalStock;
+ 		this.playerId = playerId;
+ 		this.partitionId = partitionId;
+@@ -53,6 +56,11 @@ public final class PartitionDataSupplier implements IPartitionData {
+ 		return materialCounts.getTotalAmountOf(materialType) + (additionalStock != null ? additionalStock.applyAsInt(materialType) : 0);
+ 	}
+ 
++	@Override
++	public IProductionHistory getProductionHistory() {
++		return productionHistory;
++	}
++
+ 	@Override
+ 	public IBuildingCounts getBuildingCounts() {
+ 		return new BuildingCounts(playerId, partitionId);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionProductionHistory.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionProductionHistory.java
+new file mode 100644
+index 000000000..36c63713c
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionProductionHistory.java
+@@ -0,0 +1,32 @@
++package jsettlers.logic.map.grid.partition.data;
++
++import java.util.function.IntBinaryOperator;
++
++import jsettlers.common.map.partition.IProductionHistory;
++import jsettlers.common.material.EMaterialType;
++import jsettlers.logic.constants.MatchConstants;
++import jsettlers.logic.player.ProductionStatistics;
++
++/**
++ * The production history of one partition: the production statistics of the player, restricted to the buildings that are currently inside the
++ * partition.
++ */
++public final class PartitionProductionHistory implements IProductionHistory {
++	private final ProductionStatistics statistics;
++	private final IntBinaryOperator inPartition;
++
++	public PartitionProductionHistory(ProductionStatistics statistics, IntBinaryOperator inPartition) {
++		this.statistics = statistics;
++		this.inPartition = inPartition;
++	}
++
++	@Override
++	public int getCurrentBucket() {
++		return MatchConstants.clock() != null ? ProductionStatistics.getBucketOf(MatchConstants.clock().getTime()) : 0;
++	}
++
++	@Override
++	public int[] getProduction(EMaterialType material, int firstBucket, int bucketCount) {
++		return statistics.getProduction(material, firstBucket, bucketCount, inPartition);
++	}
++}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/BuildingWorkerMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/BuildingWorkerMovable.java
+index b7fd2c587..a1341c2bb 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/BuildingWorkerMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/BuildingWorkerMovable.java
+@@ -26,6 +26,7 @@ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
+ import jsettlers.logic.movable.interfaces.IBuildingWorkerMovable;
+ import jsettlers.logic.player.Player;
++import jsettlers.logic.player.ProductionStatistics;
+ 
+ import java.io.FileOutputStream;
+ import java.io.IOException;
+@@ -73,6 +74,13 @@ public class BuildingWorkerMovable extends CivilianMovable implements IBuildingW
+ 			getPlayer().getEndgameStatistic().incrementAmountOfProducedGold();
+ 		}
+ 
++		IWorkerRequestBuilding producer = building;
++		if (producer != null && MatchConstants.clock() != null && getPlayer() != null) {
++			ShortPoint2D buildingPosition = producer.getPosition();
++			getPlayer().getProductionStatistics().record(ProductionStatistics.getBucketOf(MatchConstants.clock().getTime()),
++					buildingPosition.x, buildingPosition.y, material);
++		}
++
+ 		if(MatchConstants.ENABLE_PRODUCTION_LOG) {
+ 			OUT.println(MatchConstants.clock().getTime() + "," + material);
+ 			OUT.flush();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
+index 841457318..68d683d2f 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
+@@ -50,6 +50,8 @@ public class Player implements Serializable, IMessenger, IInGamePlayer, IOffersC
+ 	private final TradeManager landTradeManager = new TradeManager();
+ 	private final EndgameStatistic	endgameStatistic = new EndgameStatistic(this);
+ 	private final BedInformation bedInformation = new BedInformation();
++	/** Statistics of the produced materials. Is <code>null</code> in games that were saved before this statistic existed. */
++	private ProductionStatistics productionStatistics;
+ 
+ 	private EWinState winState;
+ 	private ECivilisation civilisation;
+@@ -114,6 +116,13 @@ public class Player implements Serializable, IMessenger, IInGamePlayer, IOffersC
+ 		return endgameStatistic;
+ 	}
+ 
++	public synchronized ProductionStatistics getProductionStatistics() {
++		if (productionStatistics == null) {
++			productionStatistics = new ProductionStatistics();
++		}
++		return productionStatistics;
++	}
++
+ 	public TradeManager getLandTradeManager() {
+ 		return landTradeManager;
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/ProductionStatistics.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/ProductionStatistics.java
+new file mode 100644
+index 000000000..7ae850c9d
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/ProductionStatistics.java
+@@ -0,0 +1,125 @@
++package jsettlers.logic.player;
++
++import java.io.Serializable;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.Map;
++import java.util.function.IntBinaryOperator;
++
++import jsettlers.common.map.partition.IProductionHistory;
++import jsettlers.common.material.EMaterialType;
++
++/**
++ * Records which materials were produced by the buildings of a player. Every produced item is stored together with the position of the producing
++ * building and the time (in buckets of {@link IProductionHistory#BUCKET_SECONDS} seconds of game time), so the production of a territory can be
++ * calculated afterwards, even if territories were merged or split in the meantime. Items that are only lying in the stock of a territory (e.g.
++ * because the territory was conquered) are never recorded.
++ */
++public class ProductionStatistics implements Serializable {
++	private static final long serialVersionUID = 1L;
++
++	/**
++	 * One bucket. For every material the number of produced items per position of the producing building.
++	 */
++	private static final class Bucket implements Serializable {
++		private static final long serialVersionUID = 1L;
++
++		private HashMap<Integer, Integer>[] byMaterial;
++
++		@SuppressWarnings("unchecked")
++		void add(int materialOrdinal, int positionKey) {
++			if (byMaterial == null) {
++				byMaterial = new HashMap[EMaterialType.NUMBER_OF_MATERIALS];
++			}
++			HashMap<Integer, Integer> map = byMaterial[materialOrdinal];
++			if (map == null) {
++				map = new HashMap<>();
++				byMaterial[materialOrdinal] = map;
++			}
++			map.merge(positionKey, 1, Integer::sum);
++		}
++	}
++
++	private final ArrayList<Bucket> buckets = new ArrayList<>();
++
++	public static int getBucketOf(long gameTimeMs) {
++		return (int) (gameTimeMs / (IProductionHistory.BUCKET_SECONDS * 1000L));
++	}
++
++	private static int toKey(int x, int y) {
++		return x | (y << 16);
++	}
++
++	/**
++	 * Records that one item of the material was produced.
++	 *
++	 * @param bucket
++	 *            The bucket of the current game time.
++	 * @param x
++	 *            x position of the producing building.
++	 * @param y
++	 *            y position of the producing building.
++	 * @param material
++	 *            The produced material.
++	 */
++	public synchronized void record(int bucket, int x, int y, EMaterialType material) {
++		if (bucket < 0 || material == null) {
++			return;
++		}
++		while (buckets.size() <= bucket) {
++			buckets.add(null);
++		}
++		Bucket b = buckets.get(bucket);
++		if (b == null) {
++			b = new Bucket();
++			buckets.set(bucket, b);
++		}
++		b.add(material.ordinal, toKey(x, y));
++	}
++
++	/**
++	 * Gets the number of items produced per bucket.
++	 *
++	 * @param material
++	 *            The material.
++	 * @param firstBucket
++	 *            The first bucket.
++	 * @param count
++	 *            The number of buckets.
++	 * @param inTerritory
++	 *            Is evaluated for the position of every producing building (x, y) and returns 1 if the building counts, otherwise 0.
++	 * @return The number of items produced in every bucket.
++	 */
++	public synchronized int[] getProduction(EMaterialType material, int firstBucket, int count, IntBinaryOperator inTerritory) {
++		int[] result = new int[Math.max(count, 0)];
++		Map<Integer, Boolean> cache = new HashMap<>();
++		for (int i = 0; i < result.length; i++) {
++			int index = firstBucket + i;
++			if (index < 0 || index >= buckets.size()) {
++				continue;
++			}
++			Bucket bucket = buckets.get(index);
++			if (bucket == null || bucket.byMaterial == null) {
++				continue;
++			}
++			HashMap<Integer, Integer> map = bucket.byMaterial[material.ordinal];
++			if (map == null) {
++				continue;
++			}
++			int sum = 0;
++			for (Map.Entry<Integer, Integer> entry : map.entrySet()) {
++				int key = entry.getKey();
++				Boolean inside = cache.get(key);
++				if (inside == null) {
++					inside = inTerritory.applyAsInt(key & 0xffff, key >>> 16) != 0;
++					cache.put(key, inside);
++				}
++				if (inside) {
++					sum += entry.getValue();
++				}
++			}
++			result[i] = sum;
++		}
++		return result;
++	}
++}
+PATCH_EOF
+cat > "$WORK/patches/58-cannon-no-auto-target.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index c9436148d..301afc180 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -12,7 +12,6 @@ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
+ import jsettlers.logic.buildings.military.occupying.OccupyingBuilding;
+ import jsettlers.logic.constants.Constants;
+-import jsettlers.logic.constants.MatchConstants;
+ import jsettlers.logic.map.grid.movable.MovableGrid;
+ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.MovableManager;
+@@ -28,11 +27,12 @@ import jsettlers.logic.player.Player;
+  * The cannon shoots at enemy towers only (tower, big tower, castle - see the number of cannonballs in {@link OccupyingBuilding}). It never attacks
+  * soldiers or other units.
+  * <ul>
+- * <li>Whenever it stands still, has cannonballs and an enemy tower is between {@link #MIN_RANGE} and {@link #MAX_RANGE} positions away, it fires one
+- * ball per {@link #FIRE_DURATION} + {@link #RELOAD_TIME} milliseconds at it and keeps firing until the tower is destroyed (then it looks for the
+- * next tower in range).</li>
+- * <li>When the player sends the cannon to an enemy tower (right click on it), the cannon does not walk to the tower. It walks to a position
+- * {@link #STANDOFF} positions in front of the tower and starts to fire there.</li>
++ * <li>The cannon only shoots at the tower the player sent it to (right click on the tower). The cannon does not walk to the tower. It walks to a
++ * position {@link #STANDOFF} positions in front of the tower and, as soon as it stands still, has cannonballs and the tower is between
++ * {@link #MIN_RANGE} and {@link #MAX_RANGE} positions away, it fires one ball per {@link #FIRE_DURATION} + {@link #RELOAD_TIME} milliseconds
++ * at it. It keeps firing until the tower is destroyed or conquered. After that the cannon does <b>not</b> pick a new target on its own, it waits
++ * for the next order of the player. So the player decides which tower a group of cannons attacks next and the fire of several cannons is not
++ * scattered over several towers.</li>
+  * <li>Balance: the bowmen inside of a tower can shoot {@link Constants#BOWMAN_IN_TOWER_ATTACK_RADIUS} positions far, measured from their place in the
+  * building, which is at most 10 positions away from the door (checked in the building xml files of all races). {@link #MIN_RANGE} is
+  * larger than that, so the soldiers in the attacked tower can never shoot back at the cannon. The owner of the tower has to send soldiers
+@@ -64,8 +64,6 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private static final float LAUNCH_DELAY = 0.6f;
+ 	/** Time in milliseconds the crew needs to load the cannon again after it fired. */
+ 	private static final int RELOAD_TIME = 3000;
+-	/** An idle cannon looks for a tower to shoot at this often (milliseconds). */
+-	private static final int TARGET_SEARCH_PERIOD = 1000;
+ 
+ 	private ShortPoint2D goToTarget = null;
+ 	private int ammo = 0;
+@@ -73,9 +71,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private boolean unloading = false;
+ 	private ShortPoint2D ammoTarget = null;
+ 	private transient ICannonTarget cannonTarget = null;
+-	/** The tower the player sent the cannon to; it is shot at first. */
++	/** The tower the player sent the cannon to; it is the only target of the cannon. */
+ 	private transient ICannonTarget assignedTower = null;
+-	private int nextTargetSearch = 0;
+ 
+ 	public CannonMovable(AbstractMovableGrid grid, ShortPoint2D position, Player player, Movable movable) {
+ 		super(grid, EMovableType.CANNON, position, player, movable);
+@@ -126,7 +123,6 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		if (assignedTower != null) {
+ 			targetPosition = getFiringPosition(assignedTower.getPosition());
+ 			cannonTarget = null;
+-			nextTargetSearch = 0;
+ 		}
+ 		super.moveTo(targetPosition, moveToType);
+ 	}
+@@ -176,31 +172,20 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		return best != null ? best : new ShortPoint2D(wantedX, wantedY);
+ 	}
+ 
+-	/** @return true if the cannon has cannonballs and an enemy tower in range to shoot at (searches for one if needed). */
++	/** @return true if the cannon has cannonballs and the tower it was sent to is in range (the cannon never looks for another tower itself). */
+ 	private boolean canShoot() {
+-		if (ammo <= 0) return false;
++		if (ammo <= 0 || assignedTower == null) return false;
+ 
+-		if (assignedTower != null) {
+-			if (!assignedTower.canBeHitByCannon() || !MovableGrid.isEnemy(player, assignedTower)) {
+-				assignedTower = null; // destroyed or conquered
+-			} else if (isTargetInRange(assignedTower)) {
+-				cannonTarget = assignedTower;
+-				return true;
+-			}
+-		}
+-
+-		if (cannonTarget != null && !isTargetInRange(cannonTarget)) {
++		if (!assignedTower.canBeHitByCannon() || !MovableGrid.isEnemy(player, assignedTower)) {
++			assignedTower = null; // destroyed or conquered => wait for the next order of the player
+ 			cannonTarget = null;
++			return false;
+ 		}
+ 
+-		if (cannonTarget == null) {
+-			int now = MatchConstants.clock().getTime();
+-			if (now < nextTargetSearch) return false;
+-			nextTargetSearch = now + TARGET_SEARCH_PERIOD;
++		if (!isTargetInRange(assignedTower)) return false;
+ 
+-			cannonTarget = grid.getEnemyCannonTargetInArea(position, player, MIN_RANGE, MAX_RANGE);
+-		}
+-		return cannonTarget != null;
++		cannonTarget = assignedTower;
++		return true;
+ 	}
+ 
+ 	private boolean isTargetInRange(ICannonTarget target) {
+PATCH_EOF
+cat > "$WORK/patches/59-unit-spacing.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index 301afc180..b57bc01c7 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -12,11 +12,13 @@ import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.position.ShortPoint2D;
+ import jsettlers.logic.buildings.military.occupying.OccupyingBuilding;
+ import jsettlers.logic.constants.Constants;
++import jsettlers.logic.constants.MatchConstants;
+ import jsettlers.logic.map.grid.movable.MovableGrid;
+ import jsettlers.logic.movable.Movable;
+ import jsettlers.logic.movable.MovableManager;
+ import jsettlers.logic.movable.interfaces.AbstractMovableGrid;
+ import jsettlers.logic.movable.interfaces.ICannonTarget;
++import jsettlers.logic.movable.interfaces.ILogicMovable;
+ import jsettlers.logic.movable.other.AttackableHumanMovable;
+ import jsettlers.logic.player.Player;
+ 
+@@ -33,6 +35,9 @@ import jsettlers.logic.player.Player;
+  * at it. It keeps firing until the tower is destroyed or conquered. After that the cannon does <b>not</b> pick a new target on its own, it waits
+  * for the next order of the player. So the player decides which tower a group of cannons attacks next and the fire of several cannons is not
+  * scattered over several towers.</li>
++ * <li>Cannons that stand still keep a distance from each other: if a cannon stands so close to another standing cannon that their wide pictures
++ * would overlap, the one with the higher id moves to the nearest free place that is not that close to a cannon (from where it still hits its tower).
++ * Cannons never swap their places with each other like other units do.</li>
+  * <li>Balance: the bowmen inside of a tower can shoot {@link Constants#BOWMAN_IN_TOWER_ATTACK_RADIUS} positions far, measured from their place in the
+  * building, which is at most 10 positions away from the door (checked in the building xml files of all races). {@link #MIN_RANGE} is
+  * larger than that, so the soldiers in the attacked tower can never shoot back at the cannon. The owner of the tower has to send soldiers
+@@ -65,7 +70,24 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	/** Time in milliseconds the crew needs to load the cannon again after it fired. */
+ 	private static final int RELOAD_TIME = 3000;
+ 
++	/**
++	 * Standing cannons keep this horizontal distance (in positions, measured on the screen) from each other: the picture of a cannon is about 4 positions
++	 * wide (66 pixels, a position is 16 pixels wide), so cannons that are closer would overlap.
++	 */
++	private static final float CANNON_SPACING_X = 4f;
++	/**
++	 * Cannons on rows that are further apart than this do not overlap on the screen: the picture of a cannon is about 6 rows high (53 pixels, a row is 9
++	 * pixels high), only its upper and lower edge is almost empty.
++	 */
++	private static final int CANNON_SPACING_ROWS = 4;
++	/** A cannon that stands too close to another one looks for a free place within this distance (in positions). */
++	private static final int SPACING_SEARCH_RADIUS = 9;
++	/** When no place was found, the cannon waits this long (milliseconds) before it looks again. */
++	private static final int SPACING_RETRY_PERIOD = 2000;
++
+ 	private ShortPoint2D goToTarget = null;
++	private ShortPoint2D spacingTarget = null;
++	private int nextSpacingSearch = 0;
+ 	private int ammo = 0;
+ 	private boolean loading = false;
+ 	private boolean unloading = false;
+@@ -127,6 +149,14 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		super.moveTo(targetPosition, moveToType);
+ 	}
+ 
++	/** Cannons do not swap their places with other cannons (they would walk through each other), they walk around each other instead. */
++	@Override
++	public void push(ILogicMovable pushingMovable) {
++		if (pushingMovable instanceof CannonMovable) return;
++
++		super.push(pushingMovable);
++	}
++
+ 	@Override
+ 	public void stopOrStartWorking(boolean stop) {
+ 		if (stop) assignedTower = null;
+@@ -188,6 +218,83 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		return true;
+ 	}
+ 
++	/** @return true if this cannon stands still and another cannon that stands still (and has the lower id) is right next to it. */
++	private boolean isCrowded() {
++		if (goToTarget != null || nextTarget != null || loading || unloading) return false;
++
++		return hasStandingCannonNear(position.x, position.y, true);
++	}
++
++	/** @return true if cannons that stand on the two positions would overlap on the screen (the screen x coordinate of a position is x - y / 2). */
++	private static boolean areTooClose(int x1, int y1, int x2, int y2) {
++		int rows = Math.abs(y1 - y2);
++		if (rows > CANNON_SPACING_ROWS) return false;
++
++		return Math.abs((x1 - x2) - (y1 - y2) / 2f) < CANNON_SPACING_X;
++	}
++
++	/** @return true if a cannon would overlap with a cannon that stands (or goes to) near the given position (this cannon itself is ignored). */
++	private boolean hasStandingCannonNear(int x, int y, boolean onlyStandingWithLowerId) {
++		int rangeX = (int) Math.ceil(CANNON_SPACING_X) + CANNON_SPACING_ROWS;
++		for (int ny = y - CANNON_SPACING_ROWS; ny <= y + CANNON_SPACING_ROWS; ny++) {
++			for (int nx = x - rangeX; nx <= x + rangeX; nx++) {
++				if (nx < 0 || ny < 0 || nx >= grid.getWidth() || ny >= grid.getHeight()) continue;
++
++				ILogicMovable other = grid.getMovableAt(nx, ny);
++				if (!(other instanceof CannonMovable) || other == this) continue;
++
++				CannonMovable otherCannon = (CannonMovable) other;
++				boolean otherStands = otherCannon.goToTarget == null && otherCannon.nextTarget == null;
++				if (onlyStandingWithLowerId && !(otherStands && otherCannon.getID() < getID())) continue;
++
++				if (areTooClose(x, y, nx, ny)) return true;
++
++				// a cannon that is on its way keeps its destination free, too
++				ShortPoint2D destination = otherCannon.goToTarget != null ? otherCannon.goToTarget : otherCannon.spacingTarget;
++				if (!onlyStandingWithLowerId && destination != null && areTooClose(x, y, destination.x, destination.y)) return true;
++			}
++		}
++		return false;
++	}
++
++	/**
++	 * Looks for the nearest free place that is not next to another cannon (and, if the cannon has a tower to shoot at, from where the tower can be hit).
++	 *
++	 * @return true if a place was found and stored in {@link #spacingTarget}
++	 */
++	private boolean searchSpacingTarget() {
++		int now = MatchConstants.clock().getTime();
++		if (now < nextSpacingSearch) return false;
++
++		ShortPoint2D best = null;
++		int bestDistance = Integer.MAX_VALUE;
++		for (int x = position.x - SPACING_SEARCH_RADIUS; x <= position.x + SPACING_SEARCH_RADIUS; x++) {
++			for (int y = position.y - SPACING_SEARCH_RADIUS; y <= position.y + SPACING_SEARCH_RADIUS; y++) {
++				if (x == position.x && y == position.y) continue;
++				if (!grid.isValidPosition(this, x, y) || !grid.isFreePosition(x, y)) continue;
++				if (hasStandingCannonNear(x, y, false)) continue;
++
++				if (assignedTower != null) {
++					int distance = assignedTower.getPosition().getOnGridDistTo(x, y);
++					if (distance < MIN_RANGE || distance > MAX_RANGE) continue;
++				}
++
++				int distance = position.getOnGridDistTo(x, y);
++				if (distance < bestDistance) {
++					bestDistance = distance;
++					best = new ShortPoint2D(x, y);
++				}
++			}
++		}
++
++		if (best == null) {
++			nextSpacingSearch = now + SPACING_RETRY_PERIOD;
++			return false;
++		}
++		spacingTarget = best;
++		return true;
++	}
++
+ 	private boolean isTargetInRange(ICannonTarget target) {
+ 		if (!target.canBeHitByCannon() || !MovableGrid.isEnemy(player, target)) return false;
+ 
+@@ -249,6 +356,7 @@ public class CannonMovable extends AttackableHumanMovable {
+ 				handleFrozenEffect(),
+ 				guard(mov -> mov.nextTarget != null,
+ 					action(mov -> {
++						mov.spacingTarget = null;
+ 						mov.stopLoadingAndUnloading();
+ 						mov.goToTarget = mov.nextTarget;
+ 						mov.nextTarget = null;
+@@ -298,6 +406,12 @@ public class CannonMovable extends AttackableHumanMovable {
+ 						action(mov -> mov.goToTarget = null)
+ 					)
+ 				),
++				guard(mov -> mov.spacingTarget != null || (mov.isCrowded() && mov.searchSpacingTarget()),
++					sequence(
++						ignoreFailure(goToPos(mov -> mov.spacingTarget)),
++						action(mov -> mov.spacingTarget = null)
++					)
++				),
+ 				guard(CannonMovable::canShoot,
+ 					sequence(
+ 						action(CannonMovable::turnToTarget),
+PATCH_EOF
+cat > "$WORK/patches/60-tab-tooltips.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java
+index be4f58d0b..5783e92ce 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java
+@@ -58,29 +58,29 @@ public class MainPanel extends UIPanel {
+ 
+ 	private final UIPanel tabpanel = new UIPanel();
+ 
+-	private final Button button_build = new TabButton(ContentType.BUILD_NORMAL, BUTTONS_FILE, 51, 60, "");
+-	private final Button button_goods = new TabButton(ContentType.STOCK, BUTTONS_FILE, 54, 63, "");
+-	private final Button button_settlers = new TabButton(ContentType.SETTLER_STATISTIC, BUTTONS_FILE, 57, 66, "");
++	private final Button button_build = new TabButton(ContentType.BUILD_NORMAL, BUTTONS_FILE, 51, 60, Labels.getString("tab_build"));
++	private final Button button_goods = new TabButton(ContentType.STOCK, BUTTONS_FILE, 54, 63, Labels.getString("tab_goods"));
++	private final Button button_settlers = new TabButton(ContentType.SETTLER_STATISTIC, BUTTONS_FILE, 57, 66, Labels.getString("tab_settlers"));
+ 
+ 	private final TabButton[] buildButtons = new TabButton[] {
+-			new TabButton(ContentType.BUILD_NORMAL, BUTTONS_FILE, 69, 81, ""),
+-			new TabButton(ContentType.BUILD_FOOD, BUTTONS_FILE, 72, 84, ""),
+-			new TabButton(ContentType.BUILD_MILITARY, BUTTONS_FILE, 75, 87, ""),
+-			new TabButton(ContentType.BUILD_SOCIAL, BUTTONS_FILE, 78, 90, ""),
++			new TabButton(ContentType.BUILD_NORMAL, BUTTONS_FILE, 69, 81, Labels.getString("tab_build_basic")),
++			new TabButton(ContentType.BUILD_FOOD, BUTTONS_FILE, 72, 84, Labels.getString("tab_build_food")),
++			new TabButton(ContentType.BUILD_MILITARY, BUTTONS_FILE, 75, 87, Labels.getString("tab_build_military")),
++			new TabButton(ContentType.BUILD_SOCIAL, BUTTONS_FILE, 78, 90, Labels.getString("tab_build_social")),
+ 	};
+ 
+ 	private final TabButton[] goodsButtons = new TabButton[] {
+-			new TabButton(ContentType.STOCK, BUTTONS_FILE, 258, 270, ""),
+-			new TabButton(ContentType.TOOLS, BUTTONS_FILE, 261, 273, ""),
+-			new TabButton(ContentType.GOODS_SPREAD, BUTTONS_FILE, 264, 276, ""),
+-			new TabButton(ContentType.GOODS_TRANSPORT, BUTTONS_FILE, 267, 279, ""),
++			new TabButton(ContentType.STOCK, BUTTONS_FILE, 258, 270, Labels.getString("tab_goods_stock")),
++			new TabButton(ContentType.TOOLS, BUTTONS_FILE, 261, 273, Labels.getString("tab_goods_tools")),
++			new TabButton(ContentType.GOODS_SPREAD, BUTTONS_FILE, 264, 276, Labels.getString("tab_goods_distribution")),
++			new TabButton(ContentType.GOODS_TRANSPORT, BUTTONS_FILE, 267, 279, Labels.getString("tab_goods_transport")),
+ 	};
+ 
+ 	private final TabButton[] settlerButtons = new TabButton[] {
+-			new TabButton(ContentType.SETTLER_STATISTIC, BUTTONS_FILE, 234, 246, ""),
+-			new TabButton(ContentType.PROFESSION, BUTTONS_FILE, 237, 249, ""),
+-			new TabButton(ContentType.WARRIORS, BUTTONS_FILE, 240, 252, ""),
+-			new TabButton(ContentType.PRODUCTION, BUTTONS_FILE, 243, 255, ""),
++			new TabButton(ContentType.SETTLER_STATISTIC, BUTTONS_FILE, 234, 246, Labels.getString("tab_settlers_statistic")),
++			new TabButton(ContentType.PROFESSION, BUTTONS_FILE, 237, 249, Labels.getString("tab_settlers_profession")),
++			new TabButton(ContentType.WARRIORS, BUTTONS_FILE, 240, 252, Labels.getString("tab_settlers_soldiers")),
++			new TabButton(ContentType.PRODUCTION, BUTTONS_FILE, 243, 255, Labels.getString("tab_settlers_production")),
+ 	};
+ 
+ 	private final UIPanel gamePanel = new UIPanel();
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index e53aa6b12..5f276a4bb 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -645,3 +645,19 @@ hd-graphics-remaining = zbývá asi %d min
+ building_settlers_remaining = Zbývá: %d
+ building_free_settlers = Volní osadníci: %d
+ production_statistics_unit = ks/min
++# tooltips of the tabs of the side menu
++tab_build = Budovy
++tab_goods = Zboží
++tab_settlers = Osadníci
++tab_build_basic = Základní budovy
++tab_build_food = Potravinářství
++tab_build_military = Vojenské budovy
++tab_build_social = Společenské budovy
++tab_goods_stock = Zásoby
++tab_goods_tools = Výroba nástrojů a zbraní
++tab_goods_distribution = Rozdělování zboží
++tab_goods_transport = Doprava zboží
++tab_settlers_statistic = Statistika osadníků
++tab_settlers_profession = Povolání
++tab_settlers_soldiers = Vojáci
++tab_settlers_production = Statistika produkce
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index 7f75eb257..243c45296 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -651,3 +651,19 @@ hd-graphics-remaining = about %d min left
+ building_settlers_remaining = Remaining: %d
+ building_free_settlers = Free settlers: %d
+ production_statistics_unit = pcs/min
++# tooltips of the tabs of the side menu
++tab_build = Buildings
++tab_goods = Goods
++tab_settlers = Settlers
++tab_build_basic = Basic buildings
++tab_build_food = Food industry
++tab_build_military = Military buildings
++tab_build_social = Social buildings
++tab_goods_stock = Inventory
++tab_goods_tools = Production of tools and weapons
++tab_goods_distribution = Goods distribution
++tab_goods_transport = Goods transport
++tab_settlers_statistic = Settler statistics
++tab_settlers_profession = Professions
++tab_settlers_soldiers = Soldiers
++tab_settlers_production = Production statistics
+PATCH_EOF
+cat > "$WORK/patches/61-cannon-load-from-side.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index b57bc01c7..df1250fd6 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -92,6 +92,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private boolean loading = false;
+ 	private boolean unloading = false;
+ 	private ShortPoint2D ammoTarget = null;
++	/** The cannon stands beside the pile of cannonballs, not on it, when it loads or unloads: the place next to {@link #ammoTarget}. */
++	private ShortPoint2D ammoStand = null;
+ 	private transient ICannonTarget cannonTarget = null;
+ 	/** The tower the player sent the cannon to; it is the only target of the cannon. */
+ 	private transient ICannonTarget assignedTower = null;
+@@ -316,20 +318,54 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		loading = false;
+ 		unloading = false;
+ 		ammoTarget = null;
++		ammoStand = null;
++	}
++
++	/**
++	 * @return the place beside the given pile of cannonballs where the cannon stands to load or unload (the free neighbour of the pile that is nearest to
++	 *         the cannon, so the cannon comes to the pile from the side); the pile itself if all neighbours are occupied.
++	 */
++	private ShortPoint2D findPlaceBesidePile(ShortPoint2D pile) {
++		if (position.getOnGridDistTo(pile) == 1) return position;
++
++		ShortPoint2D best = pile;
++		int bestDistance = Integer.MAX_VALUE;
++		for (EDirection direction : EDirection.VALUES) {
++			int x = pile.x + direction.gridDeltaX;
++			int y = pile.y + direction.gridDeltaY;
++			if (!grid.isValidPosition(this, x, y) || !grid.isFreePosition(x, y)) continue;
++
++			int distance = position.getOnGridDistTo(x, y);
++			if (distance < bestDistance) {
++				bestDistance = distance;
++				best = new ShortPoint2D(x, y);
++			}
++		}
++		return best;
++	}
++
++	/** The cannon looks at the pile of cannonballs that it loads or unloads. */
++	private void turnToPile() {
++		if (ammoTarget != null && !ammoTarget.equals(position)) {
++			setDirection(EDirection.getApproxDirection(position, ammoTarget));
++		}
+ 	}
+ 
+ 	/** Looks for the nearest cannonballs on the map; the target is null if the cannon is full or there are none. */
+ 	private void searchAmmoToLoad() {
+ 		ammoTarget = null;
++		ammoStand = null;
+ 		if (ammo < MAX_AMMO) {
+ 			ammoTarget = grid.findMaterialPosition(position, EMaterialType.CANNON_AMMO, LOAD_RADIUS);
++			if (ammoTarget != null) ammoStand = findPlaceBesidePile(ammoTarget);
+ 		}
+ 	}
+ 
+-	/** Takes cannonballs from the pile at the position of the cannon until the cannon is full or the pile is empty. */
++	/** Takes cannonballs from the pile beside the cannon until the cannon is full or the pile is empty. */
+ 	private void takeAmmoFromMap() {
++		turnToPile();
+ 		int taken = 0;
+-		while (ammo < MAX_AMMO && grid.takeMaterialOfType(position, EMaterialType.CANNON_AMMO)) {
++		while (ammo < MAX_AMMO && grid.takeMaterialOfType(ammoTarget, EMaterialType.CANNON_AMMO)) {
+ 			ammo++;
+ 			taken++;
+ 		}
+@@ -341,11 +377,13 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	/** Looks for the nearest place where the cannonballs can be put down without being in the way. */
+ 	private void searchAmmoPlace() {
+ 		ammoTarget = ammo > 0 ? grid.findStackPosition(position, EMaterialType.CANNON_AMMO, UNLOAD_RADIUS) : null;
++		ammoStand = ammoTarget != null ? findPlaceBesidePile(ammoTarget) : null;
+ 	}
+ 
+ 	/** Puts the cannonballs down at the target (the nearest free places if the stack is full). */
+ 	private void putAmmoOnMap() {
+-		while (ammo > 0 && grid.dropMaterial(position, EMaterialType.CANNON_AMMO, false, true)) {
++		turnToPile();
++		while (ammo > 0 && grid.dropMaterial(ammoTarget, EMaterialType.CANNON_AMMO, false, true)) {
+ 			ammo--;
+ 		}
+ 		unloading = false;
+@@ -372,8 +410,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 							),
+ 							sequence(
+ 								selector(
+-									condition(mov -> mov.position.equals(mov.ammoTarget)),
+-									goToPos(mov -> mov.ammoTarget)
++									condition(mov -> mov.position.equals(mov.ammoStand)),
++									goToPos(mov -> mov.ammoStand)
+ 								),
+ 								action(CannonMovable::takeAmmoFromMap)
+ 							),
+@@ -391,8 +429,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 							),
+ 							sequence(
+ 								selector(
+-									condition(mov -> mov.position.equals(mov.ammoTarget)),
+-									goToPos(mov -> mov.ammoTarget)
++									condition(mov -> mov.position.equals(mov.ammoStand)),
++									goToPos(mov -> mov.ammoStand)
+ 								),
+ 								action(CannonMovable::putAmmoOnMap)
+ 							),
+PATCH_EOF
+cat > "$WORK/patches/62-cannon-aim.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index df1250fd6..463c8da7e 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -69,6 +69,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private static final float LAUNCH_DELAY = 0.6f;
+ 	/** Time in milliseconds the crew needs to load the cannon again after it fired. */
+ 	private static final int RELOAD_TIME = 3000;
++	/** Time in milliseconds the cannon needs to turn to a target in another direction before it fires. */
++	private static final int TURN_TIME = 700;
+ 
+ 	/**
+ 	 * Standing cannons keep this horizontal distance (in positions, measured on the screen) from each other: the picture of a cannon is about 4 positions
+@@ -86,6 +88,7 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private static final int SPACING_RETRY_PERIOD = 2000;
+ 
+ 	private ShortPoint2D goToTarget = null;
++	private int turnDelay = 0;
+ 	private ShortPoint2D spacingTarget = null;
+ 	private int nextSpacingSearch = 0;
+ 	private int ammo = 0;
+@@ -217,6 +220,10 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		if (!isTargetInRange(assignedTower)) return false;
+ 
+ 		cannonTarget = assignedTower;
++		if (getAction() == EMovableAction.ACTION1) {
++			// the cannon looks at its target the whole time it fires (nothing else may turn it away meanwhile)
++			setDirection(getAimDirection(position, cannonTarget.getPosition()));
++		}
+ 		return true;
+ 	}
+ 
+@@ -304,8 +311,44 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		return distance >= MIN_RANGE && distance <= MAX_RANGE;
+ 	}
+ 
++	/**
++	 * Turns the cannon towards its target. If the cannon had to turn, it waits {@link #TURN_TIME} before it fires, so the player sees the cannon aiming.
++	 */
+ 	private void turnToTarget() {
+-		setDirection(EDirection.getApproxDirection(position, cannonTarget.getPosition()));
++		EDirection aim = getAimDirection(position, cannonTarget.getPosition());
++		turnDelay = aim == getDirection() ? 0 : TURN_TIME;
++		setDirection(aim);
++	}
++
++	/**
++	 * Calculates the direction the picture of the cannon has to show to look at the given position. The directions of the pictures are directions on
++	 * the screen (a position is 16 pixels wide, a row is 9 pixels high and moves the position half a position to the left), so the direction is chosen
++	 * by the angle on the screen and not by the angle on the grid like {@link EDirection#getApproxDirection(ShortPoint2D, ShortPoint2D)} does (that one
++	 * is meant for single steps).
++	 */
++	static EDirection getAimDirection(ShortPoint2D from, ShortPoint2D to) {
++		double targetAngle = screenAngle(to.x - from.x, to.y - from.y);
++
++		EDirection best = EDirection.EAST;
++		double bestDifference = Double.MAX_VALUE;
++		for (EDirection direction : EDirection.VALUES) {
++			double difference = Math.abs(targetAngle - screenAngle(direction.gridDeltaX, direction.gridDeltaY));
++			if (difference > Math.PI) difference = 2 * Math.PI - difference;
++
++			if (difference < bestDifference) {
++				bestDifference = difference;
++				best = direction;
++			}
++		}
++		return best;
++	}
++
++	/** @return the angle (radians, 0 to 2 PI) on the screen of a step on the grid. */
++	private static double screenAngle(int gridDx, int gridDy) {
++		double screenX = (gridDx - gridDy / 2.0) * 16;
++		double screenY = gridDy * 9;
++		double angle = Math.atan2(screenY, screenX);
++		return angle < 0 ? angle + 2 * Math.PI : angle;
+ 	}
+ 
+ 	/** The cannon fires: one cannonball is used up and flies to the door of the tower. */
+@@ -453,6 +496,10 @@ public class CannonMovable extends AttackableHumanMovable {
+ 				guard(CannonMovable::canShoot,
+ 					sequence(
+ 						action(CannonMovable::turnToTarget),
++						ignoreFailure(sequence(
++							condition(mov -> mov.turnDelay > 0),
++							sleep(mov -> mov.turnDelay)
++						)),
+ 						action(CannonMovable::fireAtTarget),
+ 						playAction(EMovableAction.ACTION1, FIRE_DURATION),
+ 						sleep(RELOAD_TIME)
+PATCH_EOF
+cat > "$WORK/patches/63-cannon-wheels.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index 88ac203b9..4e5d826d1 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -980,9 +980,56 @@ public class MapObjectDrawer {
+ 		image = this.imageMap.getImageForSettler(movable, moveProgress, isUndercover?movablePlayer.getCivilisation():null);
+ 		image.drawAt(context.getGl(), viewX, viewY, getZ(0, y), color, shade);
+ 
++		if (movableType == EMovableType.CANNON && movable.getAction() != EMovableAction.ACTION1) {
++			drawCannonWheels(movable, viewX, viewY, y, moveProgress, color, shade);
++		}
++
+ 		drawSettlerMark(viewX, viewY, movable);
+ 	}
+ 
++	/** Graphics file with the pictures of the cannon. */
++	private static final int CANNON_FILE = 32;
++	/**
++	 * The pictures of the cannon (sequence 0 of the file) show the carriage with simple wooden wheels. The wheels that are put over them are in this
++	 * sequence: {@link #CANNON_WHEEL_FRAMES} pictures per direction, the wheels turn once while the cannon moves one position. The pictures of the
++	 * firing animation (sequences 2 to 7) contain the same wheels already.
++	 */
++	private static final int CANNON_WHEELS_SEQUENCE = 1;
++	private static final int CANNON_WHEEL_FRAMES = 36;
++
++	private void drawCannonWheels(IGraphicsMovable movable, float viewX, float viewY, int y, float moveProgress, Color color, float shade) {
++		int directionIndex;
++		switch (movable.getDirection()) {
++			case SOUTH_WEST:
++				directionIndex = 0;
++				break;
++			case WEST:
++				directionIndex = 1;
++				break;
++			case NORTH_WEST:
++				directionIndex = 2;
++				break;
++			case NORTH_EAST:
++				directionIndex = 3;
++				break;
++			case EAST:
++				directionIndex = 4;
++				break;
++			default: // SOUTH_EAST
++				directionIndex = 5;
++				break;
++		}
++
++		int frame = 0;
++		if (movable.getAction() == EMovableAction.WALKING) {
++			frame = Math.min((int) (moveProgress * CANNON_WHEEL_FRAMES), CANNON_WHEEL_FRAMES - 1);
++		}
++
++		Image wheels = imageProvider.getSettlerSequence(CANNON_FILE, CANNON_WHEELS_SEQUENCE)
++				.getImageSafe(directionIndex * CANNON_WHEEL_FRAMES + frame, () -> "cannon-wheels");
++		wheels.drawOnlyImageAt(context.getGl(), viewX, viewY, getZ(tower_front_offset, y), color, shade);
++	}
++
+ 	private float betweenTilesX(int startX, int startY, EDirection direction, float progress) {
+ 		float theight = context.getHeight(startX, startY);
+ 		float dheight = context.getHeight(startX+direction.gridDeltaX, startY+direction.gridDeltaY);
+PATCH_EOF
+PATCH_NAMES="01-lan-multiplayer-broadcast 02-endgame-player-names 03-gifts-of-the-gods-spell 04-soldiers-ignore-far-civilians 05-font-quality-and-size 06-building-cost-tooltip 07-tooltip-position 08-in-game-messages 09-messages-layout-and-settings-file 10-game-speed-and-fps-limit 11-amazon-storage-shadow 12-language-selection-czech 13-thief-fixes 14-zoom-indicator 15-control-groups 16-peacetime 17-hd-graphics 18-smithy-output 19-auto-work-area 20-convert-specialists-to-bearers 21-faster-growth 22-settler-messages-and-tool-demand 23-lobby-colors-and-positions 24-lan-load-game 25-shared-player 26-save-game-improvements 27-ingame-chat 28-lobby-peace-time-and-layout 29-fix-black-terrain 30-construction-workers 31-settlers-info-in-buildings 32-peace-time-thieves 33-find-building-from-menu 34-lobby-slots-available 35-quit-key-saves-game 36-workers-real-count 37-gunpowder-maker-cannon-hall 38-cannon-hall-icons 39-cannon-hall-worker 40-gunpowder-worker 41-gunpowder-worker-fallback 42-gunpowder-old-saves 43-cannon-ammo-production 44-cannon-hall-orders 45-cannon-hall-fixes 46-cannon-units 47-cannon-hall-hangar 48-cannon-ammo-and-controls 49-cannon-selection-and-log 50-cannon-hall-left-edge 51-cannon-attack-on-towers 52-material-counts-display 53-building-counts-refresh 54-goods-overview-own-territory-only 55-map-decorations 56-swamp-bubbles 57-production-statistics 58-cannon-no-auto-target 59-unit-spacing 60-tab-tooltips 61-cannon-load-from-side 62-cannon-aim 63-cannon-wheels"
 for P in $PATCH_NAMES; do
 	git apply --check "$WORK/patches/$P.patch" || die "Patch $P cannot be applied - the source code has changed since the tested version."
 	git apply --whitespace=nowarn "$WORK/patches/$P.patch"
@@ -16680,6 +19356,18 @@ grep -q "LOAD_CANNONS" jsettlers.common/src/main/java/jsettlers/common/action/EA
 grep -q "CANNONS" jsettlers.common/src/main/java/jsettlers/common/selectable/ESelectionType.java || die "Patch 49 was not applied."
 grep -q 'flag dx="-5"' jsettlers.common/src/main/resources/jsettlers/common/buildings/asian/cannon_hall.xml || die "Patch 50 was not applied."
 grep -q "class CannonBallObject" jsettlers.logic/src/main/java/jsettlers/logic/objects/arrow/CannonBallObject.java || die "Patch 51 was not applied."
+grep -q "getTotalAmountOf" jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/MaterialCounts.java || die "Patch 52 was not applied."
+grep -q "setNotifyWhenNoData" jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/updaters/UiContentUpdater.java || die "Patch 53 was not applied."
+grep -q "setNotifyWhenNoData" jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java || die "Patch 54 was not applied."
+grep -q "SpriteDecorationMapObject" jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/SpriteDecorationMapObject.java || die "Patch 55 was not applied."
+grep -q "SWAMP_BUBBLES" jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java || die "Patch 56 was not applied."
+grep -q "IProductionHistory" jsettlers.common/src/main/java/jsettlers/common/map/partition/IProductionHistory.java || die "Patch 57 was not applied."
+grep -q "never looks for another tower itself" jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java || die "Patch 58 was not applied."
+grep -q "CANNON_SPACING_X" jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java || die "Patch 59 was not applied."
+grep -q "tab_settlers_production" jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java || die "Patch 60 was not applied."
+grep -q "findPlaceBesidePile" jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java || die "Patch 61 was not applied."
+grep -q "getAimDirection" jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java || die "Patch 62 was not applied."
+grep -q "drawCannonWheels" jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java || die "Patch 63 was not applied."
 
 # ---------------------------------------------------------------- compilation
 say "Compiling (the first run takes several minutes, dependencies are downloaded)"

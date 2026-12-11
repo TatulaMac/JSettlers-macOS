@@ -6,7 +6,7 @@
 > This project is not affiliated with, endorsed by or supported by Ubisoft, Blue Byte or the upstream JSettlers project.
 > The game data (graphics and sound) of *The Settlers III* is **not included** - you need your own copy (see below).
 
-Current version: **0.6.6-alpha** (alpha: expect bugs; saved games may become invalid in future versions).
+Current version: **0.6.7-alpha** (alpha: expect bugs; saved games may become invalid in future versions).
 See the [changelog](CHANGELOG.md) for everything that differs from upstream.
 
 ## What you need
@@ -17,7 +17,7 @@ See the [changelog](CHANGELOG.md) for everything that differs from upstream.
   Tested with the GOG version 1.60 data.
 
 ## Installation
-1. Download `JSettlers-macOS-v0.6.6-alpha-arm64.dmg` from the [Releases](../../releases) page.
+1. Download `JSettlers-macOS-v0.6.7-alpha-arm64.dmg` from the [Releases](../../releases) page.
 2. Open the DMG and drag **JSettlers** to the **Applications** folder.
 3. Start JSettlers. macOS may say the app is damaged or from an unidentified developer. It is not signed by Apple (it is signed ad hoc),
    so you have to allow it once. Do **one** of these:
@@ -91,7 +91,7 @@ better colours, otherwise a built-in enlarger is used.
 - The **zoom** is shown at the top right, left of the frame rate (100% = original size, one image pixel per screen pixel).
 - Click on a message at the bottom of the screen to jump to the place it is about.
 - LAN game: the host opens the LAN tab, clicks "Start local server" and creates a game; the others see it in the list.
-  All players must use the same version (0.6.6-alpha added game commands, so it cannot play with older versions).
+  All players must use the same version (0.6.7-alpha changed the game logic, so it cannot play with older versions).
 - **Player colors:** in the lobby (single player and LAN) every player has a **Color** selection in the last column of the player list; the colors
   are sent to the other players and used in the game. The preview map shows the numbers of the start positions.
 - **Load a saved game in LAN:** the host opens the LAN tab, chooses **Load game** next to **New match** and selects a saved game. Position, nation and team
@@ -107,10 +107,25 @@ better colours, otherwise a built-in enlarger is used.
   6 gunpowder make 6 balls, lying at the left edge of the building). In the panel of the Cannon Hall press the cannon or the cannonball button to order it;
   the button stays pressed until the product is finished. The cannons drive out of the open hangar at the front.
 - **Cannons:** they are selected separately from soldiers. The panel shows the cannonballs of the cannon (up to 24); **Load** takes cannonballs lying within 12
-  positions, **Unload** puts them down nearby. Cannons shoot **only at enemy towers, big towers and castles**, never at soldiers: with cannons selected, a
+  positions, **Unload** puts them down nearby. To load or unload, a cannon drives up **beside** the pile of cannonballs (not onto it) and turns towards it.
+  Cannons shoot **only at enemy towers, big towers and castles**, never at soldiers, and **only at the tower you ordered**: with cannons selected, a
   two-finger click on an enemy tower makes them stop about 40 positions in front of it and shoot until it is destroyed (small tower: 4 cannonballs,
-  big tower: 6, castle: 8; the soldiers come out alive). A cannon outranges the bowmen of the towers, but it is weak against soldiers and cannot
-  defend itself, so protect it. Nothing is shot during the peace time.
+  big tower: 6, castle: 8; the soldiers come out alive). Then they **wait for your next order**; they never pick a new target by themselves, so you decide
+  where the cannons attack next. A cannon turns towards the tower before it fires. A cannon outranges the bowmen of the towers, but it is weak against
+  soldiers and cannot defend itself, so protect it. Nothing is shot during the peace time.
+- **Cannon spacing:** cannons keep their distance from each other: a cannon that stands too close to another one (less than about 4 positions to the side,
+  or 4 rows above or below) drives to a free place nearby, and cannons do not drive onto the place another cannon is heading for. It improves the
+  movement of several cannons, but it is not perfect yet. The cannon drawing has wheels with metal rims while it drives and while it stands, as in the original.
+- **Resources overview:** the numbers in the *Goods* tab count all material of your territory, including the material waiting in the input stacks of the buildings
+  (e.g. logs in front of the sawmill). A piece is taken off the count when the worker of the building picks it up. Outside of your own territory
+  no numbers are shown (as with the building counts of the build menu).
+- **Production statistics:** the fourth sub-tab of the *Settlers* tab shows a graph of what your territory has really produced (materials that came with a
+  conquered territory are not counted). At the bottom are only the materials your nation produces; click one to show or hide its curve (planks, stones and
+  logs are shown at first). The value is in pieces per minute. Below the graph, **<** and **>** move the graph back and forward in time, **-** and **+** change the time
+  range (10 minutes up to more than 10 hours). Hovering over the graph shows the exact values.
+- **Tab names:** hover over a tab or sub-tab of the side menu to see its name (English and Czech).
+- **Decorations and bubbles:** maps now show the decoration objects of the original maps (stumps, mushrooms, tufts of grass, flowers, bones, wrecks, ...). You can
+  build on them (they disappear), only the big, medium and boundary stones block the way. Swamps have animated bubbles again.
 - The upstream [manual](https://github.com/jsettlers/settlers-remake/wiki/JSettlers-Manual) describes the controls.
 
 ## Reporting bugs
@@ -125,12 +140,13 @@ the Amazon and Asian storage/market buildings, a language selection (English, Cz
 (Control + number), a selectable peace time, optional HD graphics, an automatic work area, faster growth of crops, more messages
 about missing tools and settlers, a much better LAN lobby (player colors, loading saved games, in-game chat, a shared player, the peace time
 shown to all players), construction workers per site, settlers still to come, finding a building from the build menu, saving before the Q key leaves the game and
-a fix for the black terrain, and the Asian Gunpowder Maker, Cannon Hall and cannons that destroy enemy towers.
+a fix for the black terrain, the Asian Gunpowder Maker, Cannon Hall and cannons that destroy the towers you choose (with spacing between the cannons),
+a correct resources overview and building counts, production statistics, names of the menu tabs, the decorations of the original maps and animated swamp bubbles.
 
 ## Other platforms
 Only the macOS build (Apple Silicon) is built and tested here. The patches change the shared game code and the desktop (Swing) user interface, so the
 source code should also build for Windows and Linux with the normal upstream instructions, but this is untested. The Android app has its own menus:
-the new lobby features (colors, loading a saved game, chat) do not appear there, and a 0.6.6-alpha network game is not compatible with other versions.
+the new lobby features (colors, loading a saved game, chat) do not appear there, and a 0.6.7-alpha network game is not compatible with other versions.
 
 ## Building it yourself
 You need a Mac with Apple Silicon, git, Xcode command line tools and JDK 17 (`brew install --cask temurin@17`).

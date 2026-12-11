@@ -1,0 +1,258 @@
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+index ed27bc63b..96d3d7f04 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+@@ -37,6 +37,10 @@ public enum EMapObjectType {
+ 	MANNA_BOWL,
+ 
+ 	WAVES,
++	/**
++	 * Animated bubble in the swamp (decoration only).
++	 */
++	SWAMP_BUBBLES,
+ 	STONE,
+ 	/**
+ 	 * This is the arrow object type.
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index 8d00a76f9..88ac203b9 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -18,6 +18,7 @@ import java.util.ArrayList;
+ import java.util.Collections;
+ import java.util.ConcurrentModificationException;
+ import java.util.List;
++import java.util.Random;
+ 
+ import go.graphics.GLDrawContext;
+ import jsettlers.common.Color;
+@@ -171,6 +172,9 @@ public class MapObjectDrawer {
+ 
+ 
+ 	private static final int WAVES = 26;
++	private static final int SWAMP_BUBBLE = 108;
++	private static final int SWAMP_BUBBLE_MAX_ACTIVE = 3;
++	private static final int SWAMP_BUBBLE_MAX_ANCHORS = 2048;
+ 
+ 	private static final int FILE_BORDER_POST = 13;
+ 
+@@ -210,6 +214,17 @@ public class MapObjectDrawer {
+ 	 * An animation counter, used for trees and other waving/animated things.
+ 	 */
+ 	private int             animationStep = 0;
++	/** Wall clock (ms) used for the finer timing of the swamp bubbles. */
++	private long            bubbleClockMs = 0;
++	/** The bubbles that are currently growing or bursting. */
++	private final ArrayList<SwampBubble> swampBubbles = new ArrayList<>();
++	/** Positions of the bubble anchors that were drawn in the last frame and in the current frame. */
++	private int[] bubbleAnchorsShown = new int[SWAMP_BUBBLE_MAX_ANCHORS];
++	private int[] bubbleAnchorsDrawing = new int[SWAMP_BUBBLE_MAX_ANCHORS];
++	private int bubbleAnchorsShownCount = 0;
++	private int bubbleAnchorsDrawingCount = 0;
++	private long nextBubbleStart = 0;
++	private final Random bubbleRandom = new Random();
+ 	/**
+ 	 * The image provider that supplies us with the images we need.
+ 	 */
+@@ -513,6 +528,10 @@ public class MapObjectDrawer {
+ 				drawWaves(x, y, color);
+ 				break;
+ 
++			case SWAMP_BUBBLES:
++				drawSwampBubble(x, y, color);
++				break;
++
+ 			case STONE:
+ 				drawStones(x, y, (int) object.getStateProgress(), color);
+ 				break;
+@@ -1136,6 +1155,119 @@ public class MapObjectDrawer {
+ 		}
+ 	}
+ 
++	private static final class SwampBubble {
++		final int x;
++		final int y;
++		final int dx;
++		final int dy;
++		final long start;
++		final int frameMs;
++
++		SwampBubble(int x, int y, int dx, int dy, long start, int frameMs) {
++			this.x = x;
++			this.y = y;
++			this.dx = dx;
++			this.dy = dy;
++			this.start = start;
++			this.frameMs = frameMs;
++		}
++	}
++
++	/**
++	 * Swamp bubbles: a bubble grows and bursts, later another one appears somewhere nearby.
++	 * <p>
++	 * The bubbles are only a decoration and are managed here: from the anchor positions of the swamps that are currently on the screen a position
++	 * is chosen for a new bubble at irregular times. Sometimes the next bubble appears very soon (so that two bubbles exist at the same time),
++	 * sometimes there is a pause of a few seconds. There are never more than {@link #SWAMP_BUBBLE_MAX_ACTIVE} bubbles at the same time, no matter
++	 * how large the swamp is, and there is always a bubble as long as a swamp is visible. Every bubble has a slightly different animation speed
++	 * and is drawn on one of the tiles next to its anchor.
++	 */
++	private void updateSwampBubbles() {
++		long now = bubbleClockMs;
++		// the anchors drawn during the last frame are the ones from which the new bubbles are chosen
++		int[] swap = bubbleAnchorsShown;
++		bubbleAnchorsShown = bubbleAnchorsDrawing;
++		bubbleAnchorsShownCount = bubbleAnchorsDrawingCount;
++		bubbleAnchorsDrawing = swap;
++		bubbleAnchorsDrawingCount = 0;
++
++		for (int i = swampBubbles.size() - 1; i >= 0; i--) {
++			SwampBubble bubble = swampBubbles.get(i);
++			if (now - bubble.start >= bubble.frameMs * 8L) {
++				swampBubbles.remove(i);
++			}
++		}
++
++		if (now < nextBubbleStart) {
++			return;
++		}
++		if (bubbleAnchorsShownCount == 0) {
++			nextBubbleStart = now + 300;
++			return;
++		}
++		if (swampBubbles.size() >= SWAMP_BUBBLE_MAX_ACTIVE) {
++			nextBubbleStart = now + 200;
++			return;
++		}
++
++		// choose an anchor, not too close to the bubbles that exist right now
++		int anchor = 0;
++		for (int attempt = 0; attempt < 6; attempt++) {
++			anchor = bubbleAnchorsShown[bubbleRandom.nextInt(bubbleAnchorsShownCount)];
++			int ax = anchor & 0xffff;
++			int ay = anchor >>> 16;
++			boolean farEnough = true;
++			for (SwampBubble bubble : swampBubbles) {
++				if (Math.abs(bubble.x - ax) < 4 && Math.abs(bubble.y - ay) < 4) {
++					farEnough = false;
++					break;
++				}
++			}
++			if (farEnough) {
++				break;
++			}
++		}
++		int[] offsetX = { 0, 1, -1, 0, 0, 1, -1 }; // the anchor itself and the six neighbour tiles
++		int[] offsetY = { 0, 0, 0, 1, -1, 1, -1 };
++		int choice = bubbleRandom.nextInt(offsetX.length);
++		int frameMs = 140 + bubbleRandom.nextInt(120); // some bubbles are faster than others
++		swampBubbles.add(new SwampBubble(anchor & 0xffff, anchor >>> 16, offsetX[choice], offsetY[choice], now, frameMs));
++
++		// the time until the next bubble: soon (the bubbles overlap), medium, or a pause of a few seconds without any bubble
++		int kind = bubbleRandom.nextInt(100);
++		if (kind < 30) {
++			nextBubbleStart = now + 300 + bubbleRandom.nextInt(600);
++		} else if (kind < 70) {
++			nextBubbleStart = now + 1200 + bubbleRandom.nextInt(1000);
++		} else {
++			nextBubbleStart = now + 3400 + bubbleRandom.nextInt(1200);
++		}
++	}
++
++	private void drawSwampBubble(int x, int y, float color) {
++		if (bubbleAnchorsDrawingCount < bubbleAnchorsDrawing.length) {
++			bubbleAnchorsDrawing[bubbleAnchorsDrawingCount++] = x | (y << 16);
++		}
++		if (swampBubbles.isEmpty()) {
++			return;
++		}
++		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(OBJECTS_FILE, SWAMP_BUBBLE);
++		int len = seq.length();
++		if (len < 1) {
++			return;
++		}
++		for (int i = 0; i < swampBubbles.size(); i++) {
++			SwampBubble bubble = swampBubbles.get(i);
++			if (bubble.x != x || bubble.y != y) {
++				continue;
++			}
++			int frame = (int) ((bubbleClockMs - bubble.start) / bubble.frameMs);
++			if (frame >= 0 && frame < len) {
++				draw(seq.getImageSafe(frame, () -> "swamp-bubble"), x + bubble.dx, y + bubble.dy, BACKGROUND_Z, color);
++			}
++		}
++	}
++
+ 	//Corn
+ 	private void drawGrowingCorn(int x, int y, IMapObject object, float color) {
+ 		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(OBJECTS_FILE, CORN);
+@@ -1309,6 +1441,8 @@ public class MapObjectDrawer {
+ 	 */
+ 	public void nextFrame() {
+ 		this.animationStep = ((int) System.currentTimeMillis() / 100) & 0x7fffffff;
++		this.bubbleClockMs = System.currentTimeMillis();
++		updateSwampBubbles();
+ 
+ 		imageMap = SettlerImageMap.getInstance();
+ 		imageProvider = ImageProvider.getInstance();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index e6e06637f..014e24e61 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -298,6 +298,8 @@ public final class MainGrid implements Serializable {
+ 			}
+ 		}
+ 
++		addSwampBubbles();
++
+ 		for (short y = 0; y < height; y++) {
+ 			for (short x = 0; x < width; x++) {
+ 				MapDataObject object = mapGrid.getMapObject(x, y);
+@@ -330,6 +332,34 @@ public final class MainGrid implements Serializable {
+ 		return true;
+ 	}
+ 
++	/**
++	 * Places the anchors of the animated swamp bubbles inside of the swamps (on every second tile of every second row). The graphics choose
++	 * the positions of the bubbles among the anchors that are currently visible.
++	 */
++	private void addSwampBubbles() {
++		for (short y = 0; y < height; y += 2) {
++			for (short x = 0; x < width; x++) {
++				if ((x + y / 2) % 2 == 0 && isInsideSwamp(x, y)) {
++					mapObjectsManager.addSwampBubbles(x, y);
++				}
++			}
++		}
++	}
++
++	private boolean isInsideSwamp(int x, int y) {
++		if (landscapeGrid.getLandscapeTypeAt(x, y) != ELandscapeType.MOOR) {
++			return false;
++		}
++		for (EDirection direction : EDirection.VALUES) {
++			int nx = direction.getNextTileX(x);
++			int ny = direction.getNextTileY(y);
++			if (!isInBounds(nx, ny) || landscapeGrid.getLandscapeTypeAt(nx, ny) != ELandscapeType.MOOR) {
++				return false;
++			}
++		}
++		return true;
++	}
++
+ 	private boolean isWaterSafe(int x, int y) {
+ 		return isInBounds(x, y) && landscapeGrid.getLandscapeTypeAt(x, y).isWater();
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+index 877f0cc97..3a9a5b57f 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+@@ -696,6 +696,10 @@ public final class MapObjectsManager implements IScheduledTimerable, Serializabl
+ 		grid.addMapObject(x, y, new DecorationMapObject(EMapObjectType.WAVES));
+ 	}
+ 
++	public void addSwampBubbles(short x, short y) {
++		grid.addMapObject(x, y, new DecorationMapObject(EMapObjectType.SWAMP_BUBBLES));
++	}
++
+ 	public void addDecoration(ShortPoint2D pos, EMapObjectType decorationType) {
+ 		grid.addMapObject(pos.x, pos.y, new DecorationMapObject(decorationType));
+ 	}

@@ -1,0 +1,406 @@
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+index a7eb281fd..12b422b57 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
+@@ -184,6 +184,18 @@ public enum EMapObjectType {
+ 	 * A cannonball flying from a cannon to a tower. Map objects with this type must implement {@link ICannonBallMapObject}.
+ 	 */
+ 	CANNON_BALL(false),
++
++	/**
++	 * Decoration taken over from the original maps (plants, mushrooms, flowers, stumps, stones, wrecks, ...). The picture is chosen by the state
++	 * progress of the map object: progress * 256 is the variant (0-99: image of sequence 27, 100-199: image of sequence 28 and 200-299: image of
++	 * sequence 29 of the objects file).
++	 */
++	MAP_DECORATION,
++
++	/**
++	 * Like {@link #MAP_DECORATION}, but the object blocks its position (big, medium and boundary stones of the original maps) and is never removed.
++	 */
++	MAP_BLOCKING_DECORATION,
+ 	;
+ 
+ 	public static final EMapObjectType[] VALUES = EMapObjectType.values();
+@@ -203,6 +215,7 @@ public enum EMapObjectType {
+ 			EMapObjectType.WINE_DEAD,
+ 			EMapObjectType.CUT_OFF_STONE,
+ 			EMapObjectType.DESERT_DECORATION,
++			EMapObjectType.MAP_DECORATION,
+ 			EMapObjectType.PLANT_DECORATION,
+ 			EMapObjectType.SWAMP_DECORATION,
+ 			EMapObjectType.TREE_DEAD);
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index d28e4754d..8d00a76f9 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -602,6 +602,11 @@ public class MapObjectDrawer {
+ 				drawByProgressWithHeight(x, y, SMOKE_HEIGHT, object, color);
+ 				break;
+ 
++			case MAP_DECORATION:
++			case MAP_BLOCKING_DECORATION:
++				drawMapDecoration(x, y, Math.round(object.getStateProgress() * 256), color);
++				break;
++
+ 			case PLANT_DECORATION:
+ 				drawPlantDecoration(x, y, color);
+ 				break;
+@@ -655,6 +660,13 @@ public class MapObjectDrawer {
+ 		}
+ 	}
+ 
++	private void drawMapDecoration(int x, int y, int variant, float color) {
++		int sequence = 27 + variant / 100;
++		int frame = variant % 100;
++		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(OBJECTS_FILE, sequence);
++		draw(seq.getImageSafe(frame, () -> "map-decoration"), x, y, 0, color);
++	}
++
+ 	private void drawPlantDecoration(int x, int y, float color) {
+ 		int step = (x * 13 + y * 233) % 8;
+ 		Sequence<? extends Image> seq = this.imageProvider.getSettlerSequence(1, 27);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index 983248001..0f55e1d4c 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -117,6 +117,7 @@ import jsettlers.logic.map.grid.partition.manager.settings.MaterialProductionSet
+ import jsettlers.logic.map.grid.partition.manager.settings.ProfessionSettings;
+ import jsettlers.logic.map.loading.data.IMapData;
+ import jsettlers.logic.map.loading.data.objects.BuildingMapDataObject;
++import jsettlers.logic.map.loading.data.objects.DecorationMapDataObject;
+ import jsettlers.logic.map.loading.data.objects.IPlayerIdProvider;
+ import jsettlers.logic.map.loading.data.objects.MapDataObject;
+ import jsettlers.logic.map.loading.data.objects.MapTreeObject;
+@@ -342,6 +343,24 @@ public final class MainGrid implements Serializable {
+ 			}
+ 		} else if (object instanceof StoneMapDataObject) {
+ 			mapObjectsManager.addStone(pos, ((StoneMapDataObject) object).getCapacity());
++		} else if (object instanceof DecorationMapDataObject) {
++			// purely visual objects (plants, flowers, mushrooms, stones, ...); they are removed when a building is built on them, only the big,
++			// medium and boundary stones block their position
++			DecorationMapDataObject decorationData = (DecorationMapDataObject) object;
++			EMapObjectType decoration = decorationData.getType();
++			if (decoration == EMapObjectType.MAP_DECORATION) {
++				// decorations of the original maps; only wrecks (variants 100-104) may lie in the water
++				boolean wreck = decorationData.getVariant() >= 100 && decorationData.getVariant() < 105;
++				if (isInBounds(x, y) && !flagsGrid.isBlocked(x, y) && (wreck || !landscapeGrid.getLandscapeTypeAt(x, y).isWater())
++						&& !objectsGrid.hasMapObjectType(x, y, EMapObjectType.MAP_DECORATION, EMapObjectType.MAP_BLOCKING_DECORATION)) {
++					mapObjectsManager.addSpriteDecoration(pos, decorationData.getVariant(), decorationData.isBlocking());
++				}
++			} else if ((decoration == EMapObjectType.PLANT_DECORATION || decoration == EMapObjectType.DESERT_DECORATION
++					|| decoration == EMapObjectType.SWAMP_DECORATION) && isInBounds(x, y) && !flagsGrid.isBlocked(x, y)
++					&& !landscapeGrid.getLandscapeTypeAt(x, y).isWater() && !objectsGrid.hasMapObjectType(x, y,
++							EMapObjectType.PLANT_DECORATION, EMapObjectType.DESERT_DECORATION, EMapObjectType.SWAMP_DECORATION)) {
++				mapObjectsManager.addDecoration(pos, decoration);
++			}
+ 		} else if (object instanceof StackMapDataObject) {
+ 			placeStack(pos, ((StackMapDataObject) object).getType(), ((StackMapDataObject) object).getCount());
+ 		} else if (object instanceof BuildingMapDataObject) {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+index c8ec03088..877f0cc97 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/MapObjectsManager.java
+@@ -696,6 +696,14 @@ public final class MapObjectsManager implements IScheduledTimerable, Serializabl
+ 		grid.addMapObject(x, y, new DecorationMapObject(EMapObjectType.WAVES));
+ 	}
+ 
++	public void addDecoration(ShortPoint2D pos, EMapObjectType decorationType) {
++		grid.addMapObject(pos.x, pos.y, new DecorationMapObject(decorationType));
++	}
++
++	public boolean addSpriteDecoration(ShortPoint2D pos, int variant, boolean blocking) {
++		return addMapObject(pos, new SpriteDecorationMapObject(variant, blocking));
++	}
++
+ 	public void addFish(short x, short y) {
+ 		grid.addMapObject(x, y, new DecorationMapObject(EMapObjectType.FISH_DECORATION));
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/SpriteDecorationMapObject.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/SpriteDecorationMapObject.java
+new file mode 100644
+index 000000000..7fc3e4ffc
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/SpriteDecorationMapObject.java
+@@ -0,0 +1,57 @@
++/*******************************************************************************
++ * Copyright (c) 2015
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ *******************************************************************************/
++package jsettlers.logic.map.grid.objects;
++
++import jsettlers.common.mapobject.EMapObjectType;
++
++/**
++ * A decoration object of an original map (plant, mushroom, flower, stump, stone, wreck, ...). Only the big, medium and boundary stones block their position.
++ */
++public class SpriteDecorationMapObject extends AbstractHexMapObject {
++	private static final long serialVersionUID = 6310512396347795331L;
++
++	private final int variant;
++	private final boolean blocking;
++
++	public SpriteDecorationMapObject(int variant, boolean blocking) {
++		this.variant = variant;
++		this.blocking = blocking;
++	}
++
++	@Override
++	public EMapObjectType getObjectType() {
++		return blocking ? EMapObjectType.MAP_BLOCKING_DECORATION : EMapObjectType.MAP_DECORATION;
++	}
++
++	@Override
++	public float getStateProgress() {
++		return variant / 256f;
++	}
++
++	@Override
++	protected boolean isBlocking() {
++		return blocking;
++	}
++
++	@Override
++	public boolean cutOff() {
++		return false;
++	}
++
++	@Override
++	public boolean canBeCut() {
++		return false;
++	}
++}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/data/objects/DecorationMapDataObject.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/data/objects/DecorationMapDataObject.java
+index 831869aea..bd4d6d08a 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/data/objects/DecorationMapDataObject.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/data/objects/DecorationMapDataObject.java
+@@ -18,9 +18,25 @@ import jsettlers.common.mapobject.EMapObjectType;
+ 
+ public class DecorationMapDataObject implements MapDataObject {
+ 	private final EMapObjectType type;
++	private final int variant;
++	private final boolean blocking;
+ 
+ 	public DecorationMapDataObject(EMapObjectType type) {
++		this(type, 0, false);
++	}
++
++	public DecorationMapDataObject(EMapObjectType type, int variant, boolean blocking) {
+ 		this.type = type;
++		this.variant = variant;
++		this.blocking = blocking;
++	}
++
++	public int getVariant() {
++		return variant;
++	}
++
++	public boolean isBlocking() {
++		return blocking;
+ 	}
+ 
+ 	public EMapObjectType getType() {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapObjectType.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapObjectType.java
+index d7b03e4f4..e9f9861e1 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapObjectType.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/loading/original/data/EOriginalMapObjectType.java
+@@ -29,74 +29,75 @@ public enum EOriginalMapObjectType {
+ 
+ 	NO_OBJECT(null, 0), // - 0
+ 
+-	// TODO: EOriginalMapObjectClass.DECORATION does not work!
+-	UNKNOWN_01(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_1 = 1,
+-	UNKNOWN_02(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_2 = 2,
+-	UNKNOWN_03(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_3 = 3,
+-	UNKNOWN_04(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_4 = 4,
+-	UNKNOWN_05(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_5 = 5,
+-	UNKNOWN_06(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_6 = 6,
+-	UNKNOWN_07(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_7 = 7,
+-	UNKNOWN_08(EOriginalMapObjectClass.DECORATION, EMapObjectType.STONE), // - GAME_OBJECT_BIG_STONE_8 = 8,
+-	UNKNOWN_09(null, 0), // - GAME_OBJECT_STONE_1 = 9,
+-	UNKNOWN_0A(null, 0), // - GAME_OBJECT_STONE_2 = 10,
+-	UNKNOWN_0B(null, 0), // - GAME_OBJECT_STONE_3 = 11,
+-	UNKNOWN_0C(null, 0), // - GAME_OBJECT_STONE_4 = 12,
+-	UNKNOWN_0D(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_1 = 13,
+-	UNKNOWN_0E(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_2 = 14,
+-	UNKNOWN_0F(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_3 = 15,
+-	UNKNOWN_10(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_4 = 16,
+-	UNKNOWN_11(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_5 = 17,
+-	UNKNOWN_12(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_6 = 18,
+-	UNKNOWN_13(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_7 = 19,
+-	UNKNOWN_14(null, 0), // - GAME_OBJECT_BOUNDERY_STONE_8 = 20,
+-	UNKNOWN_15(null, 0), // - GAME_OBJECT_SMALL_STONE_1 = 21,
+-	UNKNOWN_16(null, 0), // - GAME_OBJECT_SMALL_STONE_2 = 22,
+-	UNKNOWN_17(null, 0), // - GAME_OBJECT_SMALL_STONE_3 = 23,
+-	UNKNOWN_18(null, 0), // - GAME_OBJECT_SMALL_STONE_4 = 24,
+-	UNKNOWN_19(null, 0), // - GAME_OBJECT_SMALL_STONE_5 = 25,
+-	UNKNOWN_1A(null, 0), // - GAME_OBJECT_SMALL_STONE_6 = 26,
+-	UNKNOWN_1B(null, 0), // - GAME_OBJECT_SMALL_STONE_7 = 27,
+-	UNKNOWN_1C(null, 0), // - GAME_OBJECT_SMALL_STONE_8 = 28,
+-	UNKNOWN_1D(null, 0), // - GAME_OBJECT_WRECK_1 = 29,
+-	UNKNOWN_1E(null, 0), // - GAME_OBJECT_WRECK_2 = 30,
+-	UNKNOWN_1F(null, 0), // - GAME_OBJECT_WRECK_3 = 31,
+-	UNKNOWN_20(null, 0), // - GAME_OBJECT_WRECK_4 = 32,
+-	UNKNOWN_21(null, 0), // - GAME_OBJECT_WRECK_5 = 33,
+-	UNKNOWN_22(null, 0), // - GAME_OBJECT_GRAVE = 34,
+-	UNKNOWN_23(null, 0), // - GAME_OBJECT_PLANT_SMALL_1 = 35,
+-	UNKNOWN_24(null, 0), // - GAME_OBJECT_PLANT_SMALL_2 = 36,
+-	UNKNOWN_25(null, 0), // - GAME_OBJECT_PLANT_SMALL_3 = 37,
+-	UNKNOWN_26(null, 0), // - GAME_OBJECT_MUSHROOM_1 = 38,
+-	UNKNOWN_27(null, 0), // - GAME_OBJECT_MUSHROOM_2 = 39,
+-	UNKNOWN_28(null, 0), // - GAME_OBJECT_MUSHROOM_3 = 40,
+-	UNKNOWN_29(null, 0), // - GAME_OBJECT_TREE_STUMP_1 = 41,
+-	UNKNOWN_2A(null, 0), // - GAME_OBJECT_TREE_STUMP_2 = 42,
+-	UNKNOWN_2B(null, 0), // - GAME_OBJECT_TREE_DEAD_1 = 43,
+-	UNKNOWN_2C(null, 0), // - GAME_OBJECT_TREE_DEAD_2 = 44,
+-	UNKNOWN_2D(null, 0), // - GAME_OBJECT_CACTUS_1 = 45,
+-	UNKNOWN_2E(null, 0), // - GAME_OBJECT_CACTUS_2 = 46,
+-	UNKNOWN_2F(null, 0), // - GAME_OBJECT_CACTUS_3 = 47,
+-	UNKNOWN_30(null, 0), // - GAME_OBJECT_CACTUS_4 = 48,
+-	UNKNOWN_31(null, 0), // - GAME_OBJECT_BONES = 49,
+-	UNKNOWN_32(null, 0), // - GAME_OBJECT_FLOWER_1 = 50,
+-	UNKNOWN_33(null, 0), // - GAME_OBJECT_FLOWER_2 = 51,
+-	UNKNOWN_34(null, 0), // - GAME_OBJECT_FLOWER_3 = 52,
+-	UNKNOWN_35(null, 0), // - GAME_OBJECT_STRUB_SMALL_1 = 53,
+-	UNKNOWN_36(null, 0), // - GAME_OBJECT_STRUB_SMALL_2 = 54,
+-	UNKNOWN_37(null, 0), // - GAME_OBJECT_STRUB_SMALL_3 = 55,
+-	UNKNOWN_38(null, 0), // - GAME_OBJECT_STRUB_SMALL_4 = 56,
+-	UNKNOWN_39(null, 0), // - GAME_OBJECT_STRUB_1 = 57,
+-	UNKNOWN_3A(null, 0), // - GAME_OBJECT_STRUB_2 = 58,
+-	UNKNOWN_3B(null, 0), // - GAME_OBJECT_STRUB_3 = 59,
+-	UNKNOWN_3C(null, 0), // - GAME_OBJECT_STRUB_4 = 60,
+-	UNKNOWN_3D(null, 0), // - GAME_OBJECT_STRUB_5 = 61,
+-	UNKNOWN_3E(null, 0), // - GAME_OBJECT_REED_BEDS_1 = 62,
+-	UNKNOWN_3F(null, 0), // - GAME_OBJECT_REED_BEDS_2 = 63,
+-	UNKNOWN_40(null, 0), // - GAME_OBJECT_REED_BEDS_3 = 64,
+-	UNKNOWN_41(null, 0), // - GAME_OBJECT_REED_BEDS_4 = 65,
+-	UNKNOWN_42(null, 0), // - GAME_OBJECT_REED_BEDS_5 = 66,
+-	UNKNOWN_43(null, 0), // - GAME_OBJEC()T_REED_BEDS_6 = 67,
++	// Ids 1-67 are decoration objects (stones, wrecks, grave, plants, mushrooms, stumps, dead trees, cactus, bones, flowers, shrubs, reed). They are
++	// placed as MAP_DECORATION, the picture is given by getDecorationVariant() (see MainGrid.addMapObject and MapObjectDrawer).
++	UNKNOWN_01(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_1 = 1,
++	UNKNOWN_02(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_2 = 2,
++	UNKNOWN_03(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_3 = 3,
++	UNKNOWN_04(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_4 = 4,
++	UNKNOWN_05(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_5 = 5,
++	UNKNOWN_06(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_6 = 6,
++	UNKNOWN_07(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_7 = 7,
++	UNKNOWN_08(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BIG_STONE_8 = 8,
++	UNKNOWN_09(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STONE_1 = 9,
++	UNKNOWN_0A(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STONE_2 = 10,
++	UNKNOWN_0B(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STONE_3 = 11,
++	UNKNOWN_0C(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STONE_4 = 12,
++	UNKNOWN_0D(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_1 = 13,
++	UNKNOWN_0E(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_2 = 14,
++	UNKNOWN_0F(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_3 = 15,
++	UNKNOWN_10(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_4 = 16,
++	UNKNOWN_11(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_5 = 17,
++	UNKNOWN_12(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_6 = 18,
++	UNKNOWN_13(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_7 = 19,
++	UNKNOWN_14(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BOUNDERY_STONE_8 = 20,
++	UNKNOWN_15(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_1 = 21,
++	UNKNOWN_16(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_2 = 22,
++	UNKNOWN_17(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_3 = 23,
++	UNKNOWN_18(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_4 = 24,
++	UNKNOWN_19(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_5 = 25,
++	UNKNOWN_1A(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_6 = 26,
++	UNKNOWN_1B(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_7 = 27,
++	UNKNOWN_1C(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_SMALL_STONE_8 = 28,
++	UNKNOWN_1D(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_1 = 29,
++	UNKNOWN_1E(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_2 = 30,
++	UNKNOWN_1F(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_3 = 31,
++	UNKNOWN_20(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_4 = 32,
++	UNKNOWN_21(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_WRECK_5 = 33,
++	UNKNOWN_22(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_GRAVE = 34,
++	UNKNOWN_23(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_PLANT_SMALL_1 = 35,
++	UNKNOWN_24(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_PLANT_SMALL_2 = 36,
++	UNKNOWN_25(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_PLANT_SMALL_3 = 37,
++	UNKNOWN_26(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_MUSHROOM_1 = 38,
++	UNKNOWN_27(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_MUSHROOM_2 = 39,
++	UNKNOWN_28(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_MUSHROOM_3 = 40,
++	UNKNOWN_29(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_TREE_STUMP_1 = 41,
++	UNKNOWN_2A(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_TREE_STUMP_2 = 42,
++	UNKNOWN_2B(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_TREE_DEAD_1 = 43,
++	UNKNOWN_2C(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_TREE_DEAD_2 = 44,
++	UNKNOWN_2D(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_CACTUS_1 = 45,
++	UNKNOWN_2E(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_CACTUS_2 = 46,
++	UNKNOWN_2F(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_CACTUS_3 = 47,
++	UNKNOWN_30(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_CACTUS_4 = 48,
++	UNKNOWN_31(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_BONES = 49,
++	UNKNOWN_32(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_FLOWER_1 = 50,
++	UNKNOWN_33(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_FLOWER_2 = 51,
++	UNKNOWN_34(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_FLOWER_3 = 52,
++	UNKNOWN_35(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_SMALL_1 = 53,
++	UNKNOWN_36(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_SMALL_2 = 54,
++	UNKNOWN_37(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_SMALL_3 = 55,
++	UNKNOWN_38(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_SMALL_4 = 56,
++	UNKNOWN_39(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_1 = 57,
++	UNKNOWN_3A(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_2 = 58,
++	UNKNOWN_3B(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_3 = 59,
++	UNKNOWN_3C(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_4 = 60,
++	UNKNOWN_3D(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_STRUB_5 = 61,
++	UNKNOWN_3E(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_1 = 62,
++	UNKNOWN_3F(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_2 = 63,
++	UNKNOWN_40(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_3 = 64,
++	UNKNOWN_41(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_4 = 65,
++	UNKNOWN_42(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJECT_REED_BEDS_5 = 66,
++	UNKNOWN_43(EOriginalMapObjectClass.DECORATION, EMapObjectType.MAP_DECORATION), // - GAME_OBJEC()T_REED_BEDS_6 = 67,
+ 	TREE_BIRCH_1(EOriginalMapObjectClass.TREE, 0), // - GAME_OBJECT_TREE_BIRCH_1 = 68,
+ 	TREE_BIRCH_2(EOriginalMapObjectClass.TREE, 0), // - GAME_OBJECT_TREE_BIRCH_2 = 69,
+ 	TREE_ELM_1(EOriginalMapObjectClass.TREE, 0), // - GAME_OBJECT_TREE_ELM_1 = 70,
+@@ -181,6 +182,36 @@ public enum EOriginalMapObjectType {
+ 		}
+ 	}
+ 
++	/**
++	 * Image of a decoration in the objects file (see EMapObjectType.MAP_DECORATION): 0-32 = sequence 27 (plants, mushrooms, stumps, dead trees, cactus,
++	 * bones, flowers, shrubs, reed), 100-105 = sequence 28 (wrecks, grave), 200-226 = sequence 29 (stones).
++	 */
++	private int getDecorationVariant() {
++		int id = ordinal();
++		if (id >= 35) {
++			return id - 35;
++		} else if (id >= 29) {
++			return 100 + id - 29;
++		} else if (id >= 21) { // small stones
++			return 200 + 4 + id - 21;
++		} else if (id >= 13) { // boundary stones (dark rocks)
++			return 200 + 20 + Math.min(id - 13, 6);
++		} else if (id >= 9) { // stones
++			return 200 + id - 9;
++		} else { // big stones (tall pillars)
++			return 200 + 12 + id - 1;
++		}
++	}
++
++	/**
++	 * The big stones (tall pillars), the medium stones and the boundary stones (dark rocks) block their position, so units walk around them. Only the
++	 * small stones are passable.
++	 */
++	private boolean isBlockingDecoration() {
++		int id = ordinal();
++		return id >= 1 && id <= 20;
++	}
++
+ 	public MapDataObject getNewInstance() {
+ 		if (type == null) {
+ 			return null;
+@@ -191,7 +222,9 @@ public enum EOriginalMapObjectType {
+ 			if (style < 0 || style >= EMapObjectType.VALUES.length) {
+ 				return null;
+ 			} else {
+-				// - TODO: does not work?!
++				if (EMapObjectType.VALUES[style] == EMapObjectType.MAP_DECORATION) {
++					return new DecorationMapDataObject(EMapObjectType.MAP_DECORATION, getDecorationVariant(), isBlockingDecoration());
++				}
+ 				return new DecorationMapDataObject(EMapObjectType.VALUES[style]);
+ 			}
+ 

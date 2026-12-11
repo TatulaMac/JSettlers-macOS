@@ -1,0 +1,308 @@
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java b/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java
+index b9e22ad93..9e4d22ff6 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/map/partition/IPartitionData.java
+@@ -40,6 +40,18 @@ public interface IPartitionData {
+ 	 */
+ 	int getAmountOf(EMaterialType materialType);
+ 
++	/**
++	 * Returns the total number of items of the given material lying in stock in the partition, including items that are already reserved for a
++	 * delivery by a bearer. This is the number shown in the goods overview.
++	 *
++	 * @param materialType
++	 *            Type of material.
++	 * @return Total stock of that material.
++	 */
++	default int getTotalAmountOf(EMaterialType materialType) {
++		return getAmountOf(materialType);
++	}
++
+ 	/**
+ 	 * Returns the number of buildings in the partition and of the player over all.
+ 	 * 
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
+index 92d080917..cbd775594 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
+@@ -62,7 +62,7 @@ public class InventoryPanel extends AbstractContentProvider {
+ 
+ 		@Override
+ 		public void update(IPartitionData partitionData) {
+-			int amountOf = partitionData != null ? partitionData.getAmountOf(material) : 0;
++			int amountOf = partitionData != null ? partitionData.getTotalAmountOf(material) : 0;
+ 			plural = amountOf != 1;
+ 			setText(amountOf + "");
+ 		}
+@@ -90,7 +90,7 @@ public class InventoryPanel extends AbstractContentProvider {
+ 
+ 		@Override
+ 		public void update(IPartitionData partitionData) {
+-			int amountOf = partitionData != null ? partitionData.getAmountOf(material) : 0;
++			int amountOf = partitionData != null ? partitionData.getTotalAmountOf(material) : 0;
+ 			plural = amountOf != 1;
+ 		}
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+index 7b43ce795..66e0627cb 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+@@ -53,6 +53,7 @@ import jsettlers.logic.buildings.spawn.BigTemple;
+ import jsettlers.logic.buildings.spawn.MediumLivinghouse;
+ import jsettlers.logic.buildings.spawn.SmallLivinghouse;
+ import jsettlers.logic.buildings.stack.IRequestStack;
++import jsettlers.logic.buildings.stack.multi.MultiRequestAndOfferStack;
+ import jsettlers.logic.buildings.stack.RequestStack;
+ import jsettlers.logic.buildings.trading.HarborBuilding;
+ import jsettlers.logic.buildings.trading.MarketBuilding;
+@@ -795,6 +796,26 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 		return stacks;
+ 	}
+ 
++	/**
++	 * Adds the number of items lying in the input piles of this building (or construction site) to the given array (indexed by material ordinal).
++	 * Piles of stocks are skipped, because their items are already counted as offers.
++	 */
++	public final void addStackedAmountsTo(int[] amounts) {
++		List<? extends IRequestStack> currentStacks = stacks;
++		if (currentStacks == null) {
++			return;
++		}
++		for (IRequestStack stack : currentStacks) {
++			if (stack instanceof MultiRequestAndOfferStack) {
++				continue;
++			}
++			EMaterialType material = stack.getMaterialType();
++			if (material != null && material.ordinal < amounts.length) {
++				amounts[material.ordinal] += stack.getStackSize();
++			}
++		}
++	}
++
+ 	public static Queue<Building> getAllBuildings() {
+ 		return allBuildings;
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java
+index 1346ae866..397772837 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/Partition.java
+@@ -16,11 +16,15 @@ package jsettlers.logic.map.grid.partition;
+ 
+ import java.io.Serializable;
+ 
++import jsettlers.common.material.EMaterialType;
++import jsettlers.common.movable.EMovableType;
+ import jsettlers.common.player.IPlayer;
+ import jsettlers.common.position.ShortPoint2D;
++import jsettlers.logic.buildings.Building;
+ import jsettlers.logic.map.grid.partition.data.PartitionDataSupplier;
+ import jsettlers.logic.map.grid.partition.manager.PartitionManager;
+ import jsettlers.logic.map.grid.partition.manager.materials.offers.IOffersCountListener;
++import jsettlers.logic.movable.MovableManager;
+ import jsettlers.logic.movable.interfaces.ILogicMovable;
+ 
+ /**
+@@ -101,7 +105,48 @@ public final class Partition extends PartitionManager implements Serializable {
+ 	}
+ 
+ 	public PartitionDataSupplier getPartitionData() {
+-		return new PartitionDataSupplier(playerId, partitionId, getPartitionSettings(), getMaterialCounts());
++		return new PartitionDataSupplier(playerId, partitionId, getPartitionSettings(), getMaterialCounts(), this::getStoredAmountOf);
++	}
++
++	private transient int[] storedAmounts = null;
++	private transient long storedAmountsTime = 0;
++
++	/**
++	 * Number of items of the given material that are not lying in an offer pile, but still belong to the stock of this partition: items in the
++	 * input piles of buildings and construction sites and items carried by bearers. Items taken into the hands of a worker of a building are not
++	 * counted anymore. This is only used to display the goods overview. The values are cached for a short time because they are computed by looking
++	 * at all buildings and bearers.
++	 */
++	private synchronized int getStoredAmountOf(EMaterialType materialType) {
++		long now = System.nanoTime();
++		if (storedAmounts == null || now - storedAmountsTime > 250_000_000L) {
++			int[] amounts = new int[EMaterialType.NUMBER_OF_DROPPABLE_MATERIALS];
++			try {
++				for (Building building : Building.getAllBuildings()) {
++					if (building.getPlayer().playerId == playerId && !building.isDestroyed()) {
++						ShortPoint2D pos = building.getPosition();
++						if (grid.getPartitionAt(pos.x, pos.y) == this) {
++							building.addStackedAmountsTo(amounts);
++						}
++					}
++				}
++				for (ILogicMovable movable : MovableManager.getAllMovables()) {
++					EMaterialType carried = movable.getMaterial();
++					if (carried != null && carried.ordinal < amounts.length && movable.getMovableType() == EMovableType.BEARER
++							&& movable.getPlayer().playerId == playerId) {
++						ShortPoint2D pos = movable.getPosition();
++						if (grid.getPartitionAt(pos.x, pos.y) == this) {
++							amounts[carried.ordinal]++;
++						}
++					}
++				}
++			} catch (RuntimeException e) {
++				// the data is only displayed and can change while it is read: keep the values collected so far
++			}
++			storedAmounts = amounts;
++			storedAmountsTime = now;
++		}
++		return materialType.ordinal < storedAmounts.length ? storedAmounts[materialType.ordinal] : 0;
+ 	}
+ 
+ 	@Override
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/MaterialCounts.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/MaterialCounts.java
+index 725c42487..cbd81bbdd 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/MaterialCounts.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/MaterialCounts.java
+@@ -22,6 +22,7 @@ import java.io.Serializable;
+ public class MaterialCounts implements IOffersCountListener, Serializable {
+ 	private static final long serialVersionUID = -8286813022643703889L;
+ 	private final int[] materialCounts = new int[EMaterialType.NUMBER_OF_DROPPABLE_MATERIALS];
++	private final int[] totalCounts = new int[EMaterialType.NUMBER_OF_DROPPABLE_MATERIALS];
+ 	private final IOffersCountListener listener;
+ 
+ 	public MaterialCounts() {
+@@ -41,6 +42,34 @@ public class MaterialCounts implements IOffersCountListener, Serializable {
+ 		}
+ 	}
+ 
++	/**
++	 * Total stock of the given material, including items that are already reserved for a delivery.
++	 */
++	public int getTotalAmountOf(EMaterialType materialType) {
++		byte materialTypeIndex = materialType.ordinal;
++		if (materialTypeIndex < totalCounts.length) {
++			return totalCounts[materialTypeIndex];
++		} else {
++			return 0;
++		}
++	}
++
++	@Override
++	public void offersTotalChanged(EMaterialType materialType, int delta) {
++		byte materialTypeIndex = materialType.ordinal;
++
++		if (materialTypeIndex < totalCounts.length) {
++			totalCounts[materialTypeIndex] += delta;
++			if (totalCounts[materialTypeIndex] < 0) {
++				System.err.println("Sanity check: total material count cannot be negative!");
++			}
++		}
++
++		if (listener != null) {
++			listener.offersTotalChanged(materialType, delta);
++		}
++	}
++
+ 	@Override
+ 	public void offersCountChanged(EMaterialType materialType, int delta) {
+ 		byte materialTypeIndex = materialType.ordinal;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java
+index 37bd7145e..87ad8fe0c 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/PartitionDataSupplier.java
+@@ -19,14 +19,19 @@ import jsettlers.common.map.partition.IPartitionData;
+ import jsettlers.common.map.partition.IPartitionSettings;
+ import jsettlers.common.material.EMaterialType;
+ 
++import java.util.function.ToIntFunction;
++
+ public final class PartitionDataSupplier implements IPartitionData {
+ 
+ 	private final byte playerId;
+ 	private final short partitionId;
+ 	private final IPartitionSettings settings;
+ 	private final MaterialCounts materialCounts;
++	private final ToIntFunction<EMaterialType> additionalStock;
+ 
+-	public PartitionDataSupplier(byte playerId, short partitionId, IPartitionSettings settings, MaterialCounts materialCounts) {
++	public PartitionDataSupplier(byte playerId, short partitionId, IPartitionSettings settings, MaterialCounts materialCounts,
++			ToIntFunction<EMaterialType> additionalStock) {
++		this.additionalStock = additionalStock;
+ 		this.playerId = playerId;
+ 		this.partitionId = partitionId;
+ 		this.settings = settings;
+@@ -43,6 +48,11 @@ public final class PartitionDataSupplier implements IPartitionData {
+ 		return materialCounts.getAmountOf(materialType);
+ 	}
+ 
++	@Override
++	public int getTotalAmountOf(EMaterialType materialType) {
++		return materialCounts.getTotalAmountOf(materialType) + (additionalStock != null ? additionalStock.applyAsInt(materialType) : 0);
++	}
++
+ 	@Override
+ 	public IBuildingCounts getBuildingCounts() {
+ 		return new BuildingCounts(playerId, partitionId);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/IOffersCountListener.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/IOffersCountListener.java
+index fcc5859e4..4df39f3cc 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/IOffersCountListener.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/IOffersCountListener.java
+@@ -31,5 +31,15 @@ public interface IOffersCountListener extends Serializable {
+ 		}
+ 	};
+ 
++	/**
++	 * Called when the number of <b>available</b> items changes (items reserved for a delivery are not counted).
++	 */
+ 	void offersCountChanged(EMaterialType materialType, int delta);
++
++	/**
++	 * Called when the <b>total</b> number of items lying in stock changes (items reserved for a delivery are still counted). This is what the player
++	 * expects to see in the goods overview.
++	 */
++	default void offersTotalChanged(EMaterialType materialType, int delta) {
++	}
+ }
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/MaterialOffer.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/MaterialOffer.java
+index 08dce0920..1b3c7664d 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/MaterialOffer.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/manager/materials/offers/MaterialOffer.java
+@@ -48,6 +48,7 @@ public class MaterialOffer implements Serializable, ILocatable, IPrioritizable<E
+ 		this.amount = amount;
+ 
+ 		countChangedListener.offersCountChanged(materialType, amount);
++		countChangedListener.offersTotalChanged(materialType, amount);
+ 	}
+ 
+ 	@Override
+@@ -63,6 +64,7 @@ public class MaterialOffer implements Serializable, ILocatable, IPrioritizable<E
+ 	public void incrementAmount() {
+ 		++amount;
+ 		countChangedListener.offersCountChanged(materialType, +1);
++		countChangedListener.offersTotalChanged(materialType, +1);
+ 	}
+ 
+ 	public byte getAmount() {
+@@ -114,6 +116,7 @@ public class MaterialOffer implements Serializable, ILocatable, IPrioritizable<E
+ 	public void offerTaken() {
+ 		inDistribution--;
+ 		amount--;
++		countChangedListener.offersTotalChanged(materialType, -1);
+ 	}
+ 
+ 	@Override
+@@ -125,6 +128,8 @@ public class MaterialOffer implements Serializable, ILocatable, IPrioritizable<E
+ 		int countedMaterials = amount - inDistribution;
+ 		this.countChangedListener.offersCountChanged(materialType, -countedMaterials);
+ 		newCountChangedListener.offersCountChanged(materialType, countedMaterials);
++		this.countChangedListener.offersTotalChanged(materialType, -amount);
++		newCountChangedListener.offersTotalChanged(materialType, amount);
+ 		this.countChangedListener = newCountChangedListener;
+ 	}
+ }
+diff --git a/jsettlers.main.android/src/main/java/jsettlers/main/android/gameplay/controlsmenu/goods/InventoryMaterialState.java b/jsettlers.main.android/src/main/java/jsettlers/main/android/gameplay/controlsmenu/goods/InventoryMaterialState.java
+index 55fc008d3..a333fbb3b 100644
+--- a/jsettlers.main.android/src/main/java/jsettlers/main/android/gameplay/controlsmenu/goods/InventoryMaterialState.java
++++ b/jsettlers.main.android/src/main/java/jsettlers/main/android/gameplay/controlsmenu/goods/InventoryMaterialState.java
+@@ -28,7 +28,7 @@ public class InventoryMaterialState {
+ 
+ 	public InventoryMaterialState(EMaterialType materialType, IPartitionData partitionData) {
+ 		this.materialType = materialType;
+-		this.count = partitionData.getAmountOf(materialType);
++		this.count = partitionData.getTotalAmountOf(materialType);
+ 	}
+ 
+ 	public EMaterialType getMaterialType() {

@@ -1,0 +1,56 @@
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingBuildContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingBuildContent.java
+index d49c2c6aa..d787695b6 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingBuildContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingBuildContent.java
+@@ -48,6 +48,8 @@ public class BuildingBuildContent extends AbstractContentProvider {
+ 
+ 	public BuildingBuildContent(EBuildingsCategory buildingsCategory) {
+ 		this.buildingsCategory = buildingsCategory;
++		// when the shown position is no longer owned by the player (e.g. the land was lost), the old building counts must not stay visible
++		uiContentUpdater.setNotifyWhenNoData(true);
+ 	}
+ 
+ 	public void setPlayer(IInGamePlayer player) {
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/updaters/UiContentUpdater.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/updaters/UiContentUpdater.java
+index 459c68d34..03ee1aff7 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/updaters/UiContentUpdater.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/updaters/UiContentUpdater.java
+@@ -32,6 +32,16 @@ public abstract class UiContentUpdater<T> {
+ 
+ 	private T currentData;
+ 
++	/**
++	 * If true, the listeners are also informed when there is currently no data (e.g. because the shown position does not belong to the player), so
++	 * that they can clear their display instead of showing outdated values.
++	 */
++	private boolean notifyWhenNoData = false;
++
++	public void setNotifyWhenNoData(boolean notifyWhenNoData) {
++		this.notifyWhenNoData = notifyWhenNoData;
++	}
++
+ 	private final ArrayList<IUiContentReceiver<T>> listeners = new ArrayList<>();
+ 
+ 	public void addListener(IUiContentReceiver<T> listener) {
+@@ -47,7 +57,7 @@ public abstract class UiContentUpdater<T> {
+ 	}
+ 
+ 	protected void notifyListeners() {
+-		if (currentData == null) {
++		if (currentData == null && !notifyWhenNoData) {
+ 			return;
+ 		}
+ 		synchronized (listeners) {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/BuildingCounts.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/BuildingCounts.java
+index dfb57c533..7d1723a1f 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/BuildingCounts.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/data/BuildingCounts.java
+@@ -27,7 +27,7 @@ public class BuildingCounts implements IBuildingCounts {
+ 
+ 	public BuildingCounts(byte playerId, short partitionId) {
+ 		Building.getAllBuildings().stream()
+-				.filter(building -> building.getPlayer().getPlayerId() == playerId)
++				.filter(building -> building.getPlayer().getPlayerId() == playerId && !building.isDestroyed())
+ 				.forEach(building -> {
+ 			int buildingTypeIdx = building.getBuildingVariant().ordinal;
+ 			boolean finishedConstruction = building.isConstructionFinished();

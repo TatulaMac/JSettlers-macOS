@@ -1,0 +1,89 @@
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+index df1250fd6..463c8da7e 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
+@@ -69,6 +69,8 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private static final float LAUNCH_DELAY = 0.6f;
+ 	/** Time in milliseconds the crew needs to load the cannon again after it fired. */
+ 	private static final int RELOAD_TIME = 3000;
++	/** Time in milliseconds the cannon needs to turn to a target in another direction before it fires. */
++	private static final int TURN_TIME = 700;
+ 
+ 	/**
+ 	 * Standing cannons keep this horizontal distance (in positions, measured on the screen) from each other: the picture of a cannon is about 4 positions
+@@ -86,6 +88,7 @@ public class CannonMovable extends AttackableHumanMovable {
+ 	private static final int SPACING_RETRY_PERIOD = 2000;
+ 
+ 	private ShortPoint2D goToTarget = null;
++	private int turnDelay = 0;
+ 	private ShortPoint2D spacingTarget = null;
+ 	private int nextSpacingSearch = 0;
+ 	private int ammo = 0;
+@@ -217,6 +220,10 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		if (!isTargetInRange(assignedTower)) return false;
+ 
+ 		cannonTarget = assignedTower;
++		if (getAction() == EMovableAction.ACTION1) {
++			// the cannon looks at its target the whole time it fires (nothing else may turn it away meanwhile)
++			setDirection(getAimDirection(position, cannonTarget.getPosition()));
++		}
+ 		return true;
+ 	}
+ 
+@@ -304,8 +311,44 @@ public class CannonMovable extends AttackableHumanMovable {
+ 		return distance >= MIN_RANGE && distance <= MAX_RANGE;
+ 	}
+ 
++	/**
++	 * Turns the cannon towards its target. If the cannon had to turn, it waits {@link #TURN_TIME} before it fires, so the player sees the cannon aiming.
++	 */
+ 	private void turnToTarget() {
+-		setDirection(EDirection.getApproxDirection(position, cannonTarget.getPosition()));
++		EDirection aim = getAimDirection(position, cannonTarget.getPosition());
++		turnDelay = aim == getDirection() ? 0 : TURN_TIME;
++		setDirection(aim);
++	}
++
++	/**
++	 * Calculates the direction the picture of the cannon has to show to look at the given position. The directions of the pictures are directions on
++	 * the screen (a position is 16 pixels wide, a row is 9 pixels high and moves the position half a position to the left), so the direction is chosen
++	 * by the angle on the screen and not by the angle on the grid like {@link EDirection#getApproxDirection(ShortPoint2D, ShortPoint2D)} does (that one
++	 * is meant for single steps).
++	 */
++	static EDirection getAimDirection(ShortPoint2D from, ShortPoint2D to) {
++		double targetAngle = screenAngle(to.x - from.x, to.y - from.y);
++
++		EDirection best = EDirection.EAST;
++		double bestDifference = Double.MAX_VALUE;
++		for (EDirection direction : EDirection.VALUES) {
++			double difference = Math.abs(targetAngle - screenAngle(direction.gridDeltaX, direction.gridDeltaY));
++			if (difference > Math.PI) difference = 2 * Math.PI - difference;
++
++			if (difference < bestDifference) {
++				bestDifference = difference;
++				best = direction;
++			}
++		}
++		return best;
++	}
++
++	/** @return the angle (radians, 0 to 2 PI) on the screen of a step on the grid. */
++	private static double screenAngle(int gridDx, int gridDy) {
++		double screenX = (gridDx - gridDy / 2.0) * 16;
++		double screenY = gridDy * 9;
++		double angle = Math.atan2(screenY, screenX);
++		return angle < 0 ? angle + 2 * Math.PI : angle;
+ 	}
+ 
+ 	/** The cannon fires: one cannonball is used up and flies to the door of the tower. */
+@@ -453,6 +496,10 @@ public class CannonMovable extends AttackableHumanMovable {
+ 				guard(CannonMovable::canShoot,
+ 					sequence(
+ 						action(CannonMovable::turnToTarget),
++						ignoreFailure(sequence(
++							condition(mov -> mov.turnDelay > 0),
++							sleep(mov -> mov.turnDelay)
++						)),
+ 						action(CannonMovable::fireAtTarget),
+ 						playAction(EMovableAction.ACTION1, FIRE_DURATION),
+ 						sleep(RELOAD_TIME)

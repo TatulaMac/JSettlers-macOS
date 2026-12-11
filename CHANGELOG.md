@@ -4,6 +4,59 @@ All notable changes of **JSettlers macOS** compared to upstream
 [settlers-remake](https://github.com/paulwedeck/settlers-remake) are listed here, newest version first.
 The version numbers are specific to this macOS build; upstream does not number its versions (it only shows the git commit).
 
+## [0.6.7-alpha] - Resources and statistics, map decorations, better cannon control
+
+Same upstream base as before ([PR #92](https://github.com/paulwedeck/settlers-remake/pull/92), commit `47d1d4e`). New patches: `52-material-counts-display.patch`,
+`53-building-counts-refresh.patch`, `54-goods-overview-own-territory-only.patch`, `55-map-decorations.patch`, `56-swamp-bubbles.patch`,
+`57-production-statistics.patch`, `58-cannon-no-auto-target.patch`, `59-unit-spacing.patch`, `60-tab-tooltips.patch`, `61-cannon-load-from-side.patch`,
+`62-cannon-aim.patch`, `63-cannon-wheels.patch`.
+
+**Compatibility:** the game logic changed (resource counting, cannon behavior), so **all players of a LAN game must use 0.6.7-alpha**. Saved games of older
+versions can still be loaded (the production statistics start empty in them); saved games made with 0.6.7-alpha should not be loaded by older versions.
+
+### Added
+- **Production statistics** (patch 57): the fourth sub-tab of the *Settlers* tab (it was empty before) shows a graph of the production of your territory in
+  pieces per minute (Czech: *ks/min*). Only what the buildings of your territory really produced is counted, not the material that came with a conquered
+  territory. Under the graph there are only the materials your nation produces; a click shows or hides the curve of a material (planks, stones and logs at
+  first). The arrows `<` `>` move the graph back and forward in time, `-` `+` change the time range (10 minutes up to more than 10 hours); the vertical
+  axis adapts to the values, the horizontal axis shows the game time, and the mouse over the graph shows the exact values.
+- **Decorations of the original maps** (patch 55): plants, tufts of grass, mushrooms, tree stumps, dead trees, cacti, bones, flowers, shrubs, reeds, wrecks and
+  the grave are drawn again; before, the game ignored them. They are only decoration: you can build on them (they disappear) and units walk through them. The big,
+  medium and boundary stones of the original maps (not minable) are drawn with their own pictures and block the way; the small stones do not. Wrecks may lie in the water.
+  Maps that contain such objects (including your own maps from the original map editor) show them without any change.
+- **Bubbles in the swamp** (patch 56): as in the original game, bubbles swell and burst in swamps and appear again a little further on. They are animated in a
+  loose rhythm (pauses of 2 to 3 seconds, never more than 3 bubbles at the same time, a different speed for each bubble) so that it does not look mechanical.
+  Every bubble appears at a swamp position that really exists, also in small swamps.
+- **Names of the menu tabs** (patch 60): hovering over a tab or sub-tab of the side menu (Buildings, Goods, Settlers and their sub-tabs) shows its name, in English and Czech
+  (other languages show the English names). The four empty buttons at the bottom have no name.
+
+### Changed
+- **Resources overview** (patch 52): the numbers in the *Goods* tab count **all** material of your territory, including material that waits in the input stacks
+  of buildings (e.g. logs in front of the sawmill). A piece is taken off the count when the worker of the building picks it up. Before, the number was
+  often lower than the real stock (e.g. 50 iron bars lying around, but fewer shown).
+- **Resources overview only on your own territory** (patch 54): the numbers of the *Goods* tab are hidden when the shown position is not in your territory
+  (e.g. when you look at an enemy territory), and all numbers appear at once when you are back on your own, as the building counts of the build menu already did.
+  The counting by territory is not affected.
+- **Cannons attack only the tower you choose** (patch 58): a cannon no longer looks for the next tower by itself. After its target was destroyed (or conquered)
+  it waits for your next order. Before, several cannons spread their fire over all the towers in range and were destroyed by the enemy.
+- **Improved cannon movement** (patch 59): cannons keep their distance from each other (about 4 positions to the side, 4 rows up and down; the cannon
+  drawing is wider than one position): a cannon that stands too close drives to a free place nearby and cannons avoid the destination of other moving cannons. Cannons
+  also do not push each other away anymore. This is better than before, but cannons can still overlap sometimes; it will be tuned further.
+- **Cannons load and unload from the side** (patch 61): a cannon drives up next to the pile of cannonballs, turns towards it and then loads or unloads, instead
+  of driving onto the middle of the pile.
+- **Cannons aim before they fire** (patch 62): the direction of a cannon is computed from the screen angle to the tower (before, the grid direction could be up to
+  50 degrees off); the cannon turns, waits 0.7 seconds if it had to turn, and keeps the direction during the shot.
+- **Wheels of the cannon** (patch 63): the cannon is drawn with the same wheels (wood with a metal rim) while it drives and while it stands still as in
+  the firing animation; before, the simplified wooden wheels were shown until the first shot. The wheels turn while the cannon drives.
+
+### Fixed
+- **Building counts in the build menu** (patch 53): the numbers of built buildings did not go down when buildings were lost (pioneers of the enemy,
+  loss of a tower and its territory); destroyed buildings are no longer counted, and the display is cleared when the shown position is no longer yours.
+
+### Known problems
+- Cannons can still overlap a little when they are very close, and a cannon may occasionally be turned in the wrong direction when it fires (the cannonball
+  flies correctly); patches 59 and 62 reduce this but may not remove it completely.
+
 ## [0.6.6-alpha] - Asian Gunpowder Maker, Cannon Hall and cannons
 
 Same upstream base as before ([PR #92](https://github.com/paulwedeck/settlers-remake/pull/92), commit `47d1d4e`). New patches: `37-gunpowder-maker-cannon-hall.patch`,

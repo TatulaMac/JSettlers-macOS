@@ -1,0 +1,97 @@
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java
+index be4f58d0b..5783e92ce 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java
+@@ -58,29 +58,29 @@ public class MainPanel extends UIPanel {
+ 
+ 	private final UIPanel tabpanel = new UIPanel();
+ 
+-	private final Button button_build = new TabButton(ContentType.BUILD_NORMAL, BUTTONS_FILE, 51, 60, "");
+-	private final Button button_goods = new TabButton(ContentType.STOCK, BUTTONS_FILE, 54, 63, "");
+-	private final Button button_settlers = new TabButton(ContentType.SETTLER_STATISTIC, BUTTONS_FILE, 57, 66, "");
++	private final Button button_build = new TabButton(ContentType.BUILD_NORMAL, BUTTONS_FILE, 51, 60, Labels.getString("tab_build"));
++	private final Button button_goods = new TabButton(ContentType.STOCK, BUTTONS_FILE, 54, 63, Labels.getString("tab_goods"));
++	private final Button button_settlers = new TabButton(ContentType.SETTLER_STATISTIC, BUTTONS_FILE, 57, 66, Labels.getString("tab_settlers"));
+ 
+ 	private final TabButton[] buildButtons = new TabButton[] {
+-			new TabButton(ContentType.BUILD_NORMAL, BUTTONS_FILE, 69, 81, ""),
+-			new TabButton(ContentType.BUILD_FOOD, BUTTONS_FILE, 72, 84, ""),
+-			new TabButton(ContentType.BUILD_MILITARY, BUTTONS_FILE, 75, 87, ""),
+-			new TabButton(ContentType.BUILD_SOCIAL, BUTTONS_FILE, 78, 90, ""),
++			new TabButton(ContentType.BUILD_NORMAL, BUTTONS_FILE, 69, 81, Labels.getString("tab_build_basic")),
++			new TabButton(ContentType.BUILD_FOOD, BUTTONS_FILE, 72, 84, Labels.getString("tab_build_food")),
++			new TabButton(ContentType.BUILD_MILITARY, BUTTONS_FILE, 75, 87, Labels.getString("tab_build_military")),
++			new TabButton(ContentType.BUILD_SOCIAL, BUTTONS_FILE, 78, 90, Labels.getString("tab_build_social")),
+ 	};
+ 
+ 	private final TabButton[] goodsButtons = new TabButton[] {
+-			new TabButton(ContentType.STOCK, BUTTONS_FILE, 258, 270, ""),
+-			new TabButton(ContentType.TOOLS, BUTTONS_FILE, 261, 273, ""),
+-			new TabButton(ContentType.GOODS_SPREAD, BUTTONS_FILE, 264, 276, ""),
+-			new TabButton(ContentType.GOODS_TRANSPORT, BUTTONS_FILE, 267, 279, ""),
++			new TabButton(ContentType.STOCK, BUTTONS_FILE, 258, 270, Labels.getString("tab_goods_stock")),
++			new TabButton(ContentType.TOOLS, BUTTONS_FILE, 261, 273, Labels.getString("tab_goods_tools")),
++			new TabButton(ContentType.GOODS_SPREAD, BUTTONS_FILE, 264, 276, Labels.getString("tab_goods_distribution")),
++			new TabButton(ContentType.GOODS_TRANSPORT, BUTTONS_FILE, 267, 279, Labels.getString("tab_goods_transport")),
+ 	};
+ 
+ 	private final TabButton[] settlerButtons = new TabButton[] {
+-			new TabButton(ContentType.SETTLER_STATISTIC, BUTTONS_FILE, 234, 246, ""),
+-			new TabButton(ContentType.PROFESSION, BUTTONS_FILE, 237, 249, ""),
+-			new TabButton(ContentType.WARRIORS, BUTTONS_FILE, 240, 252, ""),
+-			new TabButton(ContentType.PRODUCTION, BUTTONS_FILE, 243, 255, ""),
++			new TabButton(ContentType.SETTLER_STATISTIC, BUTTONS_FILE, 234, 246, Labels.getString("tab_settlers_statistic")),
++			new TabButton(ContentType.PROFESSION, BUTTONS_FILE, 237, 249, Labels.getString("tab_settlers_profession")),
++			new TabButton(ContentType.WARRIORS, BUTTONS_FILE, 240, 252, Labels.getString("tab_settlers_soldiers")),
++			new TabButton(ContentType.PRODUCTION, BUTTONS_FILE, 243, 255, Labels.getString("tab_settlers_production")),
+ 	};
+ 
+ 	private final UIPanel gamePanel = new UIPanel();
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index e53aa6b12..5f276a4bb 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -645,3 +645,19 @@ hd-graphics-remaining = zbývá asi %d min
+ building_settlers_remaining = Zbývá: %d
+ building_free_settlers = Volní osadníci: %d
+ production_statistics_unit = ks/min
++# tooltips of the tabs of the side menu
++tab_build = Budovy
++tab_goods = Zboží
++tab_settlers = Osadníci
++tab_build_basic = Základní budovy
++tab_build_food = Potravinářství
++tab_build_military = Vojenské budovy
++tab_build_social = Společenské budovy
++tab_goods_stock = Zásoby
++tab_goods_tools = Výroba nástrojů a zbraní
++tab_goods_distribution = Rozdělování zboží
++tab_goods_transport = Doprava zboží
++tab_settlers_statistic = Statistika osadníků
++tab_settlers_profession = Povolání
++tab_settlers_soldiers = Vojáci
++tab_settlers_production = Statistika produkce
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index 7f75eb257..243c45296 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -651,3 +651,19 @@ hd-graphics-remaining = about %d min left
+ building_settlers_remaining = Remaining: %d
+ building_free_settlers = Free settlers: %d
+ production_statistics_unit = pcs/min
++# tooltips of the tabs of the side menu
++tab_build = Buildings
++tab_goods = Goods
++tab_settlers = Settlers
++tab_build_basic = Basic buildings
++tab_build_food = Food industry
++tab_build_military = Military buildings
++tab_build_social = Social buildings
++tab_goods_stock = Inventory
++tab_goods_tools = Production of tools and weapons
++tab_goods_distribution = Goods distribution
++tab_goods_transport = Goods transport
++tab_settlers_statistic = Settler statistics
++tab_settlers_profession = Professions
++tab_settlers_soldiers = Soldiers
++tab_settlers_production = Production statistics

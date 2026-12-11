@@ -1,0 +1,28 @@
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
+index cbd775594..c2e357505 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/material/inventory/InventoryPanel.java
+@@ -62,7 +62,13 @@ public class InventoryPanel extends AbstractContentProvider {
+ 
+ 		@Override
+ 		public void update(IPartitionData partitionData) {
+-			int amountOf = partitionData != null ? partitionData.getTotalAmountOf(material) : 0;
++			if (partitionData == null) {
++				// the shown position is not in a territory of the player: show no numbers
++				plural = true;
++				setText("");
++				return;
++			}
++			int amountOf = partitionData.getTotalAmountOf(material);
+ 			plural = amountOf != 1;
+ 			setText(amountOf + "");
+ 		}
+@@ -100,6 +106,8 @@ public class InventoryPanel extends AbstractContentProvider {
+ 
+ 	public InventoryPanel() {
+ 		panel = new MaterialInventoryLayout()._root;
++		// when the shown position is not owned by the player, the old numbers must not stay visible
++		uiContentUpdater.setNotifyWhenNoData(true);
+ 
+ 		// noinspection unchecked
+ 		panel.getChildren().stream()
