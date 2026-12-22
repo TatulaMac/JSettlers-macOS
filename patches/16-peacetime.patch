@@ -1,5 +1,5 @@
 diff --git a/jsettlers.common/src/main/java/jsettlers/common/statistics/IGameTimeProvider.java b/jsettlers.common/src/main/java/jsettlers/common/statistics/IGameTimeProvider.java
-index 3636a9a..7da015b 100644
+index 3636a9a44..7da015b30 100644
 --- a/jsettlers.common/src/main/java/jsettlers/common/statistics/IGameTimeProvider.java
 +++ b/jsettlers.common/src/main/java/jsettlers/common/statistics/IGameTimeProvider.java
 @@ -58,4 +58,13 @@ public interface IGameTimeProvider {
@@ -18,10 +18,10 @@ index 3636a9a..7da015b 100644
  }
 \ No newline at end of file
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-index 12cbde8..ccfda38 100644
+index 7c307c790..3aaa34bf2 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-@@ -649,6 +649,15 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+@@ -660,6 +660,15 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
  			String zoomString = Labels.getString("map-zoom", Math.round(context.getScreen().getZoom() * 100));
  			x -= (zoomString.length() + 1) * letterWidth;
  			drawer.drawString(x, yFirstLine, zoomString);
@@ -38,10 +38,10 @@ index 12cbde8..ccfda38 100644
  	}
  
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index d97e521..2e57b60 100644
+index 140b3e4a1..58aeee689 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-@@ -440,6 +440,7 @@ movable_BREWER = Sládek
+@@ -442,6 +442,7 @@ movable_BREWER = Sládek
  map-time = Čas: %d:%02d:%02d
  map-fps = FPS: %.1f Rychlost: %.1fx
  map-zoom = Měřítko: %d%%
@@ -49,7 +49,7 @@ index d97e521..2e57b60 100644
  
  # Start screen
  
-@@ -568,6 +569,12 @@ stats-panel-gold = Zlato
+@@ -570,6 +571,12 @@ stats-panel-gold = Zlato
  stats-panel-soldiers = naverbovaní vojáci
  
  peace-time-WITHOUT = žádná
@@ -63,10 +63,10 @@ index d97e521..2e57b60 100644
  player-type-AI_VERY_EASY = Počítač (velmi snadný)
  player-type-AI_EASY = Počítač (snadný)
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index e8d0ef5..1c1c85c 100644
+index 343a0f1f8..0c29f3e81 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-@@ -446,6 +446,7 @@ movable_BREWER = Brewer
+@@ -448,6 +448,7 @@ movable_BREWER = Brewer
  map-time = Time: %d:%02d:%02d
  map-fps = FPS: %.1f Speed: %.1fx
  map-zoom = Zoom: %d%%
@@ -74,7 +74,7 @@ index e8d0ef5..1c1c85c 100644
  
  # Start screen
  
-@@ -574,6 +575,12 @@ stats-panel-gold = Gold
+@@ -576,6 +577,12 @@ stats-panel-gold = Gold
  stats-panel-soldiers = recruited soldiers
  
  peace-time-WITHOUT = without
@@ -88,7 +88,7 @@ index e8d0ef5..1c1c85c 100644
  player-type-AI_VERY_EASY = Computer (very easy)
  player-type-AI_EASY = Computer (easy)
 diff --git a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
-index 58cdb58..fa7cd74 100644
+index 58cdb5893..fa7cd74c5 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
 @@ -39,6 +39,7 @@ import jsettlers.input.tasks.EGuiAction;
@@ -121,7 +121,7 @@ index 58cdb58..fa7cd74 100644
  				break;
  
 diff --git a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
-index 214977d..2ceef04 100644
+index 214977d6f..2ceef0413 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
 @@ -57,6 +57,13 @@ public enum EGuiAction {
@@ -140,7 +140,7 @@ index 214977d..2ceef04 100644
  	public static final EGuiAction[] VALUES = values();
 diff --git a/jsettlers.logic/src/main/java/jsettlers/input/tasks/PeaceTimeGuiTask.java b/jsettlers.logic/src/main/java/jsettlers/input/tasks/PeaceTimeGuiTask.java
 new file mode 100644
-index 0000000..3233c88
+index 000000000..3233c888d
 --- /dev/null
 +++ b/jsettlers.logic/src/main/java/jsettlers/input/tasks/PeaceTimeGuiTask.java
 @@ -0,0 +1,51 @@
@@ -196,7 +196,7 @@ index 0000000..3233c88
 +	}
 +}
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/constants/MatchConstants.java b/jsettlers.logic/src/main/java/jsettlers/logic/constants/MatchConstants.java
-index e97a3e2..cbe4b9e 100644
+index e97a3e20d..cbe4b9e2f 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/constants/MatchConstants.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/constants/MatchConstants.java
 @@ -55,6 +55,12 @@ public final class MatchConstants {
@@ -245,7 +245,7 @@ index e97a3e2..cbe4b9e 100644
  		return clock;
  	}
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/movable/MovableGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/movable/MovableGrid.java
-index ea267dc..27f2b4e 100644
+index ea267dc8e..27f2b4e1e 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/movable/MovableGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/movable/MovableGrid.java
 @@ -28,6 +28,7 @@ import jsettlers.common.utils.coordinates.CoordinateStream;
@@ -267,7 +267,7 @@ index ea267dc..27f2b4e 100644
  	}
  
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/ObjectsGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/ObjectsGrid.java
-index 7afd22e..e34c27a 100644
+index 7afd22e88..e34c27a1a 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/ObjectsGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/ObjectsGrid.java
 @@ -30,6 +30,7 @@ import jsettlers.common.utils.coordinates.CoordinateStream;
@@ -294,7 +294,7 @@ index 7afd22e..e34c27a 100644
  
  						if (informAttackable) {
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/SoldierMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/SoldierMovable.java
-index e022db6..445e9e3 100644
+index e022db6f7..445e9e3af 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/SoldierMovable.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/SoldierMovable.java
 @@ -40,6 +40,8 @@ public abstract class SoldierMovable extends AttackableHumanMovable implements I
@@ -344,7 +344,7 @@ index e022db6..445e9e3 100644
  		return condition(mov -> {
  			mov.enemy = mov.grid.getEnemyInSearchArea(mov.getAttackPosition(), mov, mov.getMinSearchDistance(), mov.getMaxSearchDistance(), !mov.defending);
 diff --git a/jsettlers.logic/src/main/java/jsettlers/main/GameTimeProvider.java b/jsettlers.logic/src/main/java/jsettlers/main/GameTimeProvider.java
-index 1f868b6..20d6843 100644
+index 1f868b67b..20d6843b1 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/main/GameTimeProvider.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/main/GameTimeProvider.java
 @@ -15,6 +15,7 @@
@@ -368,7 +368,7 @@ index 1f868b6..20d6843 100644
  	public float getGameSpeed() {
  		return gameClock.getGameSpeed();
 diff --git a/jsettlers.logic/src/main/java/jsettlers/main/JSettlersGame.java b/jsettlers.logic/src/main/java/jsettlers/main/JSettlersGame.java
-index 61b0d1f..ae5133d 100644
+index 61b0d1fee..ae5133d7f 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/main/JSettlersGame.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/main/JSettlersGame.java
 @@ -44,6 +44,7 @@ import jsettlers.common.statistics.IGameTimeProvider;
@@ -417,7 +417,7 @@ index 61b0d1f..ae5133d 100644
  				gameRunning = true;
  
 diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
-index 5d03de4..7047f90 100644
+index 5d03de452..7047f90a0 100644
 --- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
 +++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
 @@ -238,6 +238,7 @@ public class JoinGamePanel extends BackgroundPanel {

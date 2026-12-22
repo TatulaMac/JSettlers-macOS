@@ -24,7 +24,7 @@ index e4bbfd89d..31d324948 100644
  	 * @return The number of diggers that currently work on this construction site.
  	 */
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
-index d9c051c51..843514fb3 100644
+index 1d9ce4ac4..1f44cfa84 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
 @@ -53,6 +53,7 @@ import jsettlers.graphics.map.draw.ImageProvider;
@@ -110,7 +110,7 @@ index d9c051c51..843514fb3 100644
  	/**
  	 * Adds the numbers of diggers and bricklayers (working / limit) of a construction site with the arrows to change the limits.
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 155922671..56f93c4dc 100644
+index c7decca20..11c5dba77 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -636,3 +636,5 @@ settings-hd-graphics-restart-short = Změna se projeví po restartu hry.
@@ -120,7 +120,7 @@ index 155922671..56f93c4dc 100644
 +building_settlers_remaining = Zbývá: %d
 +building_free_settlers = Volní osadníci: %d
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 3bfdb7197..63c977cfd 100644
+index 2a603cb5f..0a97ed9cd 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -642,3 +642,5 @@ settings-hd-graphics-restart-short = The change is applied after the game is res

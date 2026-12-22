@@ -1,5 +1,5 @@
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java
-index c44dcf1..e5aeb11 100644
+index c44dcf130..e5aeb1111 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java
 @@ -99,6 +99,8 @@ public final class PartitionsGrid implements Serializable, IScheduledTimerable {
@@ -21,7 +21,7 @@ index c44dcf1..e5aeb11 100644
  			}
  		}
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java
-index 5ebe08a..a6565c3 100644
+index 5ebe08a0a..a6565c3b4 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java
 @@ -50,7 +50,11 @@ public class EndgameStatistic implements IEndgameStatistic, Serializable {
@@ -38,7 +38,7 @@ index 5ebe08a..a6565c3 100644
  
  	@Override
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
-index 353532a..8414573 100644
+index 353532a05..841457318 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
 @@ -55,6 +55,8 @@ public class Player implements Serializable, IMessenger, IInGamePlayer, IOffersC
@@ -77,7 +77,7 @@ index 353532a..8414573 100644
  		this.playerType = playerType;
  	}
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerSetting.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerSetting.java
-index 5ad0a62..384557c 100644
+index 5ad0a62fc..384557c6f 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerSetting.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerSetting.java
 @@ -38,6 +38,10 @@ public class PlayerSetting {
@@ -121,7 +121,7 @@ index 5ad0a62..384557c 100644
  	public String toString() {
  		return "PlayerSetting{" +
 diff --git a/jsettlers.logic/src/main/java/jsettlers/main/MultiplayerGame.java b/jsettlers.logic/src/main/java/jsettlers/main/MultiplayerGame.java
-index 779743f..4951097 100644
+index 779743f77..495109732 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/main/MultiplayerGame.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/main/MultiplayerGame.java
 @@ -150,9 +150,9 @@ public class MultiplayerGame {
@@ -148,7 +148,7 @@ index 779743f..4951097 100644
  		String myId = networkClient.getPlayerInfo().getId();
  		for (IMultiplayerSlot currSlot : slotList.getItems()) {
 diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
-index 6d58ca2..5d03de4 100644
+index 6d58ca23e..5d03de452 100644
 --- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
 +++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
 @@ -229,7 +229,7 @@ public class JoinGamePanel extends BackgroundPanel {
@@ -161,7 +161,7 @@ index 6d58ca2..5d03de4 100644
  							return new PlayerSetting();
  						}
 diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/slots/PlayerSlot.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/slots/PlayerSlot.java
-index 046b3b7..c1b6258 100644
+index 046b3b754..c1b62582a 100644
 --- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/slots/PlayerSlot.java
 +++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/slots/PlayerSlot.java
 @@ -211,6 +211,10 @@ public class PlayerSlot {

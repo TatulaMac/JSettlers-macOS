@@ -661,7 +661,7 @@ index 000000000..db6e8f117
 +	}
 +}
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 4f5d73d19..b0b431c96 100644
+index 7737e7875..e53aa6b12 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -644,3 +644,4 @@ hd-graphics-preparing = Zvětšuji původní grafiku (jen poprvé) ...
@@ -670,7 +670,7 @@ index 4f5d73d19..b0b431c96 100644
  building_free_settlers = Volní osadníci: %d
 +production_statistics_unit = ks/min
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 621c77e87..b347262d6 100644
+index 9556b6e78..7f75eb257 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -650,3 +650,4 @@ hd-graphics-preparing = Enlarging the original graphics (only the first time) ..

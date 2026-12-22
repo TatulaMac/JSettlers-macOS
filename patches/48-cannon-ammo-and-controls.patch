@@ -172,7 +172,7 @@ index 74a2c62de..54455fcbc 100644
  
  	public static void addRowsToPanel(UIPanel panel, ISelectionSet selection, EMovableType[] types) {
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index d3f5ec8c1..4f5d73d19 100644
+index 46d7ecca5..7737e7875 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -403,6 +403,8 @@ movable_SAWMILLER = Pilař
@@ -198,7 +198,7 @@ index d153a7026..edae8217f 100644
  movable_MINER = Minenarbeiter
  movable_FISHERMAN = Fischer
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index f92b8fcaf..621c77e87 100644
+index 599e1a5d9..9556b6e78 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -409,6 +409,8 @@ movable_SAWMILLER = Sawmiller

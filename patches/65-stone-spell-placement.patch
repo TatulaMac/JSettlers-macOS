@@ -1,0 +1,55 @@
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index c4de073d4..39f4487c7 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -685,7 +685,7 @@ public final class MainGrid implements Serializable {
+ 					return isMapObjectCuttable(x, y, EMapObjectType.HIVE_HARVESTABLE) && hasSamePlayer(x, y, pathCalculable) && !isMarked(x, y);
+ 
+ 				case SUMMON_STONE:
+-					return true; // not actually a search
++					return isStoneSummonable(x, y); // not actually a search, but the spell must only place stones where they do no harm
+ 				case CUTTABLE_STONE:
+ 					return y + 1 < height && x - 1 > 0 && isMapObjectCuttable(x - 1, y + 1, EMapObjectType.STONE)
+ 						&& hasSamePlayer(x, y, pathCalculable) && !isMarked(x, y);
+@@ -811,6 +811,41 @@ public final class MainGrid implements Serializable {
+ 			return landscapeGrid.getLandscapeTypeAt(x, y).isGrass() && !flagsGrid.isProtected(x, y) && !hasBlockedNeighbor((short) x, (short) y);
+ 		}
+ 
++		/**
++		 * Landscapes on which the stone spell may place a stone: normal flat ground only. Never on mountains (the stone would lie on a mine), in water,
++		 * rivers, swamps, snow or on roads.
++		 */
++		private final java.util.Set<ELandscapeType> stoneSummonLandscapes = java.util.EnumSet.of(ELandscapeType.GRASS, ELandscapeType.FLATTENED,
++				ELandscapeType.DRY_GRASS, ELandscapeType.DESERT, ELandscapeType.EARTH, ELandscapeType.DRY_EARTH, ELandscapeType.SAND,
++				ELandscapeType.FLATTENED_DESERT, ELandscapeType.SHARP_FLATTENED_DESERT);
++
++		/**
++		 * Checks if the stone spell may place a stone at the given position. The tile must be flat free ground (see {@link #stoneSummonLandscapes}), not
++		 * protected or marked, without a unit, building, flag, tree, plant, stone or pile of goods on it, and none of its neighbours may be blocked, so
++		 * that a stone never closes a gap or the door of a building.
++		 */
++		final boolean isStoneSummonable(int x, int y) {
++			if (!isInBounds(x, y) || !stoneSummonLandscapes.contains(landscapeGrid.getLandscapeTypeAt(x, y))) {
++				return false;
++			}
++			if (flagsGrid.isBlocked(x, y) || flagsGrid.isProtected(x, y) || flagsGrid.isMarked(x, y) || movableGrid.getMovableAt(x, y) != null) {
++				return false;
++			}
++			if (hasProtectedNeighbor(x, y) || hasBlockedNeighbor((short) x, (short) y)) {
++				return false;
++			}
++			return !objectsGrid.hasMapObjectType(x, y,
++					EMapObjectType.TREE_GROWING, EMapObjectType.TREE_ADULT, EMapObjectType.TREE_DEAD, EMapObjectType.TREE_BURNING,
++					EMapObjectType.CORN_GROWING, EMapObjectType.CORN_ADULT, EMapObjectType.CORN_DEAD,
++					EMapObjectType.WINE_GROWING, EMapObjectType.WINE_HARVESTABLE, EMapObjectType.WINE_DEAD,
++					EMapObjectType.RICE_GROWING, EMapObjectType.RICE_HARVESTABLE, EMapObjectType.RICE_DEAD,
++					EMapObjectType.HIVE_EMPTY, EMapObjectType.HIVE_GROWING, EMapObjectType.HIVE_HARVESTABLE,
++					EMapObjectType.STONE, EMapObjectType.CUT_OFF_STONE, EMapObjectType.STACK_OBJECT, EMapObjectType.MANNA_BOWL,
++					EMapObjectType.BUILDING, EMapObjectType.PLACEMENT_BUILDING, EMapObjectType.FLAG_DOOR, EMapObjectType.FLAG_ROOF,
++					EMapObjectType.BUILDINGSITE_SIGN, EMapObjectType.BUILDINGSITE_POST, EMapObjectType.CONSTRUCTION_MARK,
++					EMapObjectType.DOCK, EMapObjectType.MAP_BLOCKING_DECORATION);
++		}
++
+ 		private boolean hasBlockedNeighbor(short x, short y) {
+ 			return !MapNeighboursArea.stream(x, y).iterate((currX, currY) -> isInBounds(currX, currY) && !flagsGrid.isBlocked(currX, currY));
+ 		}

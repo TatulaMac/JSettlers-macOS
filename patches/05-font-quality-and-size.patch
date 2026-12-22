@@ -1,33 +1,99 @@
+diff --git a/go.graphics.swing/src/main/glsl/go/graphics/swing/gl/unified.frag b/go.graphics.swing/src/main/glsl/go/graphics/swing/gl/unified.frag
+index 383ffc763..2ccf2da64 100644
+--- a/go.graphics.swing/src/main/glsl/go/graphics/swing/gl/unified.frag
++++ b/go.graphics.swing/src/main/glsl/go/graphics/swing/gl/unified.frag
+@@ -26,7 +26,7 @@ void main() {
+ 			tex_color = texture2D(texHandle, frag_texcoord);
+ 		}
+ 
+-		bool image_fence = mode>0;
++		bool image_fence = mode>0 || mode==-1; // -1: text (EUnifiedMode.TEXT)
+ 		bool torso_fence = mode>1 && !progress_fence;
+ 		bool shadow_fence = abs(float(mode))>2.0 && !progress_fence;
+ 
+@@ -44,7 +44,8 @@ void main() {
+ 		}
+ 	}
+ 
+-	if(fragColor.a < 0.5) discard;
++	// texts keep the half transparent pixels at the edges of the letters, the other images drop them
++	if(fragColor.a < (mode==-1 ? 0.01 : 0.5)) discard;
+ 
+ 	fragColor.rgb *= color[4];
+ 
+diff --git a/go.graphics.swing/src/main/glsl/go/graphics/swing/gl33/unified.frag b/go.graphics.swing/src/main/glsl/go/graphics/swing/gl33/unified.frag
+index 028ea16eb..14d760ef3 100644
+--- a/go.graphics.swing/src/main/glsl/go/graphics/swing/gl33/unified.frag
++++ b/go.graphics.swing/src/main/glsl/go/graphics/swing/gl33/unified.frag
+@@ -27,7 +27,7 @@ void main() {
+ 			tex_color = texture(texHandle, frag_texcoord);
+ 		}
+ 
+-		bool image_fence = mode>0;
++		bool image_fence = mode>0 || mode==-1; // -1: text (EUnifiedMode.TEXT)
+ 		bool torso_fence = mode>1 && !progress_fence;
+ 		bool shadow_fence = abs(float(mode))>2.0 && !progress_fence;
+ 
+@@ -45,7 +45,8 @@ void main() {
+ 		}
+ 	}
+ 
+-	if(fragColor.a < 0.5) discard;
++	// texts keep the half transparent pixels at the edges of the letters, the other images drop them
++	if(fragColor.a < (mode==-1 ? 0.01 : 0.5)) discard;
+ 
+ 	fragColor.rgb *= color[4];
+ 
+diff --git a/go.graphics.swing/src/main/glsl/go/graphics/swing/vulkan/unified.frag b/go.graphics.swing/src/main/glsl/go/graphics/swing/vulkan/unified.frag
+index 90e4d3a67..e36437018 100644
+--- a/go.graphics.swing/src/main/glsl/go/graphics/swing/vulkan/unified.frag
++++ b/go.graphics.swing/src/main/glsl/go/graphics/swing/vulkan/unified.frag
+@@ -40,7 +40,7 @@ void main() {
+             tex_color = texture(texHandle, frag_texcoord);
+         }
+ 
+-        bool image_fence = local.mode>0;
++        bool image_fence = local.mode>0 || local.mode==-1; // -1: text (EUnifiedMode.TEXT)
+         bool torso_fence = local.mode>1 && !progress_fence;
+         bool shadow_fence = abs(float(local.mode))>2.0 && !progress_fence;
+ 
+@@ -58,7 +58,8 @@ void main() {
+         }
+     }
+ 
+-    if(fragColor.a < 0.5) discard;
++    // texts keep the half transparent pixels at the edges of the letters, the other images drop them
++    if(fragColor.a < (local.mode==-1 ? 0.01 : 0.5)) discard;
+ 
+     fragColor.rgb *= local.intensity;
+ 
 diff --git a/go.graphics.swing/src/main/java/go/graphics/swing/text/LWJGLTextDrawer.java b/go.graphics.swing/src/main/java/go/graphics/swing/text/LWJGLTextDrawer.java
-index 54b6236..e6a75f0 100644
+index 54b623634..033bf8c77 100644
 --- a/go.graphics.swing/src/main/java/go/graphics/swing/text/LWJGLTextDrawer.java
 +++ b/go.graphics.swing/src/main/java/go/graphics/swing/text/LWJGLTextDrawer.java
-@@ -15,27 +15,74 @@
+@@ -15,8 +15,11 @@
  package go.graphics.swing.text;
  
  import go.graphics.GLDrawContext;
 +import go.graphics.Tweaks;
  import go.graphics.text.AbstractTextDrawer;
  import go.graphics.text.EFontSize;
++import go.graphics.text.NativeFont;
 +import go.graphics.text.TextDrawer;
  
  import java.awt.Color;
  import java.awt.Font;
- import java.awt.FontMetrics;
- import java.awt.Graphics2D;
-+import java.awt.GraphicsEnvironment;
+@@ -25,17 +28,47 @@ import java.awt.Graphics2D;
  import java.awt.RenderingHints;
  import java.awt.Toolkit;
  import java.awt.image.BufferedImage;
-+import java.util.Arrays;
 +import java.util.EnumMap;
-+import java.util.HashSet;
-+import java.util.Set;
  
  public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
  	private static final int DEFAULT_DPI = 96;
 -	private static final Font FONT = new Font("Arial", Font.PLAIN, TEXTURE_GENERATION_SIZE);
-+	private static final String FONT_FAMILY = chooseFontFamily();
++	/** The font of the whole game, see {@link NativeFont}. */
++	private static final String FONT_FAMILY = NativeFont.FAMILY;
 +
 +	/**
 +	 * Makes all texts bigger (or smaller). Setting "font-scale" (see {@link Tweaks}).
@@ -37,18 +103,6 @@ index 54b6236..e6a75f0 100644
 +	private final float guiScale;
 +	private final EnumMap<EFontSize, LWJGLTextDrawer> sizedAtlases = new EnumMap<>(EFontSize.class);
 +	private Font font;
-+
-+	/** Prefers the macOS system font look, falls back to Arial (and finally to the Java default sans serif font). */
-+	private static String chooseFontFamily() {
-+		try {
-+			Set<String> families = new HashSet<>(Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
-+			for (String family : new String[] {"Helvetica Neue", "Arial"}) {
-+				if (families.contains(family)) return family;
-+			}
-+		} catch (Throwable ignored) {
-+		}
-+		return Font.SANS_SERIF;
-+	}
  
  	/**
  	 * Creates a new text drawer.
@@ -79,7 +133,7 @@ index 54b6236..e6a75f0 100644
  	}
  
  	@Override
-@@ -51,14 +98,16 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
+@@ -51,14 +84,16 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
  		tmp_graph.setRenderingHint(
  				RenderingHints.KEY_TEXT_ANTIALIASING,
  				RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -98,32 +152,28 @@ index 54b6236..e6a75f0 100644
  			heightPerSize[i] = tmp_graph.getFontMetrics().getHeight();
  		}
  
-@@ -69,7 +118,23 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
+@@ -69,7 +104,19 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
  
  	@Override
  	protected int[] getRGB() {
 -		return pre_render.getRGB(0, 0, tex_width, tex_height, null, 0, tex_width);
 +		int[] pixels = pre_render.getRGB(0, 0, tex_width, tex_height, null, 0, tex_width);
-+		// The glyphs were drawn white on black. Convert them to white pixels whose alpha is derived from the brightness.
++		// The glyphs were drawn white on black. Convert them to white pixels whose alpha is the brightness (the coverage of the pixel by the glyph),
++		// so the edges of the letters are smooth like the texts of the system.
 +		//  - The game uploads textures as RGBA (red in the highest byte), not as ARGB like Java: so the color has to be packed as 0xRRGGBBAA.
 +		//    (Using ARGB mixes up the channels and gives a cyan fringe around the text.)
-+		//  - The shader discards every pixel with alpha < 0.5, so the soft edge of the glyphs is mapped to the alpha range 0.5-1.0 and very faint
-+		//    pixels are dropped. That gives smooth edges without a halo.
++		//  - Texts are drawn with the mode EUnifiedMode.TEXT, which keeps the half transparent pixels (other images drop every pixel with an
++		//    alpha below 0.5).
 +		for (int i = 0; i < pixels.length; i++) {
 +			int p = pixels[i];
 +			int coverage = (((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF)) / 3;
-+			if (coverage < 64) {
-+				pixels[i] = 0; // fully transparent pixels must be black, otherwise a box is drawn around every glyph
-+			} else {
-+				int alpha = 128 + (coverage - 64) * 127 / 191;
-+				pixels[i] = 0xFFFFFF00 | alpha;
-+			}
++			pixels[i] = coverage == 0 ? 0 : 0xFFFFFF00 | coverage; // fully transparent pixels must be black, otherwise a box is drawn around every glyph
 +		}
 +		return pixels;
  	}
  
  	private BufferedImage pre_render;
-@@ -77,13 +142,16 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
+@@ -77,13 +124,16 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
  
  	@Override
  	protected void setupBitmapDraw() {
@@ -142,9 +192,20 @@ index 54b6236..e6a75f0 100644
  	}
  
  	@Override
+diff --git a/go.graphics/src/main/java/go/graphics/EUnifiedMode.java b/go.graphics/src/main/java/go/graphics/EUnifiedMode.java
+index b20e4d725..c94a4985c 100644
+--- a/go.graphics/src/main/java/go/graphics/EUnifiedMode.java
++++ b/go.graphics/src/main/java/go/graphics/EUnifiedMode.java
+@@ -7,4 +7,6 @@ public class EUnifiedMode {
+ 	public static final int SETTLER_SHADOW = 3;
+ 	public static final int SHADOW_ONLY = -3;
+ 	public static final int PROGRESS = 4;
++	/** A text: like TEXTURE, but the half transparent pixels at the edges of the letters are kept (smooth texts). */
++	public static final int TEXT = -1;
+ }
 diff --git a/go.graphics/src/main/java/go/graphics/Tweaks.java b/go.graphics/src/main/java/go/graphics/Tweaks.java
 new file mode 100644
-index 0000000..20dc681
+index 000000000..20dc68197
 --- /dev/null
 +++ b/go.graphics/src/main/java/go/graphics/Tweaks.java
 @@ -0,0 +1,50 @@
@@ -199,7 +260,7 @@ index 0000000..20dc681
 +	}
 +}
 diff --git a/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java b/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
-index bba4f50..ca34e24 100644
+index bba4f5026..f295436a7 100644
 --- a/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
 +++ b/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
 @@ -63,7 +63,14 @@ public abstract class AbstractTextDrawer<T extends GLDrawContext> {
@@ -231,7 +292,7 @@ index bba4f50..ca34e24 100644
  		scalingFactor = guiScale <= 0.51f ? calculateScalingFactor() : guiScale;
  
  		int descent = init();
-@@ -183,7 +195,13 @@ public abstract class AbstractTextDrawer<T extends GLDrawContext> {
+@@ -183,13 +195,19 @@ public abstract class AbstractTextDrawer<T extends GLDrawContext> {
  		private final float lineHeight;
  
  		private SizedTextDrawer(EFontSize size) {
@@ -246,3 +307,72 @@ index bba4f50..ca34e24 100644
  			widthFactor = lineHeight/gentex_line_height;
  		}
  
+ 		private void drawChar(float x, float y, AbstractColor color, char c) {
+ 			geometry.offset = indexOf(c)*4;
+-			geometry.drawComplexQuad(EUnifiedMode.TEXTURE, x, y, 0, lineHeight, lineHeight, color, 1);
++			geometry.drawComplexQuad(EUnifiedMode.TEXT, x, y, 0, lineHeight, lineHeight, color, 1);
+ 			geometry.flush();
+ 		}
+ 
+diff --git a/go.graphics/src/main/java/go/graphics/text/NativeFont.java b/go.graphics/src/main/java/go/graphics/text/NativeFont.java
+new file mode 100644
+index 000000000..9f70ae91a
+--- /dev/null
++++ b/go.graphics/src/main/java/go/graphics/text/NativeFont.java
+@@ -0,0 +1,15 @@
++package go.graphics.text;
++
++/**
++ * The font of all texts of the game: the texts drawn in the game, the statistics window and the menus.
++ * <p>
++ * It is the logical sans serif font of Java, which is mapped to the font of the system (on macOS the font of the system user interface). The texts
++ * are rendered in the real pixel size of the screen, so they are sharp on Retina displays.
++ */
++public final class NativeFont {
++	/** The family name for {@code java.awt.Font} (the value of {@code Font.SANS_SERIF}). */
++	public static final String FAMILY = "SansSerif";
++
++	private NativeFont() {
++	}
++}
+diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/JSettlersLookAndFeel.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/JSettlersLookAndFeel.java
+index 9f4877e5b..26868e2dc 100644
+--- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/JSettlersLookAndFeel.java
++++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/JSettlersLookAndFeel.java
+@@ -96,6 +96,15 @@ public class JSettlersLookAndFeel {
+ 			UIManager.put("TabbedPane.foreground", UIDefaults.LABEL_TEXT_COLOR);
+ 			UIManager.put("TabbedPane.font", UIDefaults.FONT_SMALL);
+ 
++			// all other texts of the menus (lists, tables, check boxes, ...) use the font of the game too, in their own size and style
++			for (Object key : java.util.Collections.list(UIManager.getLookAndFeelDefaults().keys())) {
++				Object value = UIManager.get(key);
++				if (value instanceof javax.swing.plaf.FontUIResource && !"TabbedPane.font".equals(key)) {
++					java.awt.Font font = (java.awt.Font) value;
++					UIManager.put(key, new javax.swing.plaf.FontUIResource(go.graphics.text.NativeFont.FAMILY, font.getStyle(), font.getSize()));
++				}
++			}
++
+ 			Object[] uiFactories = {
+ 					"ScrollBarUI", ScrollbarUiFactory.class.getName(),
+ 					"BackgroundPanelUI", BackgroundPanelUiFactory.class.getName(),
+diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/ui/UIDefaults.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/ui/UIDefaults.java
+index 4d7e3c83a..f9d933fec 100644
+--- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/ui/UIDefaults.java
++++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/ui/UIDefaults.java
+@@ -48,13 +48,13 @@ public final class UIDefaults {
+ 	/**
+ 	 * Default font
+ 	 */
+-	public static final Font FONT = new Font("Sans", Font.BOLD, 14);
+-	public static final Font FONT_SMALL = new Font("Sans", Font.PLAIN, 10);
++	public static final Font FONT = new Font(go.graphics.text.NativeFont.FAMILY, Font.BOLD, 14);
++	public static final Font FONT_SMALL = new Font(go.graphics.text.NativeFont.FAMILY, Font.PLAIN, 10);
+ 
+ 	/**
+ 	 * Default font
+ 	 */
+-	public static final Font FONT_PLAIN = new Font("Sans", Font.PLAIN, 14);
++	public static final Font FONT_PLAIN = new Font(go.graphics.text.NativeFont.FAMILY, Font.PLAIN, 14);
+ 
+ 	/**
+ 	 * Half transparent black

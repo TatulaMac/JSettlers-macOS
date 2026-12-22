@@ -1,5 +1,5 @@
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/MageMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/MageMovable.java
-index fdf4a7f..4101fc3 100644
+index fdf4a7ff6..4101fc340 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/MageMovable.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/MageMovable.java
 @@ -2,6 +2,7 @@ package jsettlers.logic.movable.military;

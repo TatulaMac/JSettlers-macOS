@@ -1,5 +1,5 @@
 diff --git a/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java b/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
-index ca34e246f..82fc46d6e 100644
+index f295436a7..149424cf7 100644
 --- a/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
 +++ b/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
 @@ -49,6 +49,13 @@ public abstract class AbstractTextDrawer<T extends GLDrawContext> {
@@ -116,7 +116,7 @@ index 430954e5e..f3735f562 100644
  	 * 
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 new file mode 100644
-index 000000000..85c0b1d5e
+index 000000000..908121613
 --- /dev/null
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -0,0 +1,614 @@

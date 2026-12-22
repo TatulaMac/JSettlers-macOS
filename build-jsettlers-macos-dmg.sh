@@ -10,8 +10,8 @@
 #
 # What the script needs: a Mac with Apple Silicon, git, JDK 17 (brew install --cask temurin@17) and an internet
 # connection (Gradle downloads the dependencies). The results are placed in:
-#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.7-alpha-arm64.dmg       (the app, this is what users download)
-#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.7-alpha-source.zip      (complete, already patched source code)
+#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.8-alpha-arm64.dmg       (the app, this is what users download)
+#     ~/JSettlers-build/dist/JSettlers-macOS-v0.6.8-alpha-source.zip      (complete, already patched source code)
 #
 # How it works: it downloads the upstream source code (https://github.com/paulwedeck/settlers-remake, the state of
 # pull request #92 "Apple Silicon support", commit 47d1d4e), applies the patches embedded below (the same patches
@@ -19,7 +19,7 @@
 #
 set -euo pipefail
 
-RELEASE_VERSION="0.6.7-alpha"   # shown in the game (window title and top right corner) and used in the file names
+RELEASE_VERSION="0.6.8-alpha"   # shown in the game (window title and top right corner) and used in the file names
 
 say() { printf '\n==> %s\n' "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
@@ -83,7 +83,8 @@ find . -name CommitInfo.java -path "*generated*" -delete   # make sure the label
 # 02 End of game: AI players show their type (e.g. AI_VERY_HARD) and human players their name instead of "HUMAN".
 # 03 Spell "Gifts of the gods": mana was spent but often nothing appeared.
 # 04 Soldiers no longer run across the map after every foreign geologist/pioneer/thief (only within 3 fields).
-# 05 Text: 50 % bigger (setting font-scale), sharp glyphs rendered in their final size, no coloured fringe.
+# 05 Text: the native font of the system in the whole game (in-game texts, statistics window, menus), rendered in the real pixel size
+#    (sharp on Retina) with smooth edges (texts keep their half transparent edge pixels); in-game texts 50 % bigger (setting font-scale).
 # 06 Build menu: hovering over a building shows its cost.
 # 07 Tooltips are placed next to the mouse cursor (settings tooltip-offset-x/y).
 # 08 Messages: readable texts, new messages ("no soldier available", "tool missing", "no free settler"), colours, click on a message jumps to its place.
@@ -155,7 +156,7 @@ say "Applying the patches"
 mkdir -p "$WORK/patches"
 cat > "$WORK/patches/01-lan-multiplayer-broadcast.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.network/src/main/java/jsettlers/network/server/lan/LanServerBroadcastThread.java b/jsettlers.network/src/main/java/jsettlers/network/server/lan/LanServerBroadcastThread.java
-index b4e6d4d..65f0eb3 100644
+index b4e6d4d40..65f0eb33a 100644
 --- a/jsettlers.network/src/main/java/jsettlers/network/server/lan/LanServerBroadcastThread.java
 +++ b/jsettlers.network/src/main/java/jsettlers/network/server/lan/LanServerBroadcastThread.java
 @@ -17,8 +17,15 @@ package jsettlers.network.server.lan;
@@ -306,7 +307,7 @@ index b4e6d4d..65f0eb3 100644
 PATCH_EOF
 cat > "$WORK/patches/02-endgame-player-names.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java
-index c44dcf1..e5aeb11 100644
+index c44dcf130..e5aeb1111 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java
 @@ -99,6 +99,8 @@ public final class PartitionsGrid implements Serializable, IScheduledTimerable {
@@ -328,7 +329,7 @@ index c44dcf1..e5aeb11 100644
  			}
  		}
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java
-index 5ebe08a..a6565c3 100644
+index 5ebe08a0a..a6565c3b4 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java
 @@ -50,7 +50,11 @@ public class EndgameStatistic implements IEndgameStatistic, Serializable {
@@ -345,7 +346,7 @@ index 5ebe08a..a6565c3 100644
  
  	@Override
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
-index 353532a..8414573 100644
+index 353532a05..841457318 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
 @@ -55,6 +55,8 @@ public class Player implements Serializable, IMessenger, IInGamePlayer, IOffersC
@@ -384,7 +385,7 @@ index 353532a..8414573 100644
  		this.playerType = playerType;
  	}
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerSetting.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerSetting.java
-index 5ad0a62..384557c 100644
+index 5ad0a62fc..384557c6f 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerSetting.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerSetting.java
 @@ -38,6 +38,10 @@ public class PlayerSetting {
@@ -428,7 +429,7 @@ index 5ad0a62..384557c 100644
  	public String toString() {
  		return "PlayerSetting{" +
 diff --git a/jsettlers.logic/src/main/java/jsettlers/main/MultiplayerGame.java b/jsettlers.logic/src/main/java/jsettlers/main/MultiplayerGame.java
-index 779743f..4951097 100644
+index 779743f77..495109732 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/main/MultiplayerGame.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/main/MultiplayerGame.java
 @@ -150,9 +150,9 @@ public class MultiplayerGame {
@@ -455,7 +456,7 @@ index 779743f..4951097 100644
  		String myId = networkClient.getPlayerInfo().getId();
  		for (IMultiplayerSlot currSlot : slotList.getItems()) {
 diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
-index 6d58ca2..5d03de4 100644
+index 6d58ca23e..5d03de452 100644
 --- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
 +++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
 @@ -229,7 +229,7 @@ public class JoinGamePanel extends BackgroundPanel {
@@ -468,7 +469,7 @@ index 6d58ca2..5d03de4 100644
  							return new PlayerSetting();
  						}
 diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/slots/PlayerSlot.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/slots/PlayerSlot.java
-index 046b3b7..c1b6258 100644
+index 046b3b754..c1b62582a 100644
 --- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/slots/PlayerSlot.java
 +++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/slots/PlayerSlot.java
 @@ -211,6 +211,10 @@ public class PlayerSlot {
@@ -485,7 +486,7 @@ index 046b3b7..c1b6258 100644
 PATCH_EOF
 cat > "$WORK/patches/03-gifts-of-the-gods-spell.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/MageMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/MageMovable.java
-index fdf4a7f..4101fc3 100644
+index fdf4a7ff6..4101fc340 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/MageMovable.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/MageMovable.java
 @@ -2,6 +2,7 @@ package jsettlers.logic.movable.military;
@@ -529,7 +530,7 @@ index fdf4a7f..4101fc3 100644
 PATCH_EOF
 cat > "$WORK/patches/04-soldiers-ignore-far-civilians.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/constants/Constants.java b/jsettlers.logic/src/main/java/jsettlers/logic/constants/Constants.java
-index bb3445a..a4183dc 100644
+index bb3445a5a..a4183dc66 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/constants/Constants.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/constants/Constants.java
 @@ -56,6 +56,12 @@ public final class Constants {
@@ -546,7 +547,7 @@ index bb3445a..a4183dc 100644
  
  	public static final short PIKEMAN_ATTACK_RADIUS = 2;
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
-index e8a6b18..1cfd28c 100644
+index e8a6b185a..1cfd28c65 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 @@ -1578,15 +1578,22 @@ public final class MainGrid implements Serializable {
@@ -590,36 +591,102 @@ index e8a6b18..1cfd28c 100644
  					result = attackable;
 PATCH_EOF
 cat > "$WORK/patches/05-font-quality-and-size.patch" <<'PATCH_EOF'
+diff --git a/go.graphics.swing/src/main/glsl/go/graphics/swing/gl/unified.frag b/go.graphics.swing/src/main/glsl/go/graphics/swing/gl/unified.frag
+index 383ffc763..2ccf2da64 100644
+--- a/go.graphics.swing/src/main/glsl/go/graphics/swing/gl/unified.frag
++++ b/go.graphics.swing/src/main/glsl/go/graphics/swing/gl/unified.frag
+@@ -26,7 +26,7 @@ void main() {
+ 			tex_color = texture2D(texHandle, frag_texcoord);
+ 		}
+ 
+-		bool image_fence = mode>0;
++		bool image_fence = mode>0 || mode==-1; // -1: text (EUnifiedMode.TEXT)
+ 		bool torso_fence = mode>1 && !progress_fence;
+ 		bool shadow_fence = abs(float(mode))>2.0 && !progress_fence;
+ 
+@@ -44,7 +44,8 @@ void main() {
+ 		}
+ 	}
+ 
+-	if(fragColor.a < 0.5) discard;
++	// texts keep the half transparent pixels at the edges of the letters, the other images drop them
++	if(fragColor.a < (mode==-1 ? 0.01 : 0.5)) discard;
+ 
+ 	fragColor.rgb *= color[4];
+ 
+diff --git a/go.graphics.swing/src/main/glsl/go/graphics/swing/gl33/unified.frag b/go.graphics.swing/src/main/glsl/go/graphics/swing/gl33/unified.frag
+index 028ea16eb..14d760ef3 100644
+--- a/go.graphics.swing/src/main/glsl/go/graphics/swing/gl33/unified.frag
++++ b/go.graphics.swing/src/main/glsl/go/graphics/swing/gl33/unified.frag
+@@ -27,7 +27,7 @@ void main() {
+ 			tex_color = texture(texHandle, frag_texcoord);
+ 		}
+ 
+-		bool image_fence = mode>0;
++		bool image_fence = mode>0 || mode==-1; // -1: text (EUnifiedMode.TEXT)
+ 		bool torso_fence = mode>1 && !progress_fence;
+ 		bool shadow_fence = abs(float(mode))>2.0 && !progress_fence;
+ 
+@@ -45,7 +45,8 @@ void main() {
+ 		}
+ 	}
+ 
+-	if(fragColor.a < 0.5) discard;
++	// texts keep the half transparent pixels at the edges of the letters, the other images drop them
++	if(fragColor.a < (mode==-1 ? 0.01 : 0.5)) discard;
+ 
+ 	fragColor.rgb *= color[4];
+ 
+diff --git a/go.graphics.swing/src/main/glsl/go/graphics/swing/vulkan/unified.frag b/go.graphics.swing/src/main/glsl/go/graphics/swing/vulkan/unified.frag
+index 90e4d3a67..e36437018 100644
+--- a/go.graphics.swing/src/main/glsl/go/graphics/swing/vulkan/unified.frag
++++ b/go.graphics.swing/src/main/glsl/go/graphics/swing/vulkan/unified.frag
+@@ -40,7 +40,7 @@ void main() {
+             tex_color = texture(texHandle, frag_texcoord);
+         }
+ 
+-        bool image_fence = local.mode>0;
++        bool image_fence = local.mode>0 || local.mode==-1; // -1: text (EUnifiedMode.TEXT)
+         bool torso_fence = local.mode>1 && !progress_fence;
+         bool shadow_fence = abs(float(local.mode))>2.0 && !progress_fence;
+ 
+@@ -58,7 +58,8 @@ void main() {
+         }
+     }
+ 
+-    if(fragColor.a < 0.5) discard;
++    // texts keep the half transparent pixels at the edges of the letters, the other images drop them
++    if(fragColor.a < (local.mode==-1 ? 0.01 : 0.5)) discard;
+ 
+     fragColor.rgb *= local.intensity;
+ 
 diff --git a/go.graphics.swing/src/main/java/go/graphics/swing/text/LWJGLTextDrawer.java b/go.graphics.swing/src/main/java/go/graphics/swing/text/LWJGLTextDrawer.java
-index 54b6236..e6a75f0 100644
+index 54b623634..033bf8c77 100644
 --- a/go.graphics.swing/src/main/java/go/graphics/swing/text/LWJGLTextDrawer.java
 +++ b/go.graphics.swing/src/main/java/go/graphics/swing/text/LWJGLTextDrawer.java
-@@ -15,27 +15,74 @@
+@@ -15,8 +15,11 @@
  package go.graphics.swing.text;
  
  import go.graphics.GLDrawContext;
 +import go.graphics.Tweaks;
  import go.graphics.text.AbstractTextDrawer;
  import go.graphics.text.EFontSize;
++import go.graphics.text.NativeFont;
 +import go.graphics.text.TextDrawer;
  
  import java.awt.Color;
  import java.awt.Font;
- import java.awt.FontMetrics;
- import java.awt.Graphics2D;
-+import java.awt.GraphicsEnvironment;
+@@ -25,17 +28,47 @@ import java.awt.Graphics2D;
  import java.awt.RenderingHints;
  import java.awt.Toolkit;
  import java.awt.image.BufferedImage;
-+import java.util.Arrays;
 +import java.util.EnumMap;
-+import java.util.HashSet;
-+import java.util.Set;
  
  public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
  	private static final int DEFAULT_DPI = 96;
 -	private static final Font FONT = new Font("Arial", Font.PLAIN, TEXTURE_GENERATION_SIZE);
-+	private static final String FONT_FAMILY = chooseFontFamily();
++	/** The font of the whole game, see {@link NativeFont}. */
++	private static final String FONT_FAMILY = NativeFont.FAMILY;
 +
 +	/**
 +	 * Makes all texts bigger (or smaller). Setting "font-scale" (see {@link Tweaks}).
@@ -629,18 +696,6 @@ index 54b6236..e6a75f0 100644
 +	private final float guiScale;
 +	private final EnumMap<EFontSize, LWJGLTextDrawer> sizedAtlases = new EnumMap<>(EFontSize.class);
 +	private Font font;
-+
-+	/** Prefers the macOS system font look, falls back to Arial (and finally to the Java default sans serif font). */
-+	private static String chooseFontFamily() {
-+		try {
-+			Set<String> families = new HashSet<>(Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
-+			for (String family : new String[] {"Helvetica Neue", "Arial"}) {
-+				if (families.contains(family)) return family;
-+			}
-+		} catch (Throwable ignored) {
-+		}
-+		return Font.SANS_SERIF;
-+	}
  
  	/**
  	 * Creates a new text drawer.
@@ -671,7 +726,7 @@ index 54b6236..e6a75f0 100644
  	}
  
  	@Override
-@@ -51,14 +98,16 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
+@@ -51,14 +84,16 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
  		tmp_graph.setRenderingHint(
  				RenderingHints.KEY_TEXT_ANTIALIASING,
  				RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -690,32 +745,28 @@ index 54b6236..e6a75f0 100644
  			heightPerSize[i] = tmp_graph.getFontMetrics().getHeight();
  		}
  
-@@ -69,7 +118,23 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
+@@ -69,7 +104,19 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
  
  	@Override
  	protected int[] getRGB() {
 -		return pre_render.getRGB(0, 0, tex_width, tex_height, null, 0, tex_width);
 +		int[] pixels = pre_render.getRGB(0, 0, tex_width, tex_height, null, 0, tex_width);
-+		// The glyphs were drawn white on black. Convert them to white pixels whose alpha is derived from the brightness.
++		// The glyphs were drawn white on black. Convert them to white pixels whose alpha is the brightness (the coverage of the pixel by the glyph),
++		// so the edges of the letters are smooth like the texts of the system.
 +		//  - The game uploads textures as RGBA (red in the highest byte), not as ARGB like Java: so the color has to be packed as 0xRRGGBBAA.
 +		//    (Using ARGB mixes up the channels and gives a cyan fringe around the text.)
-+		//  - The shader discards every pixel with alpha < 0.5, so the soft edge of the glyphs is mapped to the alpha range 0.5-1.0 and very faint
-+		//    pixels are dropped. That gives smooth edges without a halo.
++		//  - Texts are drawn with the mode EUnifiedMode.TEXT, which keeps the half transparent pixels (other images drop every pixel with an
++		//    alpha below 0.5).
 +		for (int i = 0; i < pixels.length; i++) {
 +			int p = pixels[i];
 +			int coverage = (((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF)) / 3;
-+			if (coverage < 64) {
-+				pixels[i] = 0; // fully transparent pixels must be black, otherwise a box is drawn around every glyph
-+			} else {
-+				int alpha = 128 + (coverage - 64) * 127 / 191;
-+				pixels[i] = 0xFFFFFF00 | alpha;
-+			}
++			pixels[i] = coverage == 0 ? 0 : 0xFFFFFF00 | coverage; // fully transparent pixels must be black, otherwise a box is drawn around every glyph
 +		}
 +		return pixels;
  	}
  
  	private BufferedImage pre_render;
-@@ -77,13 +142,16 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
+@@ -77,13 +124,16 @@ public final class LWJGLTextDrawer extends AbstractTextDrawer<GLDrawContext> {
  
  	@Override
  	protected void setupBitmapDraw() {
@@ -734,9 +785,20 @@ index 54b6236..e6a75f0 100644
  	}
  
  	@Override
+diff --git a/go.graphics/src/main/java/go/graphics/EUnifiedMode.java b/go.graphics/src/main/java/go/graphics/EUnifiedMode.java
+index b20e4d725..c94a4985c 100644
+--- a/go.graphics/src/main/java/go/graphics/EUnifiedMode.java
++++ b/go.graphics/src/main/java/go/graphics/EUnifiedMode.java
+@@ -7,4 +7,6 @@ public class EUnifiedMode {
+ 	public static final int SETTLER_SHADOW = 3;
+ 	public static final int SHADOW_ONLY = -3;
+ 	public static final int PROGRESS = 4;
++	/** A text: like TEXTURE, but the half transparent pixels at the edges of the letters are kept (smooth texts). */
++	public static final int TEXT = -1;
+ }
 diff --git a/go.graphics/src/main/java/go/graphics/Tweaks.java b/go.graphics/src/main/java/go/graphics/Tweaks.java
 new file mode 100644
-index 0000000..20dc681
+index 000000000..20dc68197
 --- /dev/null
 +++ b/go.graphics/src/main/java/go/graphics/Tweaks.java
 @@ -0,0 +1,50 @@
@@ -791,7 +853,7 @@ index 0000000..20dc681
 +	}
 +}
 diff --git a/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java b/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
-index bba4f50..ca34e24 100644
+index bba4f5026..f295436a7 100644
 --- a/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
 +++ b/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
 @@ -63,7 +63,14 @@ public abstract class AbstractTextDrawer<T extends GLDrawContext> {
@@ -823,7 +885,7 @@ index bba4f50..ca34e24 100644
  		scalingFactor = guiScale <= 0.51f ? calculateScalingFactor() : guiScale;
  
  		int descent = init();
-@@ -183,7 +195,13 @@ public abstract class AbstractTextDrawer<T extends GLDrawContext> {
+@@ -183,13 +195,19 @@ public abstract class AbstractTextDrawer<T extends GLDrawContext> {
  		private final float lineHeight;
  
  		private SizedTextDrawer(EFontSize size) {
@@ -838,10 +900,79 @@ index bba4f50..ca34e24 100644
  			widthFactor = lineHeight/gentex_line_height;
  		}
  
+ 		private void drawChar(float x, float y, AbstractColor color, char c) {
+ 			geometry.offset = indexOf(c)*4;
+-			geometry.drawComplexQuad(EUnifiedMode.TEXTURE, x, y, 0, lineHeight, lineHeight, color, 1);
++			geometry.drawComplexQuad(EUnifiedMode.TEXT, x, y, 0, lineHeight, lineHeight, color, 1);
+ 			geometry.flush();
+ 		}
+ 
+diff --git a/go.graphics/src/main/java/go/graphics/text/NativeFont.java b/go.graphics/src/main/java/go/graphics/text/NativeFont.java
+new file mode 100644
+index 000000000..9f70ae91a
+--- /dev/null
++++ b/go.graphics/src/main/java/go/graphics/text/NativeFont.java
+@@ -0,0 +1,15 @@
++package go.graphics.text;
++
++/**
++ * The font of all texts of the game: the texts drawn in the game, the statistics window and the menus.
++ * <p>
++ * It is the logical sans serif font of Java, which is mapped to the font of the system (on macOS the font of the system user interface). The texts
++ * are rendered in the real pixel size of the screen, so they are sharp on Retina displays.
++ */
++public final class NativeFont {
++	/** The family name for {@code java.awt.Font} (the value of {@code Font.SANS_SERIF}). */
++	public static final String FAMILY = "SansSerif";
++
++	private NativeFont() {
++	}
++}
+diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/JSettlersLookAndFeel.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/JSettlersLookAndFeel.java
+index 9f4877e5b..26868e2dc 100644
+--- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/JSettlersLookAndFeel.java
++++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/JSettlersLookAndFeel.java
+@@ -96,6 +96,15 @@ public class JSettlersLookAndFeel {
+ 			UIManager.put("TabbedPane.foreground", UIDefaults.LABEL_TEXT_COLOR);
+ 			UIManager.put("TabbedPane.font", UIDefaults.FONT_SMALL);
+ 
++			// all other texts of the menus (lists, tables, check boxes, ...) use the font of the game too, in their own size and style
++			for (Object key : java.util.Collections.list(UIManager.getLookAndFeelDefaults().keys())) {
++				Object value = UIManager.get(key);
++				if (value instanceof javax.swing.plaf.FontUIResource && !"TabbedPane.font".equals(key)) {
++					java.awt.Font font = (java.awt.Font) value;
++					UIManager.put(key, new javax.swing.plaf.FontUIResource(go.graphics.text.NativeFont.FAMILY, font.getStyle(), font.getSize()));
++				}
++			}
++
+ 			Object[] uiFactories = {
+ 					"ScrollBarUI", ScrollbarUiFactory.class.getName(),
+ 					"BackgroundPanelUI", BackgroundPanelUiFactory.class.getName(),
+diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/ui/UIDefaults.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/ui/UIDefaults.java
+index 4d7e3c83a..f9d933fec 100644
+--- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/ui/UIDefaults.java
++++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/lookandfeel/ui/UIDefaults.java
+@@ -48,13 +48,13 @@ public final class UIDefaults {
+ 	/**
+ 	 * Default font
+ 	 */
+-	public static final Font FONT = new Font("Sans", Font.BOLD, 14);
+-	public static final Font FONT_SMALL = new Font("Sans", Font.PLAIN, 10);
++	public static final Font FONT = new Font(go.graphics.text.NativeFont.FAMILY, Font.BOLD, 14);
++	public static final Font FONT_SMALL = new Font(go.graphics.text.NativeFont.FAMILY, Font.PLAIN, 10);
+ 
+ 	/**
+ 	 * Default font
+ 	 */
+-	public static final Font FONT_PLAIN = new Font("Sans", Font.PLAIN, 14);
++	public static final Font FONT_PLAIN = new Font(go.graphics.text.NativeFont.FAMILY, Font.PLAIN, 14);
+ 
+ 	/**
+ 	 * Half transparent black
 PATCH_EOF
 cat > "$WORK/patches/06-building-cost-tooltip.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingButton.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingButton.java
-index 75e420c..0df42f1 100644
+index 75e420ccb..0df42f11c 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingButton.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/buildings/BuildingButton.java
 @@ -17,7 +17,12 @@ package jsettlers.graphics.map.controls.original.panel.content.buildings;
@@ -899,7 +1030,7 @@ index 75e420c..0df42f1 100644
  	public void drawAt(GLDrawContext gl) {
  		drawBackground(gl);
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/warriors/WarriorsPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/warriors/WarriorsPanel.java
-index 8f0f6d4..fc879d9 100644
+index 8f0f6d4ab..fc879d943 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/warriors/WarriorsPanel.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/content/settlers/warriors/WarriorsPanel.java
 @@ -184,6 +184,9 @@ public class WarriorsPanel extends AbstractContentProvider {
@@ -915,7 +1046,7 @@ index 8f0f6d4..fc879d9 100644
 PATCH_EOF
 cat > "$WORK/patches/07-tooltip-position.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-index 25b8621..247a98c 100644
+index 25b8621df..247a98ccd 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 @@ -23,6 +23,7 @@ import java.util.Optional;
@@ -1452,7 +1583,7 @@ index 3a9b1b99d..d1fd4121a 100644
 PATCH_EOF
 cat > "$WORK/patches/09-messages-layout-and-settings-file.patch" <<'PATCH_EOF'
 diff --git a/go.graphics/src/main/java/go/graphics/Tweaks.java b/go.graphics/src/main/java/go/graphics/Tweaks.java
-index 20dc681..50ff443 100644
+index 20dc68197..50ff4431a 100644
 --- a/go.graphics/src/main/java/go/graphics/Tweaks.java
 +++ b/go.graphics/src/main/java/go/graphics/Tweaks.java
 @@ -2,8 +2,12 @@ package go.graphics;
@@ -1524,7 +1655,7 @@ index 20dc681..50ff443 100644
  		} catch (NumberFormatException ignored) {
  		}
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-index 2d680b6..53ce710 100644
+index 74208c013..dc6999f65 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 @@ -164,7 +164,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
@@ -1546,7 +1677,7 @@ index 2d680b6..53ce710 100644
  	}
  
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
-index 7b18afe..c33bda9 100644
+index 7b18afe1d..c33bda95f 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
 @@ -183,7 +183,8 @@ public class OriginalControls implements IControls {
@@ -1560,7 +1691,7 @@ index 7b18afe..c33bda9 100644
  
  	@Override
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
-index d81dc28..3b73e13 100644
+index d81dc280a..3b73e13d5 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
 @@ -67,8 +67,8 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
@@ -1577,7 +1708,7 @@ index d81dc28..3b73e13 100644
 PATCH_EOF
 cat > "$WORK/patches/10-game-speed-and-fps-limit.patch" <<'PATCH_EOF'
 diff --git a/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/JOGLContextCreator.java b/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/JOGLContextCreator.java
-index 748f9b7..b49aaba 100644
+index 748f9b76b..b49aaba2d 100644
 --- a/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/JOGLContextCreator.java
 +++ b/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/JOGLContextCreator.java
 @@ -14,6 +14,10 @@
@@ -1664,7 +1795,7 @@ index 748f9b7..b49aaba 100644
  	}
  
 diff --git a/jsettlers.network/src/main/java/jsettlers/network/synchronic/timer/NetworkTimer.java b/jsettlers.network/src/main/java/jsettlers/network/synchronic/timer/NetworkTimer.java
-index f973bd6..2df6ae8 100644
+index f973bd6f0..2df6ae869 100644
 --- a/jsettlers.network/src/main/java/jsettlers/network/synchronic/timer/NetworkTimer.java
 +++ b/jsettlers.network/src/main/java/jsettlers/network/synchronic/timer/NetworkTimer.java
 @@ -60,6 +60,8 @@ public final class NetworkTimer extends TimerTask implements INetworkClientClock
@@ -1714,7 +1845,7 @@ index f973bd6..2df6ae8 100644
 PATCH_EOF
 cat > "$WORK/patches/11-amazon-storage-shadow.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
-index 10cc924..8f25f5b 100644
+index 10cc924b9..8f25f5b22 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
 @@ -1321,6 +1321,8 @@ public class MapObjectDrawer {
@@ -1795,7 +1926,7 @@ index 10cc924..8f25f5b 100644
 PATCH_EOF
 cat > "$WORK/patches/12-language-selection-czech.patch" <<'PATCH_EOF'
 diff --git a/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java b/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
-index ca34e246f..82fc46d6e 100644
+index f295436a7..149424cf7 100644
 --- a/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
 +++ b/go.graphics/src/main/java/go/graphics/text/AbstractTextDrawer.java
 @@ -49,6 +49,13 @@ public abstract class AbstractTextDrawer<T extends GLDrawContext> {
@@ -1912,7 +2043,7 @@ index 430954e5e..f3735f562 100644
  	 * 
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 new file mode 100644
-index 000000000..85c0b1d5e
+index 000000000..908121613
 --- /dev/null
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -0,0 +1,614 @@
@@ -2993,7 +3124,7 @@ index 1b0f22cfe..edfaf0158 100644
 PATCH_EOF
 cat > "$WORK/patches/13-thief-fixes.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
-index 1cfd28c..fbd6efb 100644
+index 1cfd28c65..fbd6efb2e 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 @@ -1589,6 +1589,19 @@ public final class MainGrid implements Serializable {
@@ -3026,7 +3157,7 @@ index 1cfd28c..fbd6efb 100644
  				}
  
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/ThiefMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/ThiefMovable.java
-index de16fdd..952cc6d 100644
+index de16fdda1..952cc6dcf 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/ThiefMovable.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/ThiefMovable.java
 @@ -33,6 +33,11 @@ public class ThiefMovable extends AttackableHumanMovable implements IGraphicsThi
@@ -3100,10 +3231,10 @@ index de16fdd..952cc6d 100644
 PATCH_EOF
 cat > "$WORK/patches/14-zoom-indicator.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-index feac693..f421148 100644
+index dc6999f65..c79a998dc 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-@@ -643,6 +643,11 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+@@ -654,6 +654,11 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
  
  			x -= fps.length() * letterWidth;
  			drawer.drawString(x, yFirstLine, fps);
@@ -3116,10 +3247,10 @@ index feac693..f421148 100644
  	}
  
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index c7a749f..d97e521 100644
+index 908121613..140b3e4a1 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-@@ -439,6 +439,7 @@ movable_BREWER = Sládek
+@@ -441,6 +441,7 @@ movable_BREWER = Sládek
  # Gets hours, minutes, seconds
  map-time = Čas: %d:%02d:%02d
  map-fps = FPS: %.1f Rychlost: %.1fx
@@ -3128,10 +3259,10 @@ index c7a749f..d97e521 100644
  # Start screen
  
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 58428f9..e8d0ef5 100644
+index 38ffeb25d..343a0f1f8 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-@@ -445,6 +445,7 @@ movable_BREWER = Brewer
+@@ -447,6 +447,7 @@ movable_BREWER = Brewer
  # Gets hours, minutes, seconds
  map-time = Time: %d:%02d:%02d
  map-fps = FPS: %.1f Speed: %.1fx
@@ -3142,7 +3273,7 @@ index 58428f9..e8d0ef5 100644
 PATCH_EOF
 cat > "$WORK/patches/15-control-groups.patch" <<'PATCH_EOF'
 diff --git a/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/GLFWContextCreator.java b/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/GLFWContextCreator.java
-index 3c19034..9b6ae5d 100644
+index 3c1903401..9b6ae5d1f 100644
 --- a/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/GLFWContextCreator.java
 +++ b/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/GLFWContextCreator.java
 @@ -179,6 +179,10 @@ public class GLFWContextCreator extends AsyncContextCreator {
@@ -3157,7 +3288,7 @@ index 3c19034..9b6ae5d 100644
  				startKeyEvent(name);
  			} else if(action == GLFW.GLFW_RELEASE){
 diff --git a/go.graphics.swing/src/main/java/go/graphics/swing/event/swingInterpreter/GOSwingEventConverter.java b/go.graphics.swing/src/main/java/go/graphics/swing/event/swingInterpreter/GOSwingEventConverter.java
-index 25271b4..859fdf9 100644
+index 25271b4cc..859fdf9da 100644
 --- a/go.graphics.swing/src/main/java/go/graphics/swing/event/swingInterpreter/GOSwingEventConverter.java
 +++ b/go.graphics.swing/src/main/java/go/graphics/swing/event/swingInterpreter/GOSwingEventConverter.java
 @@ -62,6 +62,11 @@ public class GOSwingEventConverter extends AbstractEventConverter
@@ -3242,7 +3373,7 @@ index 25271b4..859fdf9 100644
  	public void keyTyped(KeyEvent e) {
  	}
 diff --git a/go.graphics/src/main/java/go/graphics/event/interpreter/AbstractEventConverter.java b/go.graphics/src/main/java/go/graphics/event/interpreter/AbstractEventConverter.java
-index fc1a84e..eb00550 100644
+index fc1a84ee4..eb00550a7 100644
 --- a/go.graphics/src/main/java/go/graphics/event/interpreter/AbstractEventConverter.java
 +++ b/go.graphics/src/main/java/go/graphics/event/interpreter/AbstractEventConverter.java
 @@ -210,6 +210,17 @@ public class AbstractEventConverter {
@@ -3264,7 +3395,7 @@ index fc1a84e..eb00550 100644
  			ongoingKeyEvent = new GOKeyEvent(string);
  			replaceKeyEvent(ongoingKeyEvent);
 diff --git a/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java b/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
-index 8d990a8..5f7931c 100644
+index 8d990a8ab..5f7931c95 100644
 --- a/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
 +++ b/jsettlers.common/src/main/java/jsettlers/common/action/EActionType.java
 @@ -113,6 +113,20 @@ public enum EActionType {
@@ -3290,7 +3421,7 @@ index 8d990a8..5f7931c 100644
  	 */
 diff --git a/jsettlers.common/src/main/java/jsettlers/common/action/GroupAction.java b/jsettlers.common/src/main/java/jsettlers/common/action/GroupAction.java
 new file mode 100644
-index 0000000..e8adc61
+index 000000000..e8adc6180
 --- /dev/null
 +++ b/jsettlers.common/src/main/java/jsettlers/common/action/GroupAction.java
 @@ -0,0 +1,27 @@
@@ -3322,7 +3453,7 @@ index 0000000..e8adc61
 +	}
 +}
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-index f421148..12cbde8 100644
+index c79a998dc..7c307c790 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 @@ -49,6 +49,7 @@ import jsettlers.common.CommitInfo;
@@ -3333,7 +3464,7 @@ index f421148..12cbde8 100644
  import jsettlers.common.action.IAction;
  import jsettlers.common.action.PointAction;
  import jsettlers.common.action.ScreenChangeAction;
-@@ -924,6 +925,12 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+@@ -935,6 +936,12 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
  			return new Action(EActionType.DESTROY);
  		} else if ("ESCAPE".equalsIgnoreCase(keyCode)) {
  			return new Action(EActionType.ABORT);
@@ -3347,7 +3478,7 @@ index f421148..12cbde8 100644
  			return null;
  		}
 diff --git a/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java b/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
-index d407a20..de0f737 100644
+index d407a200c..de0f73715 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/input/GuiInterface.java
 @@ -14,6 +14,7 @@
@@ -3458,7 +3589,7 @@ index d407a20..de0f737 100644
 PATCH_EOF
 cat > "$WORK/patches/16-peacetime.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.common/src/main/java/jsettlers/common/statistics/IGameTimeProvider.java b/jsettlers.common/src/main/java/jsettlers/common/statistics/IGameTimeProvider.java
-index 3636a9a..7da015b 100644
+index 3636a9a44..7da015b30 100644
 --- a/jsettlers.common/src/main/java/jsettlers/common/statistics/IGameTimeProvider.java
 +++ b/jsettlers.common/src/main/java/jsettlers/common/statistics/IGameTimeProvider.java
 @@ -58,4 +58,13 @@ public interface IGameTimeProvider {
@@ -3477,10 +3608,10 @@ index 3636a9a..7da015b 100644
  }
 \ No newline at end of file
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-index 12cbde8..ccfda38 100644
+index 7c307c790..3aaa34bf2 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-@@ -649,6 +649,15 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+@@ -660,6 +660,15 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
  			String zoomString = Labels.getString("map-zoom", Math.round(context.getScreen().getZoom() * 100));
  			x -= (zoomString.length() + 1) * letterWidth;
  			drawer.drawString(x, yFirstLine, zoomString);
@@ -3497,10 +3628,10 @@ index 12cbde8..ccfda38 100644
  	}
  
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index d97e521..2e57b60 100644
+index 140b3e4a1..58aeee689 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-@@ -440,6 +440,7 @@ movable_BREWER = Sládek
+@@ -442,6 +442,7 @@ movable_BREWER = Sládek
  map-time = Čas: %d:%02d:%02d
  map-fps = FPS: %.1f Rychlost: %.1fx
  map-zoom = Měřítko: %d%%
@@ -3508,7 +3639,7 @@ index d97e521..2e57b60 100644
  
  # Start screen
  
-@@ -568,6 +569,12 @@ stats-panel-gold = Zlato
+@@ -570,6 +571,12 @@ stats-panel-gold = Zlato
  stats-panel-soldiers = naverbovaní vojáci
  
  peace-time-WITHOUT = žádná
@@ -3522,10 +3653,10 @@ index d97e521..2e57b60 100644
  player-type-AI_VERY_EASY = Počítač (velmi snadný)
  player-type-AI_EASY = Počítač (snadný)
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index e8d0ef5..1c1c85c 100644
+index 343a0f1f8..0c29f3e81 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-@@ -446,6 +446,7 @@ movable_BREWER = Brewer
+@@ -448,6 +448,7 @@ movable_BREWER = Brewer
  map-time = Time: %d:%02d:%02d
  map-fps = FPS: %.1f Speed: %.1fx
  map-zoom = Zoom: %d%%
@@ -3533,7 +3664,7 @@ index e8d0ef5..1c1c85c 100644
  
  # Start screen
  
-@@ -574,6 +575,12 @@ stats-panel-gold = Gold
+@@ -576,6 +577,12 @@ stats-panel-gold = Gold
  stats-panel-soldiers = recruited soldiers
  
  peace-time-WITHOUT = without
@@ -3547,7 +3678,7 @@ index e8d0ef5..1c1c85c 100644
  player-type-AI_VERY_EASY = Computer (very easy)
  player-type-AI_EASY = Computer (easy)
 diff --git a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
-index 58cdb58..fa7cd74 100644
+index 58cdb5893..fa7cd74c5 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/input/GuiTaskExecutor.java
 @@ -39,6 +39,7 @@ import jsettlers.input.tasks.EGuiAction;
@@ -3580,7 +3711,7 @@ index 58cdb58..fa7cd74 100644
  				break;
  
 diff --git a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
-index 214977d..2ceef04 100644
+index 214977d6f..2ceef0413 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/input/tasks/EGuiAction.java
 @@ -57,6 +57,13 @@ public enum EGuiAction {
@@ -3599,7 +3730,7 @@ index 214977d..2ceef04 100644
  	public static final EGuiAction[] VALUES = values();
 diff --git a/jsettlers.logic/src/main/java/jsettlers/input/tasks/PeaceTimeGuiTask.java b/jsettlers.logic/src/main/java/jsettlers/input/tasks/PeaceTimeGuiTask.java
 new file mode 100644
-index 0000000..3233c88
+index 000000000..3233c888d
 --- /dev/null
 +++ b/jsettlers.logic/src/main/java/jsettlers/input/tasks/PeaceTimeGuiTask.java
 @@ -0,0 +1,51 @@
@@ -3655,7 +3786,7 @@ index 0000000..3233c88
 +	}
 +}
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/constants/MatchConstants.java b/jsettlers.logic/src/main/java/jsettlers/logic/constants/MatchConstants.java
-index e97a3e2..cbe4b9e 100644
+index e97a3e20d..cbe4b9e2f 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/constants/MatchConstants.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/constants/MatchConstants.java
 @@ -55,6 +55,12 @@ public final class MatchConstants {
@@ -3704,7 +3835,7 @@ index e97a3e2..cbe4b9e 100644
  		return clock;
  	}
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/movable/MovableGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/movable/MovableGrid.java
-index ea267dc..27f2b4e 100644
+index ea267dc8e..27f2b4e1e 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/movable/MovableGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/movable/MovableGrid.java
 @@ -28,6 +28,7 @@ import jsettlers.common.utils.coordinates.CoordinateStream;
@@ -3726,7 +3857,7 @@ index ea267dc..27f2b4e 100644
  	}
  
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/ObjectsGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/ObjectsGrid.java
-index 7afd22e..e34c27a 100644
+index 7afd22e88..e34c27a1a 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/ObjectsGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/objects/ObjectsGrid.java
 @@ -30,6 +30,7 @@ import jsettlers.common.utils.coordinates.CoordinateStream;
@@ -3753,7 +3884,7 @@ index 7afd22e..e34c27a 100644
  
  						if (informAttackable) {
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/SoldierMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/SoldierMovable.java
-index e022db6..445e9e3 100644
+index e022db6f7..445e9e3af 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/SoldierMovable.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/military/SoldierMovable.java
 @@ -40,6 +40,8 @@ public abstract class SoldierMovable extends AttackableHumanMovable implements I
@@ -3803,7 +3934,7 @@ index e022db6..445e9e3 100644
  		return condition(mov -> {
  			mov.enemy = mov.grid.getEnemyInSearchArea(mov.getAttackPosition(), mov, mov.getMinSearchDistance(), mov.getMaxSearchDistance(), !mov.defending);
 diff --git a/jsettlers.logic/src/main/java/jsettlers/main/GameTimeProvider.java b/jsettlers.logic/src/main/java/jsettlers/main/GameTimeProvider.java
-index 1f868b6..20d6843 100644
+index 1f868b67b..20d6843b1 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/main/GameTimeProvider.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/main/GameTimeProvider.java
 @@ -15,6 +15,7 @@
@@ -3827,7 +3958,7 @@ index 1f868b6..20d6843 100644
  	public float getGameSpeed() {
  		return gameClock.getGameSpeed();
 diff --git a/jsettlers.logic/src/main/java/jsettlers/main/JSettlersGame.java b/jsettlers.logic/src/main/java/jsettlers/main/JSettlersGame.java
-index 61b0d1f..ae5133d 100644
+index 61b0d1fee..ae5133d7f 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/main/JSettlersGame.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/main/JSettlersGame.java
 @@ -44,6 +44,7 @@ import jsettlers.common.statistics.IGameTimeProvider;
@@ -3876,7 +4007,7 @@ index 61b0d1f..ae5133d 100644
  				gameRunning = true;
  
 diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
-index 5d03de4..7047f90 100644
+index 5d03de452..7047f90a0 100644
 --- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
 +++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/joinpanel/JoinGamePanel.java
 @@ -238,6 +238,7 @@ public class JoinGamePanel extends BackgroundPanel {
@@ -5857,10 +5988,10 @@ index 2cecfc854..cbbbda473 100644
  			}
  		}
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 2e57b608e..6788bb81f 100644
+index 58aeee689..5ed88c1c6 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-@@ -618,3 +618,11 @@ error-rendering = Došlo k chybě :/\nNahlašte prosím tuto chybu na GitHubu\nP
+@@ -620,3 +620,11 @@ error-rendering = Došlo k chybě :/\nNahlašte prosím tuto chybu na GitHubu\nP
  
  flatpak-title=Vyberte složku s originální hrou
  flatpak-description=JSettlers ke spuštění potřebuje soubory s grafikou a zvukem z instalace Settlers 3.\nPokud kopii nevlastníte, přečtěte si README na naší stránce GitHub.\nChcete-li pokračovat, musíte nyní vybrat složku s takovou instalací.
@@ -5873,10 +6004,10 @@ index 2e57b608e..6788bb81f 100644
 +hd-graphics-preparing = Zvětšuji původní grafiku (jen poprvé) ...
 +hd-graphics-remaining = zbývá asi %d min
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 1c1c85c37..7bcff886b 100644
+index 0c29f3e81..82b004014 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-@@ -623,4 +623,12 @@ errordlg-start-failed = Unexpected Error occurred:
+@@ -625,4 +625,12 @@ errordlg-start-failed = Unexpected Error occurred:
  error-rendering = An error has occured :/\nPlease report this bug on GitHub\nTake note of the "Found a bug?" section in the readme\n(github.com/paulwedeck/settlers-remake)\n\n%s
  
  flatpak-title=Select original game directory
@@ -6725,7 +6856,7 @@ index 59a721d5f..0cdeccd73 100644
  
  	protected String getText() {
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 263bb2cbb..ba7c4b285 100644
+index 5ed88c1c6..be81af342 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -329,13 +329,13 @@ kill = Zabít
@@ -7059,7 +7190,7 @@ index 952cc6dcf..840421a41 100644
 PATCH_EOF
 cat > "$WORK/patches/21-faster-growth.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/SimpleBuildingWorkerMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/SimpleBuildingWorkerMovable.java
-index 8963ce1e7..1cd802187 100644
+index 45f79d30f..c86b78436 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/SimpleBuildingWorkerMovable.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/SimpleBuildingWorkerMovable.java
 @@ -290,7 +290,7 @@ public class SimpleBuildingWorkerMovable extends BuildingWorkerMovable {
@@ -8824,7 +8955,7 @@ PATCH_EOF
 cat > "$WORK/patches/25-shared-player.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.common/src/main/java/jsettlers/common/menu/SharedPlayers.java b/jsettlers.common/src/main/java/jsettlers/common/menu/SharedPlayers.java
 new file mode 100644
-index 000000000..460036c81
+index 000000000..942fa312c
 --- /dev/null
 +++ b/jsettlers.common/src/main/java/jsettlers/common/menu/SharedPlayers.java
 @@ -0,0 +1,53 @@
@@ -8882,7 +9013,7 @@ index 000000000..460036c81
 +	}
 +}
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 344f557b0..f56f45d41 100644
+index 344f557b0..6a82b1173 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -566,6 +566,7 @@ join-game-panel-player-type = Typ
@@ -8894,7 +9025,7 @@ index 344f557b0..f56f45d41 100644
  
  stats-panel-exit = Další
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 9dab50058..84004a547 100644
+index 9dab50058..3882c11b3 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -572,6 +572,7 @@ join-game-panel-player-type = Type
@@ -9202,7 +9333,7 @@ index 6333ecca8..cf504ced9 100644
  		default:
  			return new Color(1, 1, 1, alpha);
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index f56f45d41..eca38c741 100644
+index 6a82b1173..0285b9e98 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -380,6 +380,7 @@ no_soldier_available_BIG_TOWER = Vaši velkou strážní věž nelze obsadit: ne
@@ -9214,7 +9345,7 @@ index f56f45d41..eca38c741 100644
  action_firerer_slow = Pozor! Hra reaguje pomalu.
  
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 84004a547..424274195 100644
+index 3882c11b3..820071c0c 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -386,6 +386,7 @@ no_soldier_available_BIG_TOWER = Your large guard tower can't be occupied: no so
@@ -10201,7 +10332,7 @@ index c33bda95f..21054ae3e 100644
  		this.minimap = new Minimap(context, minimapSettings);
  	}
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index eca38c741..155922671 100644
+index 0285b9e98..c7decca20 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -381,6 +381,7 @@ no_soldier_available_CASTLE = Váš hrad nelze obsadit: není k dispozici žádn
@@ -10213,7 +10344,7 @@ index eca38c741..155922671 100644
  action_firerer_slow = Pozor! Hra reaguje pomalu.
  
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 424274195..3bfdb7197 100644
+index 820071c0c..2a603cb5f 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -387,6 +387,7 @@ no_soldier_available_CASTLE = Your castle can't be occupied: no soldier is avail
@@ -11152,7 +11283,7 @@ index 778cfd2cf..2494d2247 100644
  				add(Panel.box(descLabel, 30, 20f), 42f, 5f);
  				add(Panel.box(percentButton, 40, 20), 77, 5);
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
-index 12ed49ef6..d9c051c51 100644
+index 12ed49ef6..1d9ce4ac4 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
 @@ -28,6 +28,7 @@ import jsettlers.common.images.OriginalImageLink;
@@ -12000,7 +12131,7 @@ index e4bbfd89d..31d324948 100644
  	 * @return The number of diggers that currently work on this construction site.
  	 */
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
-index d9c051c51..843514fb3 100644
+index 1d9ce4ac4..1f44cfa84 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
 @@ -53,6 +53,7 @@ import jsettlers.graphics.map.draw.ImageProvider;
@@ -12086,7 +12217,7 @@ index d9c051c51..843514fb3 100644
  	/**
  	 * Adds the numbers of diggers and bricklayers (working / limit) of a construction site with the arrows to change the limits.
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 155922671..56f93c4dc 100644
+index c7decca20..11c5dba77 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -636,3 +636,5 @@ settings-hd-graphics-restart-short = Změna se projeví po restartu hry.
@@ -12096,7 +12227,7 @@ index 155922671..56f93c4dc 100644
 +building_settlers_remaining = Zbývá: %d
 +building_free_settlers = Volní osadníci: %d
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 3bfdb7197..63c977cfd 100644
+index 2a603cb5f..0a97ed9cd 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -642,3 +642,5 @@ settings-hd-graphics-restart-short = The change is applied after the game is res
@@ -13009,7 +13140,7 @@ index 8f25f5b22..47a4364e7 100644
  				int metalHeight = context.getHeight(position.x, position.y);
  
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 56f93c4dc..6a76a4c09 100644
+index 11c5dba77..f91d1362e 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -57,6 +57,8 @@ building_BEEKEEPING    = Včelín
@@ -13035,7 +13166,7 @@ index e9e15c254..b63f1d455 100644
  # manna
  soldier_SWORDSMAN = Schwertkämpfer
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 63c977cfd..86b4c3ac3 100644
+index 0a97ed9cd..5539c0a7a 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -63,6 +63,8 @@ building_BEEKEEPING    = Beekeeping
@@ -13371,7 +13502,7 @@ index 6b06018ed..748e0d692 100644
  
  	private int calculateMovableCount(ISettlerInformation settlerInformation, Set<EMovableType> movableTypes) {
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 6a76a4c09..c4c2fca2d 100644
+index f91d1362e..6810c1481 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -402,6 +402,7 @@ movable_STONECUTTER = Kameník
@@ -13395,7 +13526,7 @@ index b63f1d455..d1442c33a 100644
  movable_FISHERMAN = Fischer
  movable_FARMER = Bauer
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 86b4c3ac3..ee59f4e5b 100644
+index 5539c0a7a..4b84f90f2 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -408,6 +408,7 @@ movable_STONECUTTER = Stonecutter
@@ -14443,7 +14574,7 @@ index 9be91a0d8..bc1ca31f9 100644
  
  	private final UIPanel panel;
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index c4c2fca2d..d3f5ec8c1 100644
+index 6810c1481..46d7ecca5 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -403,6 +403,7 @@ movable_SAWMILLER = Pilař
@@ -14467,7 +14598,7 @@ index d1442c33a..d153a7026 100644
  movable_FISHERMAN = Fischer
  movable_FARMER = Bauer
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index ee59f4e5b..f92b8fcaf 100644
+index 4b84f90f2..599e1a5d9 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -409,6 +409,7 @@ movable_SAWMILLER = Sawmiller
@@ -15109,7 +15240,7 @@ index 74a2c62de..54455fcbc 100644
  
  	public static void addRowsToPanel(UIPanel panel, ISelectionSet selection, EMovableType[] types) {
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index d3f5ec8c1..4f5d73d19 100644
+index 46d7ecca5..7737e7875 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -403,6 +403,8 @@ movable_SAWMILLER = Pilař
@@ -15135,7 +15266,7 @@ index d153a7026..edae8217f 100644
  movable_MINER = Minenarbeiter
  movable_FISHERMAN = Fischer
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index f92b8fcaf..621c77e87 100644
+index 599e1a5d9..9556b6e78 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -409,6 +409,8 @@ movable_SAWMILLER = Sawmiller
@@ -17437,7 +17568,7 @@ index d7b03e4f4..e9f9861e1 100644
 PATCH_EOF
 cat > "$WORK/patches/56-swamp-bubbles.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
-index ed27bc63b..96d3d7f04 100644
+index 12b422b57..ce3aef9a7 100644
 --- a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
 +++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
 @@ -37,6 +37,10 @@ public enum EMapObjectType {
@@ -17632,7 +17763,7 @@ index 8d00a76f9..88ac203b9 100644
  		imageMap = SettlerImageMap.getInstance();
  		imageProvider = ImageProvider.getInstance();
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
-index e6e06637f..014e24e61 100644
+index 0f55e1d4c..ad9c3c5f9 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 @@ -298,6 +298,8 @@ public final class MainGrid implements Serializable {
@@ -18359,7 +18490,7 @@ index 000000000..db6e8f117
 +	}
 +}
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 4f5d73d19..b0b431c96 100644
+index 7737e7875..e53aa6b12 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -644,3 +644,4 @@ hd-graphics-preparing = Zvětšuji původní grafiku (jen poprvé) ...
@@ -18368,7 +18499,7 @@ index 4f5d73d19..b0b431c96 100644
  building_free_settlers = Volní osadníci: %d
 +production_statistics_unit = ks/min
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 621c77e87..b347262d6 100644
+index 9556b6e78..7f75eb257 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -650,3 +650,4 @@ hd-graphics-preparing = Enlarging the original graphics (only the first time) ..
@@ -18669,6 +18800,85 @@ index 000000000..7ae850c9d
 +}
 PATCH_EOF
 cat > "$WORK/patches/58-cannon-no-auto-target.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index 88ac203b9..b228a2e2a 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -1804,7 +1804,8 @@ public class MapObjectDrawer {
+ 	}
+ 
+ 	public void drawMoveToMarker(ShortPoint2D moveToMarker, float progress) {
+-		drawByProgress(moveToMarker.x, moveToMarker.y, 0, MARKER_FILE, MOVE_TO_MARKER_SEQUENCE, progress, 1);
++		// drawn above the buildings: a click on the picture of a building (e.g. to send cannons to a tower) shows the marker on it, not hidden behind it
++		drawByProgress(moveToMarker.x, moveToMarker.y, MOVABLE_SELECTION_MARKER_Z, MARKER_FILE, MOVE_TO_MARKER_SEQUENCE, progress, 1);
+ 	}
+ 
+ 	public void drawGotoMarker(ShortPoint2D gotoMarker, Image image) {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index ad9c3c5f9..c4de073d4 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -147,6 +147,8 @@ import jsettlers.logic.player.PlayerSetting;
+  * @author Andreas Eberle
+  */
+ public final class MainGrid implements Serializable {
++	/** Clicks on the picture of a tower: number of rows below the click that are searched for the tower (a castle is about this high). */
++	private static final int CLICK_ROWS_BELOW = 24;
+ 	private static final long serialVersionUID = 3824511313693431424L;
+ 
+ 	final String mapId;
+@@ -1738,6 +1740,13 @@ public final class MainGrid implements Serializable {
+ 
+ 		@Override
+ 		public ICannonTarget getEnemyCannonTargetInArea(ShortPoint2D centerPos, IPlayer player, int minRadius, int maxRadius) {
++			if (minRadius == 0) {
++				// the player clicked somewhere on the picture of the tower: find the tower below that place first
++				ICannonTarget clicked = getEnemyCannonTargetBelowClick(centerPos, player);
++				if (clicked != null) {
++					return clicked;
++				}
++			}
+ 			int minDistance = Integer.MAX_VALUE;
+ 			ICannonTarget result = null;
+ 
+@@ -1762,6 +1771,37 @@ public final class MainGrid implements Serializable {
+ 			return result;
+ 		}
+ 
++		/**
++		 * The picture of a tower or a castle is drawn high above its position on the map, so a click on the picture is a position far behind the
++		 * building. This looks at the positions below the click on the screen (the same column of the screen, up to {@link #CLICK_ROWS_BELOW} rows
++		 * further down) for an enemy tower that a cannon can shoot at.
++		 */
++		private ICannonTarget getEnemyCannonTargetBelowClick(ShortPoint2D click, IPlayer player) {
++			for (int dy = 0; dy <= CLICK_ROWS_BELOW; dy++) {
++				int y = click.y + dy;
++				// one row further down on the map is half a position to the right on the screen
++				int centerX = click.x + (dy + (click.y & 1)) / 2;
++				for (int x = centerX - 1; x <= centerX + 1; x++) {
++					if (!isInBounds(x, y)) {
++						continue;
++					}
++					Building building = objectsGrid.getBuildingAt(x, y);
++					if (!(building instanceof OccupyingBuilding) || building.getDoor() == null) {
++						continue;
++					}
++					ShortPoint2D door = building.getDoor();
++					Object object = objectsGrid.getMapObjectAt(door.x, door.y, EMapObjectType.ATTACKABLE_TOWER);
++					if (object instanceof ICannonTarget) {
++						ICannonTarget target = (ICannonTarget) object;
++						if (target.canBeHitByCannon() && MovableGrid.isEnemy(player, target)) {
++							return target;
++						}
++					}
++				}
++			}
++			return null;
++		}
++
+ 		@Override
+ 		public void addCannonBallObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, ShortPoint2D attackedPos, float launchDelay) {
+ 			mapObjectsManager.addCannonBallObject(attackedPos, shooterPos, shooterPlayer, launchDelay);
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
 index c9436148d..301afc180 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
@@ -19244,7 +19454,7 @@ index df1250fd6..463c8da7e 100644
 PATCH_EOF
 cat > "$WORK/patches/63-cannon-wheels.patch" <<'PATCH_EOF'
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
-index 88ac203b9..4e5d826d1 100644
+index b228a2e2a..a4cac9211 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
 @@ -980,9 +980,56 @@ public class MapObjectDrawer {
@@ -19305,7 +19515,2938 @@ index 88ac203b9..4e5d826d1 100644
  		float theight = context.getHeight(startX, startY);
  		float dheight = context.getHeight(startX+direction.gridDeltaX, startY+direction.gridDeltaY);
 PATCH_EOF
-PATCH_NAMES="01-lan-multiplayer-broadcast 02-endgame-player-names 03-gifts-of-the-gods-spell 04-soldiers-ignore-far-civilians 05-font-quality-and-size 06-building-cost-tooltip 07-tooltip-position 08-in-game-messages 09-messages-layout-and-settings-file 10-game-speed-and-fps-limit 11-amazon-storage-shadow 12-language-selection-czech 13-thief-fixes 14-zoom-indicator 15-control-groups 16-peacetime 17-hd-graphics 18-smithy-output 19-auto-work-area 20-convert-specialists-to-bearers 21-faster-growth 22-settler-messages-and-tool-demand 23-lobby-colors-and-positions 24-lan-load-game 25-shared-player 26-save-game-improvements 27-ingame-chat 28-lobby-peace-time-and-layout 29-fix-black-terrain 30-construction-workers 31-settlers-info-in-buildings 32-peace-time-thieves 33-find-building-from-menu 34-lobby-slots-available 35-quit-key-saves-game 36-workers-real-count 37-gunpowder-maker-cannon-hall 38-cannon-hall-icons 39-cannon-hall-worker 40-gunpowder-worker 41-gunpowder-worker-fallback 42-gunpowder-old-saves 43-cannon-ammo-production 44-cannon-hall-orders 45-cannon-hall-fixes 46-cannon-units 47-cannon-hall-hangar 48-cannon-ammo-and-controls 49-cannon-selection-and-log 50-cannon-hall-left-edge 51-cannon-attack-on-towers 52-material-counts-display 53-building-counts-refresh 54-goods-overview-own-territory-only 55-map-decorations 56-swamp-bubbles 57-production-statistics 58-cannon-no-auto-target 59-unit-spacing 60-tab-tooltips 61-cannon-load-from-side 62-cannon-aim 63-cannon-wheels"
+cat > "$WORK/patches/64-construction-materials-row.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+index 331c74ccc..91068bf1f 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+@@ -643,11 +643,13 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 		// otherwise the buttons of the requested and the offered materials overlap.
+ 		boolean smithy = building.getBuildingVariant().getType() == EBuildingType.TOOLSMITH
+ 				|| building.getBuildingVariant().getType() == EBuildingType.WEAPONSMITH;
++		// Every building with more than 5 buttons gets rows of 5 (before, such a row was wider than the panel and the buttons reached out of the menu).
++		boolean manyStacks = stacks.size() > SMITHY_BUTTONS_PER_ROW;
+ 		int perRow = Integer.MAX_VALUE;
+-		if (smithy) {
++		if (smithy || manyStacks) {
+ 			perRow = SMITHY_BUTTONS_PER_ROW;
+ 		}
+-		if (stacks.size() > 3 && (smithy || stacks.size() <= SMITHY_BUTTONS_PER_ROW)) {
++		if (stacks.size() > 3) {
+ 			int inRow = Math.min(stacks.size(), SMITHY_BUTTONS_PER_ROW);
+ 			buttonSpace = (1 - inRow * buttonWidth) / (inRow + 1);
+ 		}
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingState.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingState.java
+index 72d2a9304..8764d808a 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingState.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingState.java
+@@ -226,7 +226,7 @@ public class BuildingState {
+ 	public BuildingState(IBuilding building) {
+ 		priority = building.getPriority();
+ 		supportedPriorities = building.getSupportedPriorities();
+-		construction = building.getStateProgress() < 1;
++		construction = isConstructionSite(building);
+ 		occupierStates = computeOccupierStates(building);
+ 		availableSoldiers = computeAvailableSoldiers(building);
+ 		stockStates = computeStockStates(building);
+@@ -237,15 +237,42 @@ public class BuildingState {
+ 				stackStates.add(newState);
+ 			}
+ 		}
+-		mergeConstructionStacks(building);
++		if (construction) {
++			mergeConstructionStacks(building);
++		}
+ 		isSeaTrading = building instanceof IBuilding.ITrading && ((IBuilding.ITrading) building).isSeaTrading();
+ 		isDockyard = building.getBuildingVariant().isVariantOf(EBuildingType.DOCKYARD);
+ 		isWorkingDockyard = (building instanceof IBuilding.IShipConstruction && ((IBuilding.IShipConstruction) building).getOrderedShipType() != null);
+ 	}
+ 
+-	private void mergeConstructionStacks(IBuilding building) {
+-		if(building.getStateProgress() >= 0.99f) return;
++	/**
++	 * Checks whether the building is still a construction site. The progress of the construction is not enough: it reaches 100 % already while the
++	 * builders are still working on the last material, and in that time the panel showed every single stack of the construction (e.g. wood, stone,
++	 * stone, stone for a big house) instead of one entry per material. So a building also counts as construction site as long as its stacks are
++	 * exactly the stacks of the construction.
++	 */
++	private static boolean isConstructionSite(IBuilding building) {
++		if (building.getStateProgress() < 1) {
++			return true;
++		}
++		ConstructionStack[] constructionStacks = building.getBuildingVariant().getConstructionStacks();
++		List<IBuildingMaterial> materials = building.getMaterials();
++		if (materials == null || materials.isEmpty() || constructionStacks == null || materials.size() != constructionStacks.length) {
++			return false;
++		}
++		int i = 0;
++		for (IBuildingMaterial material : materials) {
++			if (material.isOffering() || material.getMaterialType() != constructionStacks[i++].getMaterialType()) {
++				return false;
++			}
++		}
++		return true;
++	}
+ 
++	/**
++	 * Shows one entry per material of the construction (delivered / required) instead of one entry per stack.
++	 */
++	private void mergeConstructionStacks(IBuilding building) {
+ 		Map<EMaterialType, Integer> requiredBuildingMaterials = new HashMap<>();
+ 		for(ConstructionStack stack : building.getBuildingVariant().getConstructionStacks()) {
+ 			requiredBuildingMaterials.compute(stack.getMaterialType(), (k, v) -> (v != null ? v : 0) + stack.requiredForBuild());
+@@ -364,7 +391,7 @@ public class BuildingState {
+ 		return building.getPriority() == priority
+ 				&& Arrays.equals(supportedPriorities,
+ 						building.getSupportedPriorities())
+-				&& construction == (building.getStateProgress() < 1)
++				&& construction == isConstructionSite(building)
+ 				&& hasSameStacks(building)
+ 				&& hasSameOccupiers(building)
+ 				&& hasSameAvailableSoldiers(building)
+PATCH_EOF
+cat > "$WORK/patches/65-stone-spell-placement.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index c4de073d4..39f4487c7 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -685,7 +685,7 @@ public final class MainGrid implements Serializable {
+ 					return isMapObjectCuttable(x, y, EMapObjectType.HIVE_HARVESTABLE) && hasSamePlayer(x, y, pathCalculable) && !isMarked(x, y);
+ 
+ 				case SUMMON_STONE:
+-					return true; // not actually a search
++					return isStoneSummonable(x, y); // not actually a search, but the spell must only place stones where they do no harm
+ 				case CUTTABLE_STONE:
+ 					return y + 1 < height && x - 1 > 0 && isMapObjectCuttable(x - 1, y + 1, EMapObjectType.STONE)
+ 						&& hasSamePlayer(x, y, pathCalculable) && !isMarked(x, y);
+@@ -811,6 +811,41 @@ public final class MainGrid implements Serializable {
+ 			return landscapeGrid.getLandscapeTypeAt(x, y).isGrass() && !flagsGrid.isProtected(x, y) && !hasBlockedNeighbor((short) x, (short) y);
+ 		}
+ 
++		/**
++		 * Landscapes on which the stone spell may place a stone: normal flat ground only. Never on mountains (the stone would lie on a mine), in water,
++		 * rivers, swamps, snow or on roads.
++		 */
++		private final java.util.Set<ELandscapeType> stoneSummonLandscapes = java.util.EnumSet.of(ELandscapeType.GRASS, ELandscapeType.FLATTENED,
++				ELandscapeType.DRY_GRASS, ELandscapeType.DESERT, ELandscapeType.EARTH, ELandscapeType.DRY_EARTH, ELandscapeType.SAND,
++				ELandscapeType.FLATTENED_DESERT, ELandscapeType.SHARP_FLATTENED_DESERT);
++
++		/**
++		 * Checks if the stone spell may place a stone at the given position. The tile must be flat free ground (see {@link #stoneSummonLandscapes}), not
++		 * protected or marked, without a unit, building, flag, tree, plant, stone or pile of goods on it, and none of its neighbours may be blocked, so
++		 * that a stone never closes a gap or the door of a building.
++		 */
++		final boolean isStoneSummonable(int x, int y) {
++			if (!isInBounds(x, y) || !stoneSummonLandscapes.contains(landscapeGrid.getLandscapeTypeAt(x, y))) {
++				return false;
++			}
++			if (flagsGrid.isBlocked(x, y) || flagsGrid.isProtected(x, y) || flagsGrid.isMarked(x, y) || movableGrid.getMovableAt(x, y) != null) {
++				return false;
++			}
++			if (hasProtectedNeighbor(x, y) || hasBlockedNeighbor((short) x, (short) y)) {
++				return false;
++			}
++			return !objectsGrid.hasMapObjectType(x, y,
++					EMapObjectType.TREE_GROWING, EMapObjectType.TREE_ADULT, EMapObjectType.TREE_DEAD, EMapObjectType.TREE_BURNING,
++					EMapObjectType.CORN_GROWING, EMapObjectType.CORN_ADULT, EMapObjectType.CORN_DEAD,
++					EMapObjectType.WINE_GROWING, EMapObjectType.WINE_HARVESTABLE, EMapObjectType.WINE_DEAD,
++					EMapObjectType.RICE_GROWING, EMapObjectType.RICE_HARVESTABLE, EMapObjectType.RICE_DEAD,
++					EMapObjectType.HIVE_EMPTY, EMapObjectType.HIVE_GROWING, EMapObjectType.HIVE_HARVESTABLE,
++					EMapObjectType.STONE, EMapObjectType.CUT_OFF_STONE, EMapObjectType.STACK_OBJECT, EMapObjectType.MANNA_BOWL,
++					EMapObjectType.BUILDING, EMapObjectType.PLACEMENT_BUILDING, EMapObjectType.FLAG_DOOR, EMapObjectType.FLAG_ROOF,
++					EMapObjectType.BUILDINGSITE_SIGN, EMapObjectType.BUILDINGSITE_POST, EMapObjectType.CONSTRUCTION_MARK,
++					EMapObjectType.DOCK, EMapObjectType.MAP_BLOCKING_DECORATION);
++		}
++
+ 		private boolean hasBlockedNeighbor(short x, short y) {
+ 			return !MapNeighboursArea.stream(x, y).iterate((currX, currY) -> isInBounds(currX, currY) && !flagsGrid.isBlocked(currX, currY));
+ 		}
+PATCH_EOF
+cat > "$WORK/patches/66-soldier-warning-full-search.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+index fb54ca5a2..3092ac3a1 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+@@ -18,13 +18,16 @@ import java.io.Serializable;
+ import java.util.Arrays;
+ import java.util.Comparator;
+ import java.util.EnumMap;
++import java.util.EnumSet;
+ import java.util.LinkedList;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Set;
+ 
+ import jsettlers.algorithms.path.IPathCalculatable;
+ import jsettlers.algorithms.path.Path;
+ import jsettlers.algorithms.path.dijkstra.DijkstraAlgorithm.DijkstraContinuableRequest;
++import jsettlers.common.material.ESearchType;
+ import jsettlers.common.CommonConstants;
+ import jsettlers.common.buildings.BuildingVariant;
+ import jsettlers.common.buildings.EBuildingType;
+@@ -83,6 +86,13 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 	private static final int NO_SOLDIER_WARNING_TICKS = 10;
+ 	/** The warning is repeated after this many timer periods (2 minutes) while the building is still empty. */
+ 	private static final int NO_SOLDIER_WARNING_REPEAT_TICKS = 240;
++	/**
++	 * Every timer period the search for soldiers looks at 6 more rings around the building (see DijkstraAlgorithm), so this many searches without a result
++	 * have looked at the whole search radius once.
++	 */
++	private static final int SOLDIER_SEARCH_ROUNDS_PER_SWEEP = (Constants.TOWER_SEARCH_SOLDIERS_RADIUS + 5) / 6;
++	/** The player is only told that no soldier is available after the whole search radius was searched this many times without any result. */
++	private static final int NO_SOLDIER_WARNING_SWEEPS = 2;
+ 
+ 	private final LinkedList<OccupierPlace> emptyPlaces = new LinkedList<>();
+ 	private final SoldierRequests searchedSoldiers = new SoldierRequests();
+@@ -95,6 +105,9 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 
+ 	private boolean occupiedArea;
+ 	private int unoccupiedTicks = 0;
++	/** Number of searches for a soldier in a row that found nothing (reset when a soldier is found or the searched kinds of soldiers change). */
++	private int emptySoldierSearches = 0;
++	private transient Set<ESearchType> lastSearchedTypes = null;
+ 	private float doorHealth = 50f;
+ 
+ 	/**
+@@ -182,6 +195,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 
+ 	private void resetSoldierSearch() {
+ 		dijkstraRequest = null;
++		emptySoldierSearches = 0;
+ 		searchedSoldiers.clear();
+ 		emptyPlaces.clear();
+ 		comingSoldiers.clear();
+@@ -216,12 +230,16 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		}
+ 		if (sortedOccupiers.isEmpty() && comingSoldiers.isEmpty() && !searchedSoldiers.isEmpty()) {
+ 			unoccupiedTicks++;
+-			if (unoccupiedTicks == NO_SOLDIER_WARNING_TICKS
+-					|| (unoccupiedTicks > NO_SOLDIER_WARNING_TICKS && (unoccupiedTicks - NO_SOLDIER_WARNING_TICKS) % NO_SOLDIER_WARNING_REPEAT_TICKS == 0)) {
++			// The search for soldiers is spread over many timer periods; the message is only shown when the whole search radius has been searched
++			// (twice) without finding anybody, so it is not followed by a soldier arriving from far away a moment later.
++			int searchesNeeded = Math.max(NO_SOLDIER_WARNING_TICKS, NO_SOLDIER_WARNING_SWEEPS * SOLDIER_SEARCH_ROUNDS_PER_SWEEP);
++			if (emptySoldierSearches == searchesNeeded
++					|| (emptySoldierSearches > searchesNeeded && (emptySoldierSearches - searchesNeeded) % NO_SOLDIER_WARNING_REPEAT_TICKS == 0)) {
+ 				getPlayer().showMessage(SimpleMessage.noSoldierAvailable(this));
+ 			}
+ 		} else {
+ 			unoccupiedTicks = 0;
++			emptySoldierSearches = 0;
+ 		}
+ 	}
+ 
+@@ -284,10 +302,18 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 				dijkstraRequest = new DijkstraContinuableRequest(this, super.pos.x, super.pos.y, (short) 1, Constants.TOWER_SEARCH_SOLDIERS_RADIUS);
+ 			}
+ 
+-			dijkstraRequest.setSearchTypes(searchedSoldiers.getRequestedSearchTypes());
++			Set<ESearchType> searchedTypes = searchedSoldiers.getRequestedSearchTypes();
++			if (lastSearchedTypes == null || !lastSearchedTypes.equals(searchedTypes)) {
++				// the search starts again from the building when the wanted kinds of soldiers change
++				lastSearchedTypes = EnumSet.copyOf(searchedTypes);
++				emptySoldierSearches = 0;
++			}
++			dijkstraRequest.setSearchTypes(searchedTypes);
+ 
+ 			Path path = super.grid.getDijkstra().find(dijkstraRequest);
+-			if (path != null) {
++			if (path == null) {
++				emptySoldierSearches++;
++			} else {
+ 				ILogicMovable soldierMovable = super.grid.getMovable(path.getTargetPosition());
+ 				if (soldierMovable instanceof ISoldierMovable) {
+ 					ISoldierMovable soldier = (ISoldierMovable)soldierMovable;
+@@ -295,6 +321,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 						SoldierRequest soldierRequest = searchedSoldiers.removeOne(soldier.getMovableType().getSoldierType());
+ 						comingSoldiers.put(soldier, soldierRequest);
+ 						dijkstraRequest.reset();
++						emptySoldierSearches = 0;
+ 					} // else soldier wasn't able to take the job to go to this building
+ 				} // else { soldier wasn't at the position
+ 			}
+PATCH_EOF
+cat > "$WORK/patches/67-game-statistics.patch" <<'PATCH_EOF'
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/player/IInGamePlayer.java b/jsettlers.common/src/main/java/jsettlers/common/player/IInGamePlayer.java
+index a64eed110..bec1026ca 100644
+--- a/jsettlers.common/src/main/java/jsettlers/common/player/IInGamePlayer.java
++++ b/jsettlers.common/src/main/java/jsettlers/common/player/IInGamePlayer.java
+@@ -32,6 +32,14 @@ public interface IInGamePlayer extends IPlayer {
+ 
+ 	IEndgameStatistic getEndgameStatistic();
+ 
++	/**
++	 * Gets the statistics of the whole game for the statistics window.
++	 * @return The statistics, or <code>null</code> if there are none.
++	 */
++	default jsettlers.common.player.statistics.IPlayerStatistics getPlayerStatistics() {
++		return null;
++	}
++
+ 	/**
+ 	 * Gets the current movable statistics for this player
+ 	 * @return The statistics of movables.
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/player/statistics/EProductionGroup.java b/jsettlers.common/src/main/java/jsettlers/common/player/statistics/EProductionGroup.java
+new file mode 100644
+index 000000000..c06b26f91
+--- /dev/null
++++ b/jsettlers.common/src/main/java/jsettlers/common/player/statistics/EProductionGroup.java
+@@ -0,0 +1,121 @@
++package jsettlers.common.player.statistics;
++
++import jsettlers.common.material.EMaterialType;
++
++/**
++ * Groups of produced materials and the value of every material for the economy score. Every material belongs to exactly one group, so the groups
++ * do not overlap: wood and stone, food and drinks, coal, ores and sulfur, iron, tools and weapons, gold and gems.
++ * <p>
++ * The value grows with the number of steps needed to make the material: raw materials are worth 1, processed ones 2 to 3, metals, tools and weapons 4 to
++ * 5, gold and gems 6.
++ */
++public enum EProductionGroup {
++	BUILDING_MATERIAL(EStatisticValue.PRODUCED_BUILDING_MATERIAL),
++	FOOD(EStatisticValue.PRODUCED_FOOD),
++	MINING(EStatisticValue.PRODUCED_MINING),
++	IRON(EStatisticValue.PRODUCED_IRON),
++	WEAPONS_TOOLS(EStatisticValue.PRODUCED_WEAPONS_TOOLS),
++	GOLD_AND_GEMS(EStatisticValue.GOLD_AND_GEMS);
++
++	public static final EProductionGroup[] VALUES = values();
++
++	/** The statistic value that counts the produced items of this group. */
++	public final EStatisticValue value;
++
++	EProductionGroup(EStatisticValue value) {
++		this.value = value;
++	}
++
++	/**
++	 * @return the group of the material, or <code>null</code> if the material is not counted (e.g. trees or empty buckets).
++	 */
++	public static EProductionGroup of(EMaterialType material) {
++		if (material == null) {
++			return null;
++		}
++		switch (material) {
++		case TRUNK:
++		case PLANK:
++		case STONE:
++			return BUILDING_MATERIAL;
++		case CROP:
++		case FISH:
++		case WATER:
++		case RICE:
++		case HONEY:
++		case PIG:
++		case MEAT:
++		case FLOUR:
++		case BREAD:
++		case WHITE_BREAD:
++		case MEAD:
++		case WINE:
++		case LIQUOR:
++		case KEG:
++			return FOOD;
++		case COAL:
++		case IRONORE:
++		case GOLDORE:
++		case SULFUR:
++			return MINING;
++		case IRON:
++			return IRON;
++		case GOLD:
++		case GEMS:
++			return GOLD_AND_GEMS;
++		case AXE:
++		case BOW:
++		case BLADE:
++		case FISHINGROD:
++		case HAMMER:
++		case PICK:
++		case SAW:
++		case SCYTHE:
++		case SPEAR:
++		case SWORD:
++		case GUN_POWDER:
++		case CANNON_AMMO:
++		case BALLISTA_AMMO:
++		case CATAPULT_AMMO:
++			return WEAPONS_TOOLS;
++		default:
++			return null;
++		}
++	}
++
++	/**
++	 * @return the value of one produced item of the material for the economy score (0 if it is not counted).
++	 */
++	public static int valueOf(EMaterialType material) {
++		EProductionGroup group = of(material);
++		if (group == null) {
++			return 0;
++		}
++		switch (material) {
++		case GOLD:
++		case GEMS:
++			return 6;
++		case IRON:
++		case GUN_POWDER:
++			return 4;
++		case PLANK:
++		case PIG:
++		case MEAT:
++		case FLOUR:
++		case COAL:
++		case IRONORE:
++		case GOLDORE:
++		case SULFUR:
++			return 2;
++		case BREAD:
++		case WHITE_BREAD:
++		case MEAD:
++		case WINE:
++		case LIQUOR:
++		case KEG:
++			return 3;
++		default:
++			return group == WEAPONS_TOOLS ? 5 : 1;
++		}
++	}
++}
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/player/statistics/EStatisticValue.java b/jsettlers.common/src/main/java/jsettlers/common/player/statistics/EStatisticValue.java
+new file mode 100644
+index 000000000..3631859e8
+--- /dev/null
++++ b/jsettlers.common/src/main/java/jsettlers/common/player/statistics/EStatisticValue.java
+@@ -0,0 +1,54 @@
++package jsettlers.common.player.statistics;
++
++/**
++ * The values that are recorded for every player during the game (see {@link IPlayerStatistics}). Every value is stored every
++ * {@link IPlayerStatistics#SAMPLE_SECONDS} seconds of game time, so it can be shown as a graph. Values marked as cumulative only grow (they count
++ * events since the start of the game); the others are the state at that time.
++ * <p>
++ * New values must only be added at the end: saved games store the values by their position.
++ */
++public enum EStatisticValue {
++	// economy (all cumulative: items produced by the buildings of the player; every material is counted in exactly one group, see EProductionGroup)
++	PRODUCTION_VALUE(true),
++	GOLD_AND_GEMS(true),
++	PRODUCED_BUILDING_MATERIAL(true),
++	PRODUCED_FOOD(true),
++	PRODUCED_MINING(true),
++	PRODUCED_IRON(true),
++	PRODUCED_WEAPONS_TOOLS(true),
++
++	// settlement
++	TERRITORY(false),
++	BUILDINGS(false),
++	SETTLERS(false),
++	BUILDINGS_BUILT(true),
++	BUILDINGS_LOST(true),
++
++	// army
++	ARMY(false),
++	SOLDIERS_PRODUCED(true),
++	CANNONS_PRODUCED(true),
++	UNITS_LOST(true),
++	ENEMIES_KILLED(true),
++	TOWERS_CONQUERED(true),
++	ENEMY_BUILDINGS_DESTROYED(true),
++
++	// mana
++	MANA_PRODUCED(true),
++	MANA(false),
++	SPELLS_CAST(true),
++	UPGRADES(true);
++
++	public static final EStatisticValue[] VALUES = values();
++
++	public final boolean cumulative;
++
++	EStatisticValue(boolean cumulative) {
++		this.cumulative = cumulative;
++	}
++
++	/** @return the key of the name of this value in the language files. */
++	public String getLabelKey() {
++		return "stats_value_" + name().toLowerCase(java.util.Locale.ENGLISH);
++	}
++}
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/player/statistics/GameScore.java b/jsettlers.common/src/main/java/jsettlers/common/player/statistics/GameScore.java
+new file mode 100644
+index 000000000..e469953af
+--- /dev/null
++++ b/jsettlers.common/src/main/java/jsettlers/common/player/statistics/GameScore.java
+@@ -0,0 +1,116 @@
++package jsettlers.common.player.statistics;
++
++/**
++ * Calculates the score of the players from their statistics.
++ * <p>
++ * The score has no upper limit: every produced good, every building, every soldier and so on gives a fixed number of points, and the points are
++ * added up. The points are chosen so that in an average game the four parts make about 40 % (economy), 20 % (settlement), 25 % (army) and 15 %
++ * (mana) of the score; a player who is strong in one part gets more points there without any limit.
++ * <ul>
++ * <li><b>Economy:</b> {@link EProductionGroup#valueOf} points for every produced good (1 for raw materials up to 6 for gold and gems).</li>
++ * <li><b>Settlement:</b> 1 point for 10 positions of territory, 15 for every building, 5 for every settler.</li>
++ * <li><b>Army:</b> 15 for every trained soldier, 40 for every built cannon, 20 for every killed enemy, 150 for every conquered tower, 40 for every
++ * destroyed enemy building, 5 for every unit of the current army.</li>
++ * <li><b>Mana:</b> 8 for every produced mana, 40 for every spell, 60 for every soldier upgrade.</li>
++ * </ul>
++ * The economic score ({@link Score#economic}) is economy plus settlement, for a later game mode that is won by the economy.
++ */
++public final class GameScore {
++	/** The score of one player at one time. */
++	public static final class Score {
++		public final int economy;
++		public final int settlement;
++		public final int army;
++		public final int mana;
++		public final int total;
++		/** Economy and settlement only. */
++		public final int economic;
++
++		Score(long economy, long settlement, long army, long mana) {
++			this.economy = clamp(economy);
++			this.settlement = clamp(settlement);
++			this.army = clamp(army);
++			this.mana = clamp(mana);
++			this.total = clamp(economy + settlement + army + mana);
++			this.economic = clamp(economy + settlement);
++		}
++
++		private static int clamp(long value) {
++			return (int) Math.max(0, Math.min(Integer.MAX_VALUE, value));
++		}
++	}
++
++	private final IPlayerStatistics[] players;
++	private final int[][][] series; // [player][value][time]
++	private final int length;
++
++	/**
++	 * @param players
++	 *            The statistics of all players; elements may be <code>null</code> (no player at that position).
++	 */
++	public GameScore(IPlayerStatistics[] players) {
++		this.players = players;
++		series = new int[players.length][][];
++		int maxLength = 1;
++		for (int p = 0; p < players.length; p++) {
++			if (players[p] == null) {
++				continue;
++			}
++			series[p] = new int[EStatisticValue.VALUES.length][];
++			for (EStatisticValue value : EStatisticValue.VALUES) {
++				int[] s = players[p].getSeries(value);
++				series[p][value.ordinal()] = s;
++				maxLength = Math.max(maxLength, s.length);
++			}
++		}
++		length = maxLength;
++	}
++
++	/** @return The number of points in time (samples plus the current state). */
++	public int getLength() {
++		return length;
++	}
++
++	/**
++	 * @return The value of a player at a point in time (the last known value if the history of that player is shorter).
++	 */
++	public int getValue(int player, EStatisticValue value, int time) {
++		int[][] playerSeries = series[player];
++		if (playerSeries == null) {
++			return 0;
++		}
++		int[] s = playerSeries[value.ordinal()];
++		if (s.length == 0) {
++			return 0;
++		}
++		return s[Math.max(0, Math.min(time, s.length - 1))];
++	}
++
++	/**
++	 * @return The score of the player at the point in time, or <code>null</code> if there is no player at that position.
++	 */
++	public Score getScore(int player, int time) {
++		if (players[player] == null) {
++			return null;
++		}
++		long economy = getValue(player, EStatisticValue.PRODUCTION_VALUE, time);
++		long settlement = getValue(player, EStatisticValue.TERRITORY, time) / 10
++				+ 15L * getValue(player, EStatisticValue.BUILDINGS, time)
++				+ 5L * getValue(player, EStatisticValue.SETTLERS, time);
++		long army = 15L * getValue(player, EStatisticValue.SOLDIERS_PRODUCED, time)
++				+ 40L * getValue(player, EStatisticValue.CANNONS_PRODUCED, time)
++				+ 20L * getValue(player, EStatisticValue.ENEMIES_KILLED, time)
++				+ 150L * getValue(player, EStatisticValue.TOWERS_CONQUERED, time)
++				+ 40L * getValue(player, EStatisticValue.ENEMY_BUILDINGS_DESTROYED, time)
++				+ 5L * getValue(player, EStatisticValue.ARMY, time);
++		long mana = 8L * getValue(player, EStatisticValue.MANA_PRODUCED, time)
++				+ 40L * getValue(player, EStatisticValue.SPELLS_CAST, time)
++				+ 60L * getValue(player, EStatisticValue.UPGRADES, time);
++		return new Score(economy, settlement, army, mana);
++	}
++
++	/** @return The current score of the player (at the last point in time). */
++	public Score getCurrentScore(int player) {
++		return getScore(player, length - 1);
++	}
++}
+diff --git a/jsettlers.common/src/main/java/jsettlers/common/player/statistics/IPlayerStatistics.java b/jsettlers.common/src/main/java/jsettlers/common/player/statistics/IPlayerStatistics.java
+new file mode 100644
+index 000000000..d11a80568
+--- /dev/null
++++ b/jsettlers.common/src/main/java/jsettlers/common/player/statistics/IPlayerStatistics.java
+@@ -0,0 +1,41 @@
++package jsettlers.common.player.statistics;
++
++import jsettlers.common.material.EMaterialType;
++
++/**
++ * The statistics of one player that are recorded during the whole game (shown in the statistics window during the game and after it).
++ */
++public interface IPlayerStatistics {
++	/** Every value is stored once in this many seconds of game time. */
++	int SAMPLE_SECONDS = 30;
++
++	/**
++	 * Gets the history of a value. Element <code>i</code> is the value at <code>i * SAMPLE_SECONDS</code> seconds of game time; the last element is the
++	 * current value (at {@link #getCurrentTime()}).
++	 *
++	 * @param value
++	 *            The value.
++	 * @return A new array with at least one element.
++	 */
++	int[] getSeries(EStatisticValue value);
++
++	/**
++	 * @return The current value (updated every few seconds).
++	 */
++	int getCurrent(EStatisticValue value);
++
++	/**
++	 * @return The highest value since the start of the game.
++	 */
++	int getMaximum(EStatisticValue value);
++
++	/**
++	 * @return The game time in milliseconds of the current values (the last element of {@link #getSeries(EStatisticValue)}).
++	 */
++	long getCurrentTime();
++
++	/**
++	 * @return The number of items of this material produced by the buildings of the player since the start of the game.
++	 */
++	int getProduced(EMaterialType material);
++}
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
+index 40f170725..4de9d2e15 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
+@@ -96,6 +96,7 @@ import jsettlers.graphics.localization.Labels;
+ import jsettlers.graphics.map.controls.IControls;
+ import jsettlers.graphics.map.controls.original.OriginalControls;
+ import jsettlers.graphics.map.draw.Background;
++import jsettlers.graphics.statistics.StatisticsWindow;
+ import jsettlers.graphics.map.draw.DrawConstants;
+ import jsettlers.graphics.map.draw.ImageProvider;
+ import jsettlers.graphics.map.draw.MapObjectDrawer;
+@@ -218,6 +219,10 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+ 	private FloatRectangle oldScreen;
+ 	private UIPoint mousePosition = new UIPoint(0, 0);
+ 
++	/** The statistics window that can be opened during the game (game menu > Statistics). */
++	private final StatisticsWindow statisticsWindow = new StatisticsWindow();
++	private final IStartedGame startedGame;
++
+ 	private int windowWidth = 1;
+ 	private int windowHeight = 1;
+ 
+@@ -283,6 +288,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+ 		width = map.getWidth();
+ 		height = map.getHeight();
+ 		this.localPlayer = game.getInGamePlayer();
++		this.startedGame = game;
+ 		this.gameTimeProvider = game.getGameTimeProvider();
+ 		this.gamespeedCalculator = new IntervalTimeRateCalculator(50*1000*1000L, 20, this::getGameTimeNS);
+ 		this.textDrawPosition = textDrawPosition;
+@@ -367,6 +373,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+ 			controls.drawAt(gl);
+ 			drawMessages(gl);
+ 			drawWinStateMsg(gl);
++			drawStatisticsWindow(gl);
+ 
+ 			drawFramerateTimeAndHash(gl);
+ 
+@@ -443,6 +450,65 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+ 				: Math.max(0, 1f - (float) age / IMessage.MESSAGE_TTL);
+ 	}
+ 
++	/**
++	 * Opens the statistics window, or closes it if it is open.
++	 */
++	public void toggleStatistics() {
++		if (statisticsWindow.isOpen()) {
++			statisticsWindow.close();
++		} else {
++			statisticsWindow.open(startedGame.getAllInGamePlayers(), localPlayer != null ? localPlayer.getPlayerId() : -1);
++		}
++	}
++
++	/** @return <code>true</code> if the statistics window is open. */
++	public boolean isStatisticsOpen() {
++		return statisticsWindow.isOpen();
++	}
++
++	private void drawStatisticsWindow(GLDrawContext gl) {
++		if (!statisticsWindow.isOpen()) {
++			return;
++		}
++		// the texts of the window have about the size of the normal texts of the game
++		float fontSize = Math.max(12f, textDrawer.getTextDrawer(gl, EFontSize.NORMAL).getHeight("A") * 0.9f);
++		// the window is placed right of the control panel, so the game menu (and its Statistics button) stays usable
++		statisticsWindow.draw(gl, windowWidth, windowHeight, controls.getPanelWidth(), fontSize);
++	}
++
++	/**
++	 * Handles the events that go to the open statistics window: clicks into it (the right mouse button closes it), and drags or scrolling over it (they must not
++	 * move the map).
++	 *
++	 * @return <code>true</code> if the event was handled by the window.
++	 */
++	private boolean handleStatisticsWindowEvent(GOEvent event) {
++		if (!statisticsWindow.isOpen()) {
++			return false;
++		}
++		if (event instanceof GOCommandEvent) {
++			UIPoint position = ((GOCommandEvent) event).getCommandPosition();
++			if (statisticsWindow.contains((float) position.getX(), (float) position.getY())) {
++				if (((GOCommandEvent) event).isSelecting()) {
++					statisticsWindow.click((float) position.getX(), (float) position.getY());
++				} else {
++					statisticsWindow.close(); // the right mouse button closes the window, as in the original game
++				}
++				fireActionEvent(event, Optional.empty());
++				return true;
++			}
++		} else if (event instanceof GOPanEvent) {
++			UIPoint center = ((GOPanEvent) event).getPanCenter();
++			return center != null && statisticsWindow.contains((float) center.getX(), (float) center.getY());
++		} else if (event instanceof GODrawEvent) {
++			UIPoint position = ((GODrawEvent) event).getDrawPosition();
++			return position != null && statisticsWindow.contains((float) position.getX(), (float) position.getY());
++		} else if (event instanceof GOZoomEvent) {
++			return statisticsWindow.contains((float) mousePosition.getX(), (float) mousePosition.getY());
++		}
++		return false;
++	}
++
+ 	private void drawWinStateMsg(GLDrawContext gl) {
+ 		if(localPlayer == null || localPlayer.getWinState() == EWinState.UNDECIDED) {
+ 			return;
+@@ -957,6 +1023,9 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+ 
+ 	@Override
+ 	public void handleEvent(GOEvent event) {
++		if (handleStatisticsWindowEvent(event)) {
++			return;
++		}
+ 		if (event instanceof GOPanEvent) {
+ 			UIPoint center = ((GOPanEvent) event).getPanCenter();
+ 			if (center == null || !controls.containsPoint(center)) {
+@@ -1121,6 +1190,12 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
+ 	private void changeMousePosition(UIPoint position) {
+ 		mousePosition = position;
+ 
++		statisticsWindow.hover((float) position.getX(), (float) position.getY());
++		if (statisticsWindow.contains((float) position.getX(), (float) position.getY())) {
++			tooltipString = "";
++			return;
++		}
++
+ 		if (controls.containsPoint(position)) {
+ 			tooltipString = controls.getDescriptionFor(position);
+ 		} else {
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java
+index 5783e92ce..d0a6856a6 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/MainPanel.java
+@@ -110,6 +110,17 @@ public class MainPanel extends UIPanel {
+ 
+ 	private final CountArrows changeMusicVolumeArrows = new CountArrows(() -> new Action(EActionType.MUSIC_VOLUME_UP), () -> new Action(EActionType.MUSIC_VOLUME_DOWN));
+ 
++	private final LabeledButton statisticsButton = new LabeledButton(Labels.getString("game-menu-statistics"), new ExecutableAction() {
++		public void execute() {
++			parentMapContent.toggleStatistics();
++		}
++	}) {
++		@Override
++		public boolean isActive() {
++			return parentMapContent.isStatisticsOpen();
++		}
++	};
++
+ 	private final LabeledButton exitButton = new LabeledButton(Labels.getString("game-menu-quit"), new Action(EActionType.EXIT));
+ 	private final LabeledButton saveButton = new LabeledButton(Labels.getString("game-menu-save"), new Action(EActionType.SAVE));
+ 	private final LabeledButton cancelButton = new LabeledButton(Labels.getString("game-menu-cancel"), new ExecutableAction() {
+@@ -120,13 +131,17 @@ public class MainPanel extends UIPanel {
+ 	});
+ 
+ 	{
++		// game menu (computer button), from top to bottom in two groups:
++		// 1. game speed and music
+ 		gamePanel.addChild(changeSpeedArrows, .1f, .9f, .25f, 1f);
+ 		gamePanel.addChild(pausedButton, .25f, .9f, .60f, 1f);
+ 		gamePanel.addChild(speedLabel, .60f, .9f, .9f, 1f);
+ 
+-		gamePanel.addChild(musicOnOff, .25f, .75f, .9f, .85f);
+-		gamePanel.addChild(changeMusicVolumeArrows, .1f, .75f, .25f, .85f);
++		gamePanel.addChild(musicOnOff, .25f, .78f, .9f, .88f);
++		gamePanel.addChild(changeMusicVolumeArrows, .1f, .78f, .25f, .88f);
+ 
++		// 2. statistics, save, quit and close the menu, one below the other with the same spacing (a later diplomacy button goes above statistics)
++		gamePanel.addChild(statisticsButton, .1f, .46f, .9f, .56f);
+ 		gamePanel.addChild(saveButton, .1f, .34f, .9f, .44f);
+ 		gamePanel.addChild(exitButton, .1f, .22f, .9f, .32f);
+ 		gamePanel.addChild(cancelButton, .1f, .1f, .9f, .2f);
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/statistics/StatisticsView.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/statistics/StatisticsView.java
+new file mode 100644
+index 000000000..46983bbb3
+--- /dev/null
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/statistics/StatisticsView.java
+@@ -0,0 +1,1205 @@
++package jsettlers.graphics.statistics;
++
++import java.awt.BasicStroke;
++import java.awt.Color;
++import java.awt.Font;
++import java.awt.FontMetrics;
++import java.awt.GradientPaint;
++import java.awt.Graphics2D;
++import java.awt.Rectangle;
++import java.awt.RenderingHints;
++import java.awt.geom.Path2D;
++import java.awt.image.BufferedImage;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Comparator;
++import java.util.List;
++import java.util.Locale;
++
++import jsettlers.common.ai.EPlayerType;
++import jsettlers.common.material.EMaterialType;
++import jsettlers.common.player.EWinState;
++import jsettlers.common.player.IEndgameStatistic;
++import jsettlers.common.player.IInGamePlayer;
++import jsettlers.common.player.statistics.EProductionGroup;
++import jsettlers.common.player.statistics.EStatisticValue;
++import jsettlers.common.player.statistics.GameScore;
++import jsettlers.common.player.statistics.IPlayerStatistics;
++import jsettlers.graphics.localization.Labels;
++import jsettlers.graphics.image.SingleImage;
++import jsettlers.graphics.map.MapDrawContext;
++import jsettlers.graphics.map.draw.ImageProvider;
++
++/**
++ * The statistics window: five tabs (overview with the score, economy, settlement, army, mana) with a graph over the game time and a table of all
++ * players.
++ * <p>
++ * The window is drawn with Java2D, so the same code is used in the game (the image is shown as a texture, see {@link StatisticsWindow}) and after the
++ * game (Swing). All coordinates are pixels from the top left corner of the image.
++ */
++public class StatisticsView {
++	public static final int CLICK_NONE = 0;
++	public static final int CLICK_HANDLED = 1;
++	public static final int CLICK_CLOSE = 2;
++
++	private enum Tab {
++		OVERVIEW("stats_tab_overview"),
++		ECONOMY("stats_tab_economy", EStatisticValue.PRODUCTION_VALUE, EStatisticValue.PRODUCED_BUILDING_MATERIAL, EStatisticValue.PRODUCED_FOOD,
++				EStatisticValue.PRODUCED_MINING, EStatisticValue.PRODUCED_IRON, EStatisticValue.PRODUCED_WEAPONS_TOOLS, EStatisticValue.GOLD_AND_GEMS),
++		SETTLEMENT("stats_tab_settlement", EStatisticValue.TERRITORY, EStatisticValue.BUILDINGS, EStatisticValue.SETTLERS, EStatisticValue.BUILDINGS_BUILT,
++				EStatisticValue.BUILDINGS_LOST),
++		ARMY("stats_tab_army", EStatisticValue.ARMY, EStatisticValue.SOLDIERS_PRODUCED, EStatisticValue.CANNONS_PRODUCED, EStatisticValue.ENEMIES_KILLED,
++				EStatisticValue.UNITS_LOST, EStatisticValue.TOWERS_CONQUERED, EStatisticValue.ENEMY_BUILDINGS_DESTROYED),
++		MANA("stats_tab_mana", EStatisticValue.MANA_PRODUCED, EStatisticValue.MANA, EStatisticValue.SPELLS_CAST, EStatisticValue.UPGRADES);
++
++		final String labelKey;
++		final EStatisticValue[] values;
++
++		Tab(String labelKey, EStatisticValue... values) {
++			this.labelKey = labelKey;
++			this.values = values;
++		}
++	}
++
++	private static final Tab[] TABS = Tab.values();
++	/** The economy tab has one more entry after its values: the table of all produced materials. */
++	private static final int MATERIALS_TABLE = Tab.ECONOMY.values.length;
++	private static final int MAX_CHART_POINTS = 600;
++
++	private static final Color BACKGROUND = new Color(16, 22, 30, 238);
++	private static final Color PANEL = new Color(30, 39, 52, 230);
++	private static final Color PANEL_LIGHT = new Color(48, 60, 78, 235);
++	private static final Color BORDER = new Color(200, 162, 74);
++	private static final Color TEXT = new Color(240, 232, 208);
++	private static final Color TEXT_DIM = new Color(200, 196, 180);
++	/** Behind texts that lie on the stone background. */
++	private static final Color TEXT_BACKGROUND = new Color(8, 12, 20, 185);
++	private static final Color GRID = new Color(255, 255, 255, 38);
++	private static final Color HOVER_LINE = new Color(255, 255, 255, 120);
++	private static final Color WON = new Color(120, 220, 120);
++	private static final Color LOST = new Color(240, 110, 100);
++
++	/** One player shown in the window. */
++	private static final class Entry {
++		final int index; // index in the players array (= index in the GameScore)
++		final IInGamePlayer player;
++		final String name;
++		final String details;
++		final Color color;
++
++		Entry(int index, IInGamePlayer player, String name, String details, Color color) {
++			this.index = index;
++			this.player = player;
++			this.name = name;
++			this.details = details;
++			this.color = color;
++		}
++	}
++
++	private interface ClickTarget {
++		int click();
++	}
++
++	private static final class HitArea {
++		final Rectangle area;
++		final ClickTarget target;
++
++		HitArea(Rectangle area, ClickTarget target) {
++			this.area = area;
++			this.target = target;
++		}
++	}
++
++	private final boolean inGame;
++	private IInGamePlayer[] players = new IInGamePlayer[0];
++	private final List<Entry> entries = new ArrayList<>();
++	private GameScore score;
++	private int[][] scoreSeries = new int[0][];
++	private long currentTime;
++	private byte localPlayerId = -1;
++
++	private Tab tab = Tab.OVERVIEW;
++	private final int[] selectedValue = new int[TABS.length];
++
++	private int mouseX = -1;
++	private int mouseY = -1;
++	private int hoverIndex = -1;
++	private Rectangle hoveredArea = null;
++
++	private final List<HitArea> hitAreas = new ArrayList<>();
++	private Rectangle chartPlot = null;
++	private int chartLength = 0;
++
++	private Font fontNormal;
++	private Font fontBold;
++	private Font fontSmall;
++	private Font fontTitle;
++
++	/**
++	 * @param inGame
++	 *            <code>true</code> if the window is shown in the running game (it shows how to close it).
++	 */
++	public StatisticsView(boolean inGame) {
++		this.inGame = inGame;
++	}
++
++	/**
++	 * Sets the players of the game and reads their statistics.
++	 *
++	 * @param players
++	 *            All players (elements may be <code>null</code>).
++	 * @param localPlayerId
++	 *            The id of the player who looks at the statistics (shown first if the scores are equal), -1 if unknown.
++	 */
++	public synchronized void setPlayers(IInGamePlayer[] players, byte localPlayerId) {
++		this.players = players != null ? players : new IInGamePlayer[0];
++		this.localPlayerId = localPlayerId;
++		refresh();
++	}
++
++	/**
++	 * Reads the current statistics of the players again.
++	 */
++	public synchronized void refresh() {
++		IPlayerStatistics[] statistics = new IPlayerStatistics[players.length];
++		entries.clear();
++		long time = 0;
++		for (int i = 0; i < players.length; i++) {
++			IInGamePlayer player = players[i];
++			if (player == null || player.getPlayerStatistics() == null) {
++				continue;
++			}
++			statistics[i] = player.getPlayerStatistics();
++			time = Math.max(time, statistics[i].getCurrentTime());
++			entries.add(new Entry(i, player, getPlayerName(player), getPlayerDetails(player), getPlayerColor(player.getPlayerId())));
++		}
++		currentTime = time;
++		score = new GameScore(statistics);
++		scoreSeries = new int[players.length][];
++		for (Entry entry : entries) {
++			int[] series = new int[score.getLength()];
++			for (int t = 0; t < series.length; t++) {
++				series[t] = score.getScore(entry.index, t).total;
++			}
++			scoreSeries[entry.index] = series;
++		}
++		// the best player first
++		entries.sort(Comparator.comparingInt((Entry e) -> -score.getCurrentScore(e.index).total)
++				.thenComparingInt(e -> e.player.getPlayerId() == localPlayerId ? 0 : 1)
++				.thenComparingInt(e -> e.player.getPlayerId()));
++	}
++
++	// ---------------------------------------------------------------- players
++
++	private static String getPlayerName(IInGamePlayer player) {
++		IEndgameStatistic endgame = player.getEndgameStatistic();
++		String name = endgame != null ? endgame.getName() : null;
++		EPlayerType type = null;
++		if (name != null) {
++			for (EPlayerType t : EPlayerType.values()) {
++				if (t.name().equals(name)) {
++					type = t;
++				}
++			}
++		}
++		if (name == null || name.trim().isEmpty() || type != null) {
++			// a computer player: the name of the nation's AI and its difficulty
++			String typeName = type != null ? type.name() : "HUMAN";
++			String key = "player-name-" + player.getCivilisation() + "-" + typeName;
++			String aiName = Labels.getString(key);
++			String typeLabel = Labels.getString("player-type-" + typeName);
++			return aiName.equals(key) ? typeLabel : aiName;
++		}
++		return name;
++	}
++
++	private static String getPlayerDetails(IInGamePlayer player) {
++		String nation = Labels.getString("civilisation-" + player.getCivilisation());
++		String details = nation + ", " + Labels.getString("stats_team", String.valueOf(player.getTeamId() + 1));
++		// a computer player with an own name (e.g. Octavianus): its difficulty is shown here, the name alone is shown as the name
++		IEndgameStatistic endgame = player.getEndgameStatistic();
++		String name = endgame != null ? endgame.getName() : null;
++		if (name != null) {
++			for (EPlayerType type : EPlayerType.values()) {
++				String key = "player-name-" + player.getCivilisation() + "-" + type.name();
++				if (type != EPlayerType.HUMAN && type.name().equals(name) && !Labels.getString(key).equals(key)) {
++					details = Labels.getString("player-type-" + type.name()) + ", " + details;
++				}
++			}
++		}
++		return details;
++	}
++
++	private static Color getPlayerColor(byte playerId) {
++		jsettlers.common.Color color = MapDrawContext.getPlayerColor(playerId);
++		float r = color.getRed();
++		float g = color.getGreen();
++		float b = color.getBlue();
++		float luminance = 0.3f * r + 0.59f * g + 0.11f * b;
++		if (luminance < 0.35f) {
++			// dark colors are hard to see on the dark background
++			float lift = 0.35f - luminance;
++			r = Math.min(1, r + lift);
++			g = Math.min(1, g + lift);
++			b = Math.min(1, b + lift);
++		}
++		return new Color(r, g, b);
++	}
++
++	// ---------------------------------------------------------------- input
++
++	/**
++	 * Handles a click.
++	 *
++	 * @return {@link #CLICK_NONE}, {@link #CLICK_HANDLED} (the window must be painted again) or {@link #CLICK_CLOSE}.
++	 */
++	public synchronized int click(int x, int y) {
++		for (HitArea hit : new ArrayList<>(hitAreas)) {
++			if (hit.area.contains(x, y)) {
++				return hit.target.click();
++			}
++		}
++		return CLICK_NONE;
++	}
++
++	/**
++	 * Sets the position of the mouse (-1, -1 if it is outside).
++	 *
++	 * @return <code>true</code> if the window has to be painted again.
++	 */
++	public synchronized boolean hover(int x, int y) {
++		mouseX = x;
++		mouseY = y;
++		int newHoverIndex = getChartIndexAt(x, y);
++		Rectangle newHoveredArea = null;
++		for (HitArea hit : hitAreas) {
++			if (hit.area.contains(x, y)) {
++				newHoveredArea = hit.area;
++			}
++		}
++		boolean changed = newHoverIndex != hoverIndex || newHoveredArea != hoveredArea;
++		hoverIndex = newHoverIndex;
++		hoveredArea = newHoveredArea;
++		return changed;
++	}
++
++	private int getChartIndexAt(int x, int y) {
++		if (chartPlot == null || chartLength < 1 || !chartPlot.contains(x, y)) {
++			return -1;
++		}
++		long time = (long) ((x - chartPlot.x) / (double) Math.max(1, chartPlot.width) * Math.max(1, currentTime));
++		int best = 0;
++		long bestDistance = Long.MAX_VALUE;
++		for (int i = 0; i < chartLength; i++) {
++			long distance = Math.abs(timeOf(i, chartLength) - time);
++			if (distance < bestDistance) {
++				bestDistance = distance;
++				best = i;
++			}
++		}
++		return best;
++	}
++
++	private long timeOf(int index, int length) {
++		if (index >= length - 1) {
++			return currentTime;
++		}
++		return Math.min(currentTime, index * IPlayerStatistics.SAMPLE_SECONDS * 1000L);
++	}
++
++	// ---------------------------------------------------------------- painting
++
++	/**
++	 * Paints the window.
++	 *
++	 * @param g
++	 *            The graphics to paint on.
++	 * @param width
++	 *            The width in pixels.
++	 * @param height
++	 *            The height in pixels.
++	 * @param fontSize
++	 *            The size of the normal text in pixels.
++	 */
++	public synchronized void paint(Graphics2D g, int width, int height, float fontSize) {
++		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
++		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
++		g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
++		// the texts get smaller when the window is too small for the tables, the lists and the graphs (e.g. many players)
++		while (fontSize > 9f && !fits(g, width, height, fontSize)) {
++			fontSize -= 0.5f;
++		}
++		setFonts(fontSize);
++		hitAreas.clear();
++		chartPlot = null;
++		chartLength = 0;
++
++		int unit = Math.round(fontSize);
++		float scale = fontSize / 14f;
++
++		// in the game: the background of the menus of the game (blue stone with a golden border and leaves in the upper corners);
++		// after the game the statistics are painted on the background of the menu screen, which already has it
++		int border = inGame ? paintMenuBackground(g, width, height, scale) : getBorderWithoutBackground(unit);
++		int pad = border + unit / 2;
++
++		// title, centered between the leaves
++		int titleHeight = Math.round(unit * 2.6f);
++		int titleTop = inGame ? border - unit / 3 : 0;
++		g.setFont(fontTitle);
++		g.setColor(new Color(0, 0, 0, 170));
++		drawTextCentered(g, Labels.getString("stats_title"), 2, titleTop + 2, width, titleHeight, true);
++		g.setColor(TEXT);
++		drawTextCentered(g, Labels.getString("stats_title"), 0, titleTop, width, titleHeight, true);
++
++		// tabs, only after the game; in the game the window shows only the overview (score table and graph)
++		int tabTop = titleTop + titleHeight;
++		int tabHeight = inGame ? 0 : Math.round(unit * 2.2f);
++		if (inGame) {
++			tab = Tab.OVERVIEW;
++		}
++		int tabWidth = (width - 2 * pad) / TABS.length;
++		for (int i = 0; i < TABS.length && !inGame; i++) {
++			Tab t = TABS[i];
++			Rectangle area = new Rectangle(pad + i * tabWidth, tabTop, tabWidth - unit / 3, tabHeight);
++			drawButton(g, area, Labels.getString(t.labelKey), t == tab);
++			hitAreas.add(new HitArea(area, () -> {
++				tab = t;
++				return CLICK_HANDLED;
++			}));
++		}
++
++		// in the game: how to close the window, at the bottom in the middle
++		int bottom = height - border;
++		if (inGame) {
++			g.setFont(fontSmall);
++			FontMetrics fm = g.getFontMetrics();
++			String hint = Labels.getString("stats_close_hint");
++			int hintX = (width - fm.stringWidth(hint)) / 2;
++			g.setColor(new Color(0, 0, 0, 170));
++			g.drawString(hint, hintX + 1, bottom - fm.getDescent() + 1);
++			g.setColor(TEXT);
++			g.drawString(hint, hintX, bottom - fm.getDescent());
++			bottom -= fm.getHeight() + 2;
++		}
++
++		Rectangle content = getContentArea(width, height, unit, border, tabTop + tabHeight, bottom);
++		if (entries.isEmpty()) {
++			g.setFont(fontNormal);
++			g.setColor(TEXT_DIM);
++			drawTextCentered(g, Labels.getString("stats_no_data"), content.x, content.y, content.width, content.height, true);
++			return;
++		}
++		if (tab == Tab.OVERVIEW) {
++			paintOverview(g, content, unit);
++		} else {
++			paintValueTab(g, content, unit);
++		}
++	}
++
++	private void setFonts(float fontSize) {
++		fontNormal = new Font(go.graphics.text.NativeFont.FAMILY, Font.PLAIN, Math.round(fontSize)); // the font of the whole game
++		fontBold = fontNormal.deriveFont(Font.BOLD);
++		fontSmall = fontNormal.deriveFont(Math.max(9f, fontSize * 0.85f));
++		fontTitle = fontNormal.deriveFont(Font.BOLD, fontSize * 1.35f);
++	}
++
++	private static int getBorderWithoutBackground(int unit) {
++		return unit / 2;
++	}
++
++	private static Rectangle getContentArea(int width, int height, int unit, int border, int tabsBottom, int bottom) {
++		int pad = border + unit / 2;
++		return new Rectangle(pad, tabsBottom + unit, width - 2 * pad, bottom - (tabsBottom + unit) - unit / 2);
++	}
++
++	/** The smallest height of a button in the list of values (in units of the text size). */
++	private static final float MIN_LIST_BUTTON = 1.45f;
++	/** The smallest height of a graph (in units of the text size). */
++	private static final float MIN_CHART = 7f;
++
++	/**
++	 * Checks whether everything fits into the window with the given text size: the table of the players together with the graph (overview), or with
++	 * the longest list of values (economy).
++	 */
++	private boolean fits(Graphics2D g, int width, int height, float fontSize) {
++		setFonts(fontSize);
++		int unit = Math.round(fontSize);
++		int border = inGame ? Math.round(20 * fontSize / 14f) + Math.max(2, Math.round(3 * fontSize / 14f)) + Math.round(8 * fontSize / 14f)
++				: getBorderWithoutBackground(unit);
++		int titleTop = inGame ? border - unit / 3 : 0;
++		int tabsBottom = titleTop + Math.round(unit * 2.6f) + (inGame ? 0 : Math.round(unit * 2.2f));
++		g.setFont(fontSmall);
++		int smallLine = g.getFontMetrics().getHeight();
++		int bottom = height - border - (inGame ? smallLine + 2 : 0);
++		Rectangle content = getContentArea(width, height, unit, border, tabsBottom, bottom);
++		int table = measurePlayerTable(g, new String[0], new ArrayList<>(entries.size() > 0 ? java.util.Collections.nCopies(entries.size(), new String[0])
++				: java.util.Collections.<String[]>emptyList()));
++		int note = smallLine * 3 + 6;
++		boolean overview = table + unit + MIN_CHART * unit + unit / 2 + note <= content.height;
++		int longestList = Tab.ECONOMY.values.length + 1;
++		boolean valueTabs = table + unit + Math.max(longestList * MIN_LIST_BUTTON * unit, MIN_CHART * unit) <= content.height;
++		return overview && (inGame || valueTabs);
++	}
++
++	private void paintOverview(Graphics2D g, Rectangle content, int unit) {
++		String[] header = {
++				Labels.getString("stats_player"),
++				Labels.getString("stats_score"),
++				Labels.getString("stats_score_economy"),
++				Labels.getString("stats_score_settlement"),
++				Labels.getString("stats_score_army"),
++				Labels.getString("stats_score_mana"),
++				Labels.getString(EStatisticValue.SOLDIERS_PRODUCED.getLabelKey()),
++				Labels.getString(EStatisticValue.GOLD_AND_GEMS.getLabelKey()),
++				Labels.getString(EStatisticValue.MANA_PRODUCED.getLabelKey()),
++				Labels.getString("stats_state")
++		};
++		List<String[]> rows = new ArrayList<>();
++		for (Entry entry : entries) {
++			GameScore.Score s = score.getCurrentScore(entry.index);
++			IPlayerStatistics st = entry.player.getPlayerStatistics();
++			rows.add(new String[] {
++					null,
++					format(s.total),
++					format(s.economy),
++					format(s.settlement),
++					format(s.army),
++					format(s.mana),
++					format(st.getCurrent(EStatisticValue.SOLDIERS_PRODUCED) + st.getCurrent(EStatisticValue.CANNONS_PRODUCED)),
++					format(st.getCurrent(EStatisticValue.GOLD_AND_GEMS)),
++					format(st.getCurrent(EStatisticValue.MANA_PRODUCED)),
++					getStateText(entry.player.getWinState())
++			});
++		}
++		int tableHeight = paintPlayerTable(g, content.x, content.y, content.width, header, rows, true, 1);
++
++		g.setFont(fontSmall);
++		g.setColor(TEXT_DIM);
++		FontMetrics fm = g.getFontMetrics();
++		String note = Labels.getString("stats_score_note");
++		int noteY = content.y + content.height - fm.getDescent() - 3;
++		int noteHeight = fm.getHeight() * countLines(g, note, content.width - 12) + 6;
++		g.setColor(TEXT_BACKGROUND);
++		g.fillRect(content.x, content.y + content.height - noteHeight, content.width, noteHeight);
++		g.setColor(TEXT_DIM);
++		drawWrapped(g, note, content.x + 6, noteY, content.width - 12);
++
++		int chartTop = content.y + tableHeight + unit;
++		Rectangle chart = new Rectangle(content.x, chartTop, content.width, content.y + content.height - noteHeight - unit / 2 - chartTop);
++		long[][] series = new long[players.length][];
++		for (Entry entry : entries) {
++			series[entry.index] = toLong(scoreSeries[entry.index]);
++		}
++		paintChart(g, chart, Labels.getString("stats_score_over_time"), series, unit);
++	}
++
++	private void paintValueTab(Graphics2D g, Rectangle content, int unit) {
++		EStatisticValue[] values = tab.values;
++		int selected = selectedValue[tab.ordinal()];
++		boolean materials = tab == Tab.ECONOMY && selected == MATERIALS_TABLE;
++
++		// table of all values of the tab at the bottom
++		String[] header = new String[values.length + 1];
++		header[0] = Labels.getString("stats_player");
++		for (int i = 0; i < values.length; i++) {
++			header[i + 1] = Labels.getString(values[i].getLabelKey());
++		}
++		List<String[]> rows = new ArrayList<>();
++		for (Entry entry : entries) {
++			IPlayerStatistics st = entry.player.getPlayerStatistics();
++			String[] row = new String[values.length + 1];
++			for (int i = 0; i < values.length; i++) {
++				row[i + 1] = format(st.getCurrent(values[i]));
++			}
++			rows.add(row);
++		}
++		int tableHeight = measurePlayerTable(g, header, rows);
++		int tableTop = content.y + content.height - tableHeight;
++		paintPlayerTable(g, content.x, tableTop, content.width, header, rows, false, -1);
++
++		// list of the values on the left
++		int listWidth = Math.round(content.width * 0.24f);
++		int entriesInList = values.length + (tab == Tab.ECONOMY ? 1 : 0);
++		int listRoom = tableTop - unit - content.y;
++		int buttonHeight = Math.max(Math.round(unit * MIN_LIST_BUTTON), Math.min(Math.round(unit * 2.0f), listRoom / Math.max(1, entriesInList)));
++		int y = content.y;
++		for (int i = 0; i < entriesInList; i++) {
++			int index = i;
++			String text = i < values.length ? Labels.getString(values[i].getLabelKey()) : Labels.getString("stats_materials");
++			Rectangle area = new Rectangle(content.x, y, listWidth, buttonHeight - 4);
++			drawButton(g, area, text, i == selected);
++			hitAreas.add(new HitArea(area, () -> {
++				selectedValue[tab.ordinal()] = index;
++				return CLICK_HANDLED;
++			}));
++			y += buttonHeight;
++		}
++
++		Rectangle right = new Rectangle(content.x + listWidth + unit, content.y, content.width - listWidth - unit, tableTop - unit - content.y);
++		if (materials) {
++			paintMaterialsTable(g, right, unit);
++		} else {
++			EStatisticValue value = values[Math.min(selected, values.length - 1)];
++			long[][] series = new long[players.length][];
++			for (Entry entry : entries) {
++				series[entry.index] = toLong(entry.player.getPlayerStatistics().getSeries(value));
++			}
++			paintChart(g, right, Labels.getString(value.getLabelKey()), series, unit);
++		}
++	}
++
++	/** Table of all produced materials (rows) for every player (columns). */
++	private void paintMaterialsTable(Graphics2D g, Rectangle area, int unit) {
++		List<EMaterialType> materials = new ArrayList<>();
++		for (EProductionGroup group : EProductionGroup.VALUES) {
++			for (EMaterialType material : EMaterialType.VALUES) {
++				if (EProductionGroup.of(material) != group) {
++					continue;
++				}
++				for (Entry entry : entries) {
++					if (entry.player.getPlayerStatistics().getProduced(material) > 0) {
++						materials.add(material);
++						break;
++					}
++				}
++			}
++		}
++		g.setFont(fontSmall);
++		FontMetrics fm = g.getFontMetrics();
++		int rowHeight = fm.getHeight() + 2;
++		if (materials.isEmpty()) {
++			g.setColor(TEXT_DIM);
++			drawTextCentered(g, Labels.getString("stats_no_data"), area.x, area.y, area.width, area.height, true);
++			return;
++		}
++		g.setColor(TEXT_BACKGROUND);
++		g.fillRect(area.x, area.y, area.width, area.height);
++		int rowsPerBlock = Math.max(1, (area.height - rowHeight) / rowHeight);
++		int blocks = (materials.size() + rowsPerBlock - 1) / rowsPerBlock;
++		int blockWidth = area.width / Math.max(1, blocks);
++		int nameWidth = 0;
++		for (EMaterialType material : materials) {
++			nameWidth = Math.max(nameWidth, fm.stringWidth(Labels.getName(material, true)));
++		}
++		nameWidth = Math.min(nameWidth + unit / 2, blockWidth / 2);
++		int columnWidth = Math.max(1, (blockWidth - nameWidth - unit / 2) / Math.max(1, entries.size()));
++
++		for (int b = 0; b < blocks; b++) {
++			int x = area.x + b * blockWidth;
++			// header: color of every player
++			for (int p = 0; p < entries.size(); p++) {
++				int cx = x + nameWidth + p * columnWidth;
++				g.setColor(entries.get(p).color);
++				int size = rowHeight / 2;
++				g.fillRect(cx + columnWidth - size - 4, area.y + (rowHeight - size) / 2, size, size);
++			}
++			for (int r = 0; r < rowsPerBlock; r++) {
++				int index = b * rowsPerBlock + r;
++				if (index >= materials.size()) {
++					break;
++				}
++				EMaterialType material = materials.get(index);
++				int y = area.y + (r + 1) * rowHeight;
++				if (r % 2 == 0) {
++					g.setColor(PANEL);
++					g.fillRect(x, y, blockWidth - unit / 2, rowHeight);
++				}
++				g.setColor(TEXT);
++				g.drawString(clip(fm, Labels.getName(material, true), nameWidth - 4), x + 4, y + fm.getAscent() + 1);
++				for (int p = 0; p < entries.size(); p++) {
++					String text = format(entries.get(p).player.getPlayerStatistics().getProduced(material));
++					int cx = x + nameWidth + (p + 1) * columnWidth - 4;
++					g.drawString(text, cx - fm.stringWidth(text), y + fm.getAscent() + 1);
++				}
++			}
++		}
++	}
++
++	// ---------------------------------------------------------------- table
++
++	private int measurePlayerTable(Graphics2D g, String[] header, List<String[]> rows) {
++		g.setFont(fontSmall);
++		int headerHeight = g.getFontMetrics().getHeight() * 2 + 4;
++		g.setFont(fontNormal);
++		int rowHeight = Math.round(g.getFontMetrics().getHeight() * 1.45f);
++		return headerHeight + rowHeight * rows.size();
++	}
++
++	/**
++	 * Paints a table with one row for every player.
++	 *
++	 * @return The height of the table.
++	 */
++	private int paintPlayerTable(Graphics2D g, int x, int y, int width, String[] header, List<String[]> rows, boolean ranks, int boldColumn) {
++		g.setFont(fontSmall);
++		FontMetrics small = g.getFontMetrics();
++		int headerHeight = small.getHeight() * 2 + 4;
++		g.setFont(fontNormal);
++		FontMetrics normal = g.getFontMetrics();
++		int rowHeight = Math.round(normal.getHeight() * 1.45f);
++
++		int firstColumn = Math.round(width * (header.length > 8 ? 0.27f : 0.3f));
++		int columnWidth = (width - firstColumn) / Math.max(1, header.length - 1);
++
++		// header, the texts may use two lines
++		g.setColor(TEXT_BACKGROUND);
++		g.fillRect(x, y, width, headerHeight);
++		g.setFont(fontSmall);
++		g.setColor(TEXT_DIM);
++		g.drawString(header[0], x + 4, y + headerHeight - small.getDescent() - 2);
++		for (int c = 1; c < header.length; c++) {
++			int right = x + firstColumn + c * columnWidth - 6;
++			String[] lines = splitInTwo(small, header[c], columnWidth - 8);
++			int lineY = y + headerHeight - small.getDescent() - 2 - (lines.length - 1) * small.getHeight();
++			for (String line : lines) {
++				g.drawString(line, right - small.stringWidth(line), lineY);
++				lineY += small.getHeight();
++			}
++		}
++		g.setColor(BORDER);
++		g.fillRect(x, y + headerHeight - 1, width, 1);
++
++		for (int r = 0; r < rows.size(); r++) {
++			Entry entry = entries.get(r);
++			String[] row = rows.get(r);
++			int rowY = y + headerHeight + r * rowHeight;
++			g.setColor(entry.player.getPlayerId() == localPlayerId ? PANEL_LIGHT : (r % 2 == 0 ? PANEL : BACKGROUND));
++			g.fillRect(x, rowY, width, rowHeight);
++			int textY = rowY + (rowHeight + normal.getAscent() - normal.getDescent()) / 2;
++
++			// player: color, rank, name and details
++			int cx = x + 6;
++			int box = normal.getAscent();
++			g.setColor(entry.color);
++			g.fillRect(cx, rowY + (rowHeight - box) / 2, box, box);
++			cx += box + 6;
++			g.setFont(fontBold);
++			g.setColor(TEXT);
++			String name = (ranks ? (r + 1) + ". " : "") + entry.name;
++			int nameRoom = firstColumn - (cx - x) - 6;
++			String clippedName = clip(g.getFontMetrics(), name, nameRoom);
++			g.drawString(clippedName, cx, textY);
++			int used = g.getFontMetrics().stringWidth(clippedName);
++			g.setFont(fontSmall);
++			g.setColor(TEXT_DIM);
++			int gap = small.stringWidth("  ");
++			String details = clip(small, entry.details, nameRoom - used - gap);
++			g.drawString(details, cx + used + gap, textY);
++
++			for (int c = 1; c < row.length; c++) {
++				String text = row[c] == null ? "" : row[c];
++				g.setFont(c == boldColumn ? fontBold : fontNormal);
++				FontMetrics fm = g.getFontMetrics();
++				if (c == row.length - 1 && ranks) {
++					g.setColor(entry.player.getWinState() == EWinState.WON ? WON : entry.player.getWinState() == EWinState.LOST ? LOST : TEXT_DIM);
++				} else {
++					g.setColor(TEXT);
++				}
++				text = clip(fm, text, columnWidth - 8);
++				int right = x + firstColumn + c * columnWidth - 6;
++				g.drawString(text, right - fm.stringWidth(text), textY);
++			}
++		}
++		return headerHeight + rowHeight * rows.size();
++	}
++
++	// ---------------------------------------------------------------- chart
++
++	/**
++	 * Paints a graph with one line for every player.
++	 *
++	 * @param series
++	 *            The values of every player (index = index of the player), elements may be <code>null</code>.
++	 */
++	private void paintChart(Graphics2D g, Rectangle area, String title, long[][] series, int unit) {
++		if (area.height < unit * 4 || area.width < unit * 6) {
++			return;
++		}
++		g.setColor(PANEL);
++		g.fillRect(area.x, area.y, area.width, area.height);
++
++		g.setFont(fontBold);
++		g.setColor(TEXT);
++		FontMetrics bold = g.getFontMetrics();
++		g.drawString(title, area.x + 8, area.y + bold.getAscent() + 4);
++
++		g.setFont(fontSmall);
++		FontMetrics fm = g.getFontMetrics();
++		long max = 1;
++		int length = 0;
++		for (long[] s : series) {
++			if (s != null) {
++				length = Math.max(length, s.length);
++				for (long v : s) {
++					max = Math.max(max, v);
++				}
++			}
++		}
++		max = niceCeil(max);
++
++		int left = area.x + fm.stringWidth(format(max)) + 14;
++		int top = area.y + bold.getHeight() + 10;
++		int right = area.x + area.width - 12;
++		int bottom = area.y + area.height - fm.getHeight() - 8;
++		Rectangle plot = new Rectangle(left, top, Math.max(1, right - left), Math.max(1, bottom - top));
++		chartPlot = plot;
++		chartLength = length;
++
++		// grid and the value axis
++		for (int i = 0; i <= 4; i++) {
++			int y = plot.y + plot.height - plot.height * i / 4;
++			g.setColor(GRID);
++			g.fillRect(plot.x, y, plot.width, 1);
++			String text = format(max * i / 4);
++			g.setColor(TEXT_DIM);
++			g.drawString(text, plot.x - 6 - fm.stringWidth(text), y + fm.getAscent() / 2 - 1);
++		}
++		// time axis with round times (e.g. every 30 minutes)
++		long totalTime = Math.max(1, currentTime);
++		long tickStep = getTimeTickStep(totalTime);
++		for (long tick = 0; tick <= totalTime; tick += tickStep) {
++			int x = plot.x + (int) (plot.width * tick / totalTime);
++			g.setColor(GRID);
++			g.fillRect(x, plot.y, 1, plot.height);
++			String text = formatTime(tick);
++			int textWidth = fm.stringWidth(text);
++			int textX = Math.min(Math.max(plot.x, x - textWidth / 2), plot.x + plot.width - textWidth);
++			g.setColor(TEXT_DIM);
++			g.drawString(text, textX, plot.y + plot.height + fm.getAscent() + 3);
++		}
++
++		if (length < 1) {
++			return;
++		}
++
++		// the lines; the local player is drawn last (on top)
++		List<Entry> order = new ArrayList<>(entries);
++		order.sort(Comparator.comparingInt(e -> e.player.getPlayerId() == localPlayerId ? 1 : 0));
++		float stroke = Math.max(2f, unit / 6f);
++		for (Entry entry : order) {
++			long[] s = series[entry.index];
++			if (s == null || s.length == 0) {
++				continue;
++			}
++			Path2D.Float path = new Path2D.Float();
++			int step = Math.max(1, s.length / MAX_CHART_POINTS);
++			boolean first = true;
++			for (int i = 0; i < s.length; i += step) {
++				addPoint(path, plot, s, i, max, totalTime, first);
++				first = false;
++			}
++			if ((s.length - 1) % step != 0) {
++				addPoint(path, plot, s, s.length - 1, max, totalTime, false);
++			}
++			if (s.length == 1) {
++				addPoint(path, plot, s, 0, max, totalTime, false);
++			}
++			g.setColor(entry.color);
++			g.setStroke(new BasicStroke(entry.player.getPlayerId() == localPlayerId ? stroke * 1.5f : stroke, BasicStroke.CAP_ROUND,
++					BasicStroke.JOIN_ROUND));
++			g.draw(path);
++		}
++
++		// the values at the position of the mouse
++		if (hoverIndex >= 0 && hoverIndex < length) {
++			long time = timeOf(hoverIndex, length);
++			int x = plot.x + (int) (plot.width * time / totalTime);
++			g.setColor(HOVER_LINE);
++			g.setStroke(new BasicStroke(1f));
++			g.drawLine(x, plot.y, x, plot.y + plot.height);
++
++			List<String> lines = new ArrayList<>();
++			List<Color> colors = new ArrayList<>();
++			List<Entry> sorted = new ArrayList<>(entries);
++			sorted.sort(Comparator.comparingLong(e -> -valueAt(series[e.index], hoverIndex)));
++			for (Entry entry : sorted) {
++				if (series[entry.index] != null) {
++					lines.add(format(valueAt(series[entry.index], hoverIndex)) + "  " + entry.name);
++					colors.add(entry.color);
++				}
++			}
++			String head = formatTime(time);
++			int boxWidth = fm.stringWidth(head);
++			for (String line : lines) {
++				boxWidth = Math.max(boxWidth, fm.stringWidth(line) + fm.getAscent() + 6);
++			}
++			boxWidth += 16;
++			int boxHeight = (lines.size() + 1) * fm.getHeight() + 10;
++			int boxX = x + 12 + boxWidth > plot.x + plot.width ? x - 12 - boxWidth : x + 12;
++			int boxY = Math.max(plot.y, Math.min(mouseY - boxHeight / 2, plot.y + plot.height - boxHeight));
++			g.setColor(new Color(10, 14, 20, 235));
++			g.fillRect(boxX, boxY, boxWidth, boxHeight);
++			g.setColor(BORDER);
++			g.drawRect(boxX, boxY, boxWidth, boxHeight);
++			int ty = boxY + 5 + fm.getAscent();
++			g.setColor(TEXT_DIM);
++			g.drawString(head, boxX + 8, ty);
++			for (int i = 0; i < lines.size(); i++) {
++				ty += fm.getHeight();
++				int sq = fm.getAscent() - 2;
++				g.setColor(colors.get(i));
++				g.fillRect(boxX + 8, ty - sq, sq, sq);
++				g.setColor(TEXT);
++				g.drawString(lines.get(i), boxX + 8 + sq + 6, ty);
++			}
++		}
++	}
++
++	private void addPoint(Path2D.Float path, Rectangle plot, long[] s, int index, long max, long totalTime, boolean first) {
++		float x = plot.x + plot.width * (timeOf(index, s.length) / (float) totalTime);
++		float y = plot.y + plot.height - plot.height * (s[index] / (float) max);
++		if (first) {
++			path.moveTo(x, y);
++		} else {
++			path.lineTo(x, y);
++		}
++	}
++
++	/** @return The distance of the marks on the time axis: a round time, so that there are at most 6 marks. */
++	private static long getTimeTickStep(long totalTime) {
++		long[] minutes = { 1, 2, 5, 10, 15, 20, 30, 60, 90, 120, 180, 240, 360, 600, 1200 };
++		for (long m : minutes) {
++			if (totalTime / (m * 60000L) <= 6) {
++				return m * 60000L;
++			}
++		}
++		return 1200 * 60000L;
++	}
++
++	private static long valueAt(long[] series, int index) {
++		if (series == null || series.length == 0) {
++			return 0;
++		}
++		return series[Math.min(index, series.length - 1)];
++	}
++
++	// ---------------------------------------------------------------- helpers
++
++	/** The buttons of the game menu (GUI file 3): normal and pressed. Loaded once; <code>null</code> if they are not available. */
++	private static BufferedImage buttonImage;
++	private static BufferedImage buttonPressedImage;
++	private static boolean buttonImagesLoaded = false;
++
++	private static synchronized void loadButtonImages() {
++		if (buttonImagesLoaded) {
++			return;
++		}
++		buttonImagesLoaded = true;
++		try {
++			ImageProvider provider = ImageProvider.getInstance();
++			SingleImage normal = provider.getGuiImage(3, 324, null);
++			SingleImage pressed = provider.getGuiImage(3, 327, null);
++			buttonImage = normal != null ? normal.convertToBufferedImage() : null;
++			buttonPressedImage = pressed != null ? pressed.convertToBufferedImage() : null;
++		} catch (Throwable t) {
++			// the graphics of the game are not available, the buttons are drawn without them
++			buttonImage = null;
++			buttonPressedImage = null;
++		}
++	}
++
++	/**
++	 * Draws a button like the buttons of the game menu: the image of the game (pressed if it is active) with the text on it.
++	 */
++	private void drawButton(Graphics2D g, Rectangle area, String text, boolean active) {
++		loadButtonImages();
++		BufferedImage image = active ? buttonPressedImage : buttonImage;
++		if (image != null) {
++			drawNineSlice(g, image, area);
++			if (area.contains(mouseX, mouseY) && !active) {
++				g.setColor(new Color(255, 240, 200, 28));
++				g.fillRect(area.x, area.y, area.width, area.height);
++			}
++		} else {
++			g.setColor(active ? new Color(92, 74, 36, 245) : area.contains(mouseX, mouseY) ? PANEL_LIGHT : PANEL);
++			g.fillRect(area.x, area.y, area.width, area.height);
++			g.setColor(active ? BORDER : new Color(BORDER.getRed(), BORDER.getGreen(), BORDER.getBlue(), 110));
++			g.setStroke(new BasicStroke(1f));
++			g.drawRect(area.x, area.y, area.width - 1, area.height - 1);
++		}
++		if (text != null) {
++			g.setFont(active ? fontBold : fontNormal);
++			String clipped = clip(g.getFontMetrics(), text, area.width - 10);
++			int shift = active ? 1 : 0; // the text of a pressed button moves down a little
++			g.setColor(new Color(0, 0, 0, 170));
++			drawTextCentered(g, clipped, area.x + shift + 1, area.y + shift + 1, area.width, area.height, true);
++			g.setColor(active ? new Color(255, 236, 170) : TEXT);
++			drawTextCentered(g, clipped, area.x + shift, area.y + shift, area.width, area.height, true);
++		}
++	}
++
++	/**
++	 * Draws an image stretched to the area, but keeps its border (the outer third of the shorter side) unstretched, so the edges of the button
++	 * stay sharp.
++	 */
++	private static void drawNineSlice(Graphics2D g, BufferedImage image, Rectangle area) {
++		Object oldHint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
++		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
++		int iw = image.getWidth();
++		int ih = image.getHeight();
++		int source = Math.max(1, Math.min(iw, ih) / 4);
++		float scale = area.height / (float) ih;
++		int dest = Math.max(1, Math.min(Math.round(source * scale), Math.min(area.width, area.height) / 3));
++		int[] sx = { 0, source, iw - source, iw };
++		int[] sy = { 0, source, ih - source, ih };
++		int[] dx = { area.x, area.x + dest, area.x + area.width - dest, area.x + area.width };
++		int[] dy = { area.y, area.y + dest, area.y + area.height - dest, area.y + area.height };
++		for (int row = 0; row < 3; row++) {
++			for (int column = 0; column < 3; column++) {
++				g.drawImage(image, dx[column], dy[row], dx[column + 1], dy[row + 1], sx[column], sy[row], sx[column + 1], sy[row + 1], null);
++			}
++		}
++		if (oldHint != null) {
++			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, oldHint);
++		}
++	}
++
++	private static final String MENU_IMAGES = "/jsettlers/main/swing/lookandfeel/ui/img/";
++	private static BufferedImage menuBackground;
++	private static BufferedImage menuBorderTexture;
++	private static BufferedImage leavesLeft;
++	private static BufferedImage leavesRight;
++	private static boolean menuImagesLoaded = false;
++
++	private static BufferedImage loadMenuImage(String name) {
++		try {
++			java.net.URL url = StatisticsView.class.getResource(MENU_IMAGES + name);
++			return url != null ? javax.imageio.ImageIO.read(url) : null;
++		} catch (Throwable t) {
++			return null;
++		}
++	}
++
++	private static synchronized void loadMenuImages() {
++		if (!menuImagesLoaded) {
++			menuImagesLoaded = true;
++			menuBackground = loadMenuImage("ui_bg/ui_background.jpg");
++			menuBorderTexture = loadMenuImage("texture-border.png");
++			leavesLeft = loadMenuImage("ui_leafs/ui_leafs-left.png");
++			leavesRight = loadMenuImage("ui_leafs/ui_leafs-right.png");
++		}
++	}
++
++	/**
++	 * Paints the background of the menus of the game (the same images as the main menu and the dialog to start a game): blue stone, a golden
++	 * line with corner ornaments and leaves in the upper corners.
++	 *
++	 * @return The distance of the inside of the border from the edge of the window.
++	 */
++	private static int paintMenuBackground(Graphics2D g, int width, int height, float scale) {
++		loadMenuImages();
++		// the stone, cut to the shape of the window, and a little darker so that the texts are easy to read
++		if (menuBackground != null) {
++			double cover = Math.max(width / (double) menuBackground.getWidth(), height / (double) menuBackground.getHeight());
++			int sw = (int) (width / cover);
++			int sh = (int) (height / cover);
++			Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
++			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
++			g.drawImage(menuBackground, 0, 0, width, height, 0, 0, sw, sh, null);
++			if (hint != null) {
++				g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
++			}
++			g.setColor(new Color(8, 14, 28, 95));
++			g.fillRect(0, 0, width, height);
++		} else {
++			g.setColor(BACKGROUND);
++			g.fillRect(0, 0, width, height);
++		}
++
++		// the golden line of the menus (see BorderDrawer of the main menu), scaled with the size of the texts
++		int lineWidth = Math.max(2, Math.round(3 * scale));
++		int padding = Math.round(20 * scale);
++		int corner = Math.round(26 * scale / 2) * 2;
++		java.awt.Paint paint = menuBorderTexture != null
++				? new java.awt.TexturePaint(menuBorderTexture, new java.awt.geom.Rectangle2D.Float(0, 0, width, height))
++				: BORDER;
++		g.setStroke(new BasicStroke(lineWidth));
++		g.setColor(new Color(0, 0, 0, 150));
++		drawMenuBorder(g, 2, 3, width - 1 + 2, height - 1 + 3, padding, corner);
++		g.setPaint(paint);
++		drawMenuBorder(g, 0, 0, width - 1, height - 1, padding, corner);
++		g.setPaint(null);
++
++		// the leaves in the upper corners
++		float factor = scale * 0.2f;
++		if (leavesRight != null) {
++			int w = (int) (leavesRight.getWidth() * factor);
++			int h = (int) (leavesRight.getHeight() * factor);
++			g.drawImage(leavesRight, width - w, 0, w, h, null);
++		}
++		if (leavesLeft != null) {
++			int w = (int) (leavesLeft.getWidth() * factor);
++			int h = (int) (leavesLeft.getHeight() * factor);
++			g.drawImage(leavesLeft, 0, 0, w, h, null);
++		}
++		return padding + lineWidth + Math.round(8 * scale);
++	}
++
++	/** The golden line of the menus: a rectangle with a small cross at every corner. */
++	private static void drawMenuBorder(Graphics2D g, int x1, int y1, int x2, int y2, int padding, int corner) {
++		int c2 = corner / 2;
++		// top and bottom
++		g.drawLine(x1 + c2 + padding, y1 + padding, x2 - c2 - padding, y1 + padding);
++		g.drawLine(x1 + c2 + padding, y2 - padding, x2 - c2 - padding, y2 - padding);
++		drawMenuBorderSide(g, x1 + padding, y1, y2, false, padding, corner);
++		drawMenuBorderSide(g, x2 - padding, y1, y2, true, padding, corner);
++	}
++
++	private static void drawMenuBorderSide(Graphics2D g, int x, int y1, int y2, boolean right, int padding, int corner) {
++		int c2 = corner / 2;
++		int yA = y1 + c2 + padding;
++		int yB = y2 - c2 - padding;
++		g.drawLine(x, yA, x, yB);
++		if (right) {
++			x -= corner;
++		}
++		g.drawLine(x + c2, y1 + padding, x + c2, y1 + padding + corner);
++		g.drawLine(x + c2, yB - c2, x + c2, yB + c2);
++		g.drawLine(x, yA, x + corner, yA);
++		g.drawLine(x, yB, x + corner, yB);
++		if (right) {
++			x -= corner;
++		}
++		g.drawLine(x + corner, y1 + padding - c2, x + corner, y1 + padding + c2);
++		g.drawLine(x + corner, yB, x + corner, yB + corner);
++	}
++
++	private static void drawTextCentered(Graphics2D g, String text, int x, int y, int width, int height, boolean horizontal) {
++		FontMetrics fm = g.getFontMetrics();
++		int textX = horizontal ? x + (width - fm.stringWidth(text)) / 2 : x;
++		int textY = y + (height + fm.getAscent() - fm.getDescent()) / 2;
++		g.drawString(text, textX, textY);
++	}
++
++	private static String clip(FontMetrics fm, String text, int width) {
++		if (width <= 0) {
++			return "";
++		}
++		if (fm.stringWidth(text) <= width) {
++			return text;
++		}
++		String dots = "…";
++		int end = text.length();
++		while (end > 0 && fm.stringWidth(text.substring(0, end) + dots) > width) {
++			end--;
++		}
++		return end == 0 ? "" : text.substring(0, end).trim() + dots;
++	}
++
++	/** Splits a header text in up to two lines that fit into the width. */
++	private static String[] splitInTwo(FontMetrics fm, String text, int width) {
++		if (fm.stringWidth(text) <= width || !text.contains(" ")) {
++			return new String[] { clip(fm, text, width) };
++		}
++		int best = -1;
++		for (int i = text.indexOf(' '); i >= 0; i = text.indexOf(' ', i + 1)) {
++			if (fm.stringWidth(text.substring(0, i)) <= width) {
++				best = i;
++			}
++		}
++		if (best < 0) {
++			best = text.indexOf(' ');
++		}
++		return new String[] { clip(fm, text.substring(0, best), width), clip(fm, text.substring(best + 1), width) };
++	}
++
++	private static List<String> wrap(FontMetrics fm, String text, int width) {
++		List<String> lines = new ArrayList<>();
++		StringBuilder line = new StringBuilder();
++		for (String word : text.split(" ")) {
++			String candidate = line.length() == 0 ? word : line + " " + word;
++			if (fm.stringWidth(candidate) > width && line.length() > 0) {
++				lines.add(line.toString());
++				line = new StringBuilder(word);
++			} else {
++				line = new StringBuilder(candidate);
++			}
++		}
++		if (line.length() > 0) {
++			lines.add(line.toString());
++		}
++		return lines;
++	}
++
++	private static int countLines(Graphics2D g, String text, int width) {
++		return wrap(g.getFontMetrics(), text, width).size();
++	}
++
++	/** Draws a text in several lines; <code>bottomY</code> is the base line of the last line. */
++	private static void drawWrapped(Graphics2D g, String text, int x, int bottomY, int width) {
++		FontMetrics fm = g.getFontMetrics();
++		List<String> lines = wrap(fm, text, width);
++		int y = bottomY - (lines.size() - 1) * fm.getHeight();
++		for (String line : lines) {
++			g.drawString(line, x, y);
++			y += fm.getHeight();
++		}
++	}
++
++	private static long niceCeil(long value) {
++		long magnitude = 1;
++		while (magnitude * 10 <= value) {
++			magnitude *= 10;
++		}
++		for (long step : new long[] { 1, 2, 4, 5, 10 }) {
++			if (step * magnitude >= value) {
++				return Math.max(4, step * magnitude);
++			}
++		}
++		return 10 * magnitude;
++	}
++
++	private static long[] toLong(int[] values) {
++		if (values == null) {
++			return null;
++		}
++		long[] result = new long[values.length];
++		for (int i = 0; i < values.length; i++) {
++			result[i] = values[i];
++		}
++		return result;
++	}
++
++	/** Formats a number with spaces between the groups of thousands. */
++	static String format(long value) {
++		String digits = Long.toString(Math.abs(value));
++		StringBuilder result = new StringBuilder();
++		for (int i = 0; i < digits.length(); i++) {
++			if (i > 0 && (digits.length() - i) % 3 == 0) {
++				result.append('\u00a0');
++			}
++			result.append(digits.charAt(i));
++		}
++		return (value < 0 ? "-" : "") + result;
++	}
++
++	static String formatTime(long milliseconds) {
++		long seconds = Math.max(0, milliseconds / 1000);
++		long hours = seconds / 3600;
++		long minutes = seconds / 60 % 60;
++		long secs = seconds % 60;
++		if (hours > 0) {
++			return String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, secs);
++		}
++		return String.format(Locale.ROOT, "%d:%02d", minutes, secs);
++	}
++
++	private static String getStateText(EWinState state) {
++		if (state == EWinState.WON) {
++			return Labels.getString("stats_state_won");
++		} else if (state == EWinState.LOST) {
++			return Labels.getString("stats_state_lost");
++		}
++		return Labels.getString("stats_state_playing");
++	}
++
++	/** For tests: the values of every player as text. */
++	@Override
++	public synchronized String toString() {
++		StringBuilder text = new StringBuilder();
++		for (Entry entry : entries) {
++			text.append(entry.name).append(": ").append(Arrays.toString(scoreSeries[entry.index])).append('\n');
++		}
++		return text.toString();
++	}
++}
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/statistics/StatisticsWindow.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/statistics/StatisticsWindow.java
+new file mode 100644
+index 000000000..cc815d87f
+--- /dev/null
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/statistics/StatisticsWindow.java
+@@ -0,0 +1,186 @@
++package jsettlers.graphics.statistics;
++
++import java.awt.Graphics2D;
++import java.awt.image.BufferedImage;
++import java.awt.image.DataBufferInt;
++import java.nio.IntBuffer;
++
++import go.graphics.EPrimitiveType;
++import go.graphics.GLDrawContext;
++import go.graphics.ImageData;
++import go.graphics.TextureHandle;
++import go.graphics.UnifiedDrawHandle;
++import jsettlers.common.player.IInGamePlayer;
++
++/**
++ * The statistics window shown over the running game. The window is painted by a {@link StatisticsView} into an image, which is shown as a texture.
++ * <p>
++ * Positions given to this class are screen positions of the game view (origin at the bottom left).
++ */
++public class StatisticsWindow {
++	/** The statistics are read again this often while the window is open (milliseconds). */
++	private static final long REFRESH_PERIOD = 2000;
++
++	private final StatisticsView view = new StatisticsView(true);
++	private volatile boolean open = false;
++	private volatile boolean dirty = true;
++	private long lastRefresh = 0;
++
++	// position on the screen (bottom left corner) and size
++	private volatile int x;
++	private volatile int y;
++	private volatile int width;
++	private volatile int height;
++
++	private TextureHandle texture = null;
++	private UnifiedDrawHandle quad = null;
++	private int textureWidth = -1;
++	private int textureHeight = -1;
++
++	/**
++	 * Opens the window.
++	 *
++	 * @param players
++	 *            All players of the game.
++	 * @param localPlayerId
++	 *            The id of the own player.
++	 */
++	public void open(IInGamePlayer[] players, byte localPlayerId) {
++		view.setPlayers(players, localPlayerId);
++		lastRefresh = System.currentTimeMillis();
++		dirty = true;
++		open = true;
++	}
++
++	public void close() {
++		if (open) {
++			System.out.println("Statistics window closed");
++		}
++		open = false;
++		view.hover(-1, -1);
++	}
++
++	public boolean isOpen() {
++		return open;
++	}
++
++	/**
++	 * @return <code>true</code> if the window is open and the screen position is inside of it.
++	 */
++	public boolean contains(float screenX, float screenY) {
++		return open && screenX >= x && screenX < x + width && screenY >= y && screenY < y + height;
++	}
++
++	private int toImageX(float screenX) {
++		return Math.round(screenX - x);
++	}
++
++	private int toImageY(float screenY) {
++		return Math.round(y + height - screenY);
++	}
++
++	/**
++	 * Handles a click at a screen position inside of the window.
++	 */
++	public void click(float screenX, float screenY) {
++		int result = view.click(toImageX(screenX), toImageY(screenY));
++		if (result == StatisticsView.CLICK_CLOSE) {
++			close();
++		} else if (result == StatisticsView.CLICK_HANDLED) {
++			dirty = true;
++		}
++	}
++
++	/**
++	 * Tells the window where the mouse is.
++	 */
++	public void hover(float screenX, float screenY) {
++		boolean changed = contains(screenX, screenY) ? view.hover(toImageX(screenX), toImageY(screenY)) : view.hover(-1, -1);
++		if (changed) {
++			dirty = true;
++		}
++	}
++
++	/**
++	 * Draws the window if it is open.
++	 *
++	 * @param panelWidth
++	 *            The width of the control panel on the left side; the window is placed right of it.
++	 * @param fontSize
++	 *            The size of the normal text in pixels.
++	 */
++	public void draw(GLDrawContext gl, int screenWidth, int screenHeight, float panelWidth, float fontSize) {
++		if (!open || screenWidth < 100 || screenHeight < 100) {
++			return;
++		}
++		// The window lies right of the control panel; the panel is wider at the top (minimap), so the window keeps a distance of half the panel width
++		// more. It only shows the overview, so it does not need the whole screen.
++		int margin = Math.round(screenWidth * 0.015f);
++		int left = Math.round(Math.max(0, Math.min(panelWidth * 1.5f, screenWidth * 0.45f))) + margin;
++		int area = Math.max(100, screenWidth - left - margin);
++		int newWidth = Math.min(area, Math.round(screenHeight * 1.25f)) & ~1; // an even width, the Vulkan backend needs that for textures
++		int newHeight = Math.round(screenHeight * 0.7f);
++		x = left + (area - newWidth) / 2;
++		y = (screenHeight - newHeight) / 2;
++		width = newWidth;
++		height = newHeight;
++
++		long now = System.currentTimeMillis();
++		if (now - lastRefresh > REFRESH_PERIOD) {
++			view.refresh();
++			lastRefresh = now;
++			dirty = true;
++		}
++
++		if (texture != null && !texture.isValid()) {
++			// the textures were lost (e.g. the window was resized), they are created again
++			texture = null;
++			quad = null;
++		}
++		if (dirty || texture == null || newWidth != textureWidth || newHeight != textureHeight) {
++			dirty = false;
++			ImageData image = paint(newWidth, newHeight, fontSize);
++			TextureHandle newTexture;
++			if (texture != null) {
++				newTexture = gl.resizeTexture(texture, image);
++			} else {
++				newTexture = gl.generateTexture(image, "statistics-window");
++			}
++			if (newTexture != texture) {
++				quad = null; // the draw call belongs to the texture
++			}
++			texture = newTexture;
++			textureWidth = newWidth;
++			textureHeight = newHeight;
++		}
++		if (quad == null || !quad.isValid()) {
++			quad = gl.createUnifiedDrawCall(4, "statistics-window", texture, null, new float[] { 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1 });
++		}
++		quad.drawSimple(EPrimitiveType.Quad, x, y, 0, width, height, null, 1);
++	}
++
++	private ImageData paint(int width, int height, float fontSize) {
++		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
++		Graphics2D g = image.createGraphics();
++		try {
++			view.paint(g, width, height, fontSize);
++		} finally {
++			g.dispose();
++		}
++		int[] argb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
++		ImageData data = new ImageData(width, height);
++		IntBuffer buffer = data.getWriteData32();
++		int[] row = new int[width];
++		// the first line of the texture is the bottom line of the image
++		for (int line = 0; line < height; line++) {
++			int offset = (height - 1 - line) * width;
++			for (int i = 0; i < width; i++) {
++				int pixel = argb[offset + i];
++				row[i] = (pixel << 8) | (pixel >>> 24); // ARGB -> RGBA
++			}
++			buffer.put(row);
++		}
++		buffer.position(0);
++		return data;
++	}
++}
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+index 5f276a4bb..9cc320a3d 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
+@@ -489,7 +489,7 @@ game-menu-music = Hudba
+ game-menu-cancel = Zrušit
+ game-menu-quit = Ukončit hru
+ game-menu-save = Uložit hru
+-game-menu-description = Ukončit nebo uložit hru
++game-menu-description = Menu hry: statistika, uložení a ukončení hry
+ 
+ multiplayer-joinmatch-title = Připojit se ke hře
+ multiplayer-newmatch-title = Nová hra
+@@ -577,7 +577,7 @@ join-game-panel-color = Barva
+ join-game-panel-shared-player-tooltip = Stejná barva a národ: tito hráči hrají společně jako jeden hráč.
+ join-game-panel-send-chat-message = Odeslat
+ 
+-stats-panel-exit = Další
++stats-panel-exit = Zpět do hlavního menu
+ stats-panel-name = Jméno
+ stats-panel-team = Tým
+ stats-panel-manna = Mana
+@@ -661,3 +661,50 @@ tab_settlers_statistic = Statistika osadníků
+ tab_settlers_profession = Povolání
+ tab_settlers_soldiers = Vojáci
+ tab_settlers_production = Statistika produkce
++# statistics window (game menu > Statistics, and after the game)
++game-menu-statistics = Statistika
++stats_title = Statistika hry
++stats_close_hint = Zavřít: pravé tlačítko myši
++stats_tab_overview = Přehled
++stats_tab_economy = Hospodářství
++stats_tab_settlement = Osada
++stats_tab_army = Armáda
++stats_tab_mana = Mana a kouzla
++stats_player = Hráč
++stats_team = tým %s
++stats_score = Skóre
++stats_score_economy = Hospodářství
++stats_score_settlement = Osada
++stats_score_army = Armáda
++stats_score_mana = Mana
++stats_state = Stav
++stats_state_won = Vítěz
++stats_state_lost = Poražen
++stats_state_playing = Ve hře
++stats_score_over_time = Skóre v průběhu hry
++stats_score_note = Skóre nemá horní hranici, body se sčítají. Hospodářství: každé vyrobené zboží podle hodnoty – surovina 1 bod, zpracované zboží 2 až 3, železo, nástroje a zbraně 4 až 5, zlato a drahokamy 6. Osada: 1 bod za 10 políček území, 15 za budovu, 5 za osadníka. Armáda: 15 za vycvičeného vojáka, 40 za dělo, 20 za zabitého nepřítele, 150 za dobytou věž, 40 za zničenou budovu nepřítele, 5 za každou jednotku současné armády. Mana: 8 za vyrobenou manu, 40 za kouzlo, 60 za povýšení vojáka.
++stats_materials = Všechny suroviny
++stats_no_data = Zatím nejsou k dispozici žádná data.
++stats_value_production_value = Hodnota výroby
++stats_value_gold_and_gems = Zlato a drahokamy
++stats_value_produced_building_material = Dřevo a kámen
++stats_value_produced_food = Potraviny a nápoje
++stats_value_produced_mining = Uhlí, rudy a síra
++stats_value_produced_iron = Železo
++stats_value_produced_weapons_tools = Nástroje a zbraně
++stats_value_territory = Území
++stats_value_buildings = Budovy
++stats_value_settlers = Osadníci
++stats_value_buildings_built = Postavené budovy
++stats_value_buildings_lost = Ztracené budovy
++stats_value_army = Současná armáda
++stats_value_soldiers_produced = Vycvičení vojáci
++stats_value_cannons_produced = Vyrobená děla
++stats_value_units_lost = Ztracené jednotky
++stats_value_enemies_killed = Zabití nepřátelé
++stats_value_towers_conquered = Dobyté věže
++stats_value_enemy_buildings_destroyed = Zničené budovy nepřítele
++stats_value_mana_produced = Vyrobená mana
++stats_value_mana = Mana k dispozici
++stats_value_spells_cast = Seslaná kouzla
++stats_value_upgrades = Povýšení vojáků
+diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+index 243c45296..c039bc0f2 100644
+--- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
++++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
+@@ -495,7 +495,7 @@ game-menu-music = Music
+ game-menu-cancel = Cancel
+ game-menu-quit = Quit game
+ game-menu-save = Save game
+-game-menu-description = Quit or Save the game
++game-menu-description = Game menu: statistics, save and quit
+ 
+ multiplayer-joinmatch-title = Join match
+ multiplayer-newmatch-title = New match
+@@ -583,7 +583,7 @@ join-game-panel-color = Color
+ join-game-panel-shared-player-tooltip = Same color and nation: these players play together as one player.
+ join-game-panel-send-chat-message = Send
+ 
+-stats-panel-exit = Next
++stats-panel-exit = Back to the main menu
+ stats-panel-name = Name
+ stats-panel-team = Team
+ stats-panel-manna = Manna
+@@ -667,3 +667,50 @@ tab_settlers_statistic = Settler statistics
+ tab_settlers_profession = Professions
+ tab_settlers_soldiers = Soldiers
+ tab_settlers_production = Production statistics
++# statistics window (game menu > Statistics, and after the game)
++game-menu-statistics = Statistics
++stats_title = Game statistics
++stats_close_hint = Close: right mouse button
++stats_tab_overview = Overview
++stats_tab_economy = Economy
++stats_tab_settlement = Settlement
++stats_tab_army = Army
++stats_tab_mana = Mana and spells
++stats_player = Player
++stats_team = team %s
++stats_score = Score
++stats_score_economy = Economy
++stats_score_settlement = Settlement
++stats_score_army = Army
++stats_score_mana = Mana
++stats_state = State
++stats_state_won = Winner
++stats_state_lost = Defeated
++stats_state_playing = Playing
++stats_score_over_time = Score during the game
++stats_score_note = The score has no upper limit, the points are added up. Economy: every produced good by its value – raw material 1 point, processed goods 2 to 3, iron, tools and weapons 4 to 5, gold and gems 6. Settlement: 1 point for 10 positions of territory, 15 for a building, 5 for a settler. Army: 15 for a trained soldier, 40 for a cannon, 20 for a killed enemy, 150 for a conquered tower, 40 for a destroyed enemy building, 5 for every unit of the current army. Mana: 8 for a produced mana, 40 for a spell, 60 for a soldier upgrade.
++stats_materials = All materials
++stats_no_data = No data yet.
++stats_value_production_value = Production value
++stats_value_gold_and_gems = Gold and gems
++stats_value_produced_building_material = Wood and stone
++stats_value_produced_food = Food and drinks
++stats_value_produced_mining = Coal, ores and sulfur
++stats_value_produced_iron = Iron
++stats_value_produced_weapons_tools = Tools and weapons
++stats_value_territory = Territory
++stats_value_buildings = Buildings
++stats_value_settlers = Settlers
++stats_value_buildings_built = Buildings built
++stats_value_buildings_lost = Buildings lost
++stats_value_army = Current army
++stats_value_soldiers_produced = Soldiers trained
++stats_value_cannons_produced = Cannons built
++stats_value_units_lost = Units lost
++stats_value_enemies_killed = Enemies killed
++stats_value_towers_conquered = Towers conquered
++stats_value_enemy_buildings_destroyed = Enemy buildings destroyed
++stats_value_mana_produced = Mana produced
++stats_value_mana = Mana available
++stats_value_spells_cast = Spells cast
++stats_value_upgrades = Soldier upgrades
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+index 66e0627cb..964b9ac3e 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/Building.java
+@@ -439,6 +439,9 @@ public abstract class Building extends AbstractHexMapObject implements IConstruc
+ 				return true;
+ 			} else {
+ 				if (areAllStacksFullfilled()) {
++					if (player != null) {
++						player.getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.BUILDINGS_BUILT);
++					}
+ 					finishConstruction();
+ 				} else {
+ 					setState(EBuildingState.WAITING_FOR_MATERIAL);
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+index 3092ac3a1..e8e91ac85 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+@@ -162,6 +162,13 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		ILogicMovable attacker = super.grid.getMovable(attackerPos);
+ 		Player newPlayer = attacker.getPlayer();
+ 
++		if (getPlayer() != null && getPlayer() != newPlayer) {
++			getPlayer().getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.BUILDINGS_LOST);
++		}
++		if (newPlayer != null) {
++			newPlayer.getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.TOWERS_CONQUERED);
++		}
++
+ 		setAttackableTowerObject(false);
+ 		super.showFlag(false);
+ 
+@@ -265,6 +272,12 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		getPlayer().showMessage(SimpleMessage.attacked(shooterPlayer.getPlayerId(), shooterPos));
+ 
+ 		if (cannonDamage >= getCannonBallsToDestroy()) {
++			if (getPlayer() != null) {
++				getPlayer().getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.BUILDINGS_LOST);
++			}
++			if (shooterPlayer instanceof Player && shooterPlayer != getPlayer()) {
++				((Player) shooterPlayer).getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.ENEMY_BUILDINGS_DESTROYED);
++			}
+ 			kill();
+ 		}
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+index cf347a81c..efadff2c6 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/workers/WorkerBuilding.java
+@@ -256,6 +256,7 @@ public class WorkerBuilding extends WorkAreaBuilding implements IWorkerRequestBu
+ 		}
+ 
+ 		Movable cannon = Movable.createMovable(EMovableType.CANNON, getPlayer(), exit, grid.getMovableGrid());
++		getPlayer().getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.CANNONS_PRODUCED);
+ 		storedCannons--;
+ 		releasedCannons++;
+ 		if (cannon instanceof CannonMovable) {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index 39f4487c7..3cf6adaaf 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -1200,6 +1200,7 @@ public final class MainGrid implements Serializable {
+ 
+ 			Building building = objectsGrid.getBuildingAt(x, y);
+ 			if (building != null && building.getPlayer().getPlayerId() != playerId) {
++				countLostBuilding(building, playerId);
+ 				building.kill();
+ 			}
+ 		}
+@@ -2496,6 +2497,23 @@ public final class MainGrid implements Serializable {
+ 		}
+ 	}
+ 
++	/**
++	 * Counts a building that is lost because its position now belongs to another player (statistics).
++	 */
++	private void countLostBuilding(Building building, int newPlayerId) {
++		if (building.isDestroyed() || !building.isConstructionFinished()) {
++			return;
++		}
++		Player owner = building.getPlayer();
++		if (owner != null) {
++			owner.getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.BUILDINGS_LOST);
++		}
++		Player winner = newPlayerId >= 0 ? partitionsGrid.getPlayer(newPlayerId) : null;
++		if (winner != null && winner != owner) {
++			winner.getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.ENEMY_BUILDINGS_DESTROYED);
++		}
++	}
++
+ 	/**
+ 	 * This class implements the {@link IPlayerChangedListener} interface and executes all work that needs to be done when a position of the grid changes it's player.
+ 	 *
+@@ -2510,6 +2528,7 @@ public final class MainGrid implements Serializable {
+ 
+ 			Building building = objectsGrid.getBuildingAt(x, y);
+ 			if (building != null && building.getPlayer().getPlayerId() != newPlayerId) {
++				countLostBuilding(building, newPlayerId);
+ 				building.kill();
+ 			}
+ 		}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java
+index e5aeb1111..bcaac2fc5 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/partition/PartitionsGrid.java
+@@ -733,9 +733,27 @@ public final class PartitionsGrid implements Serializable, IScheduledTimerable {
+ 	@Override
+ 	public int timerEvent() {
+ 		updatePartitionProfessionStats();
++		updatePlayerStatistics();
+ 		return RESCHEDULE_DELAY;
+ 	}
+ 
++	/**
++	 * Updates the statistics of all players (statistics window). Counts the territory of every player.
++	 */
++	private void updatePlayerStatistics() {
++		if (jsettlers.logic.constants.MatchConstants.clock() == null) {
++			return;
++		}
++		int[] territory = new int[players.length];
++		for (int i = 0; i < partitions.length; i++) {
++			Partition partition = partitionObjects[partitions[i]];
++			if (partition != null && partition.playerId >= 0 && partition.playerId < territory.length) {
++				territory[partition.playerId]++;
++			}
++		}
++		jsettlers.logic.player.PlayerStatistics.collect(players, territory, jsettlers.logic.constants.MatchConstants.clock().getTime());
++	}
++
+ 	public void updatePartitionProfessionStats() {
+ 		for(Partition partition : partitionObjects) {
+ 			if(partition == null) continue;
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/BuildingWorkerMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/BuildingWorkerMovable.java
+index a1341c2bb..4224867a6 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/BuildingWorkerMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/civilian/BuildingWorkerMovable.java
+@@ -74,6 +74,10 @@ public class BuildingWorkerMovable extends CivilianMovable implements IBuildingW
+ 			getPlayer().getEndgameStatistic().incrementAmountOfProducedGold();
+ 		}
+ 
++		if (getPlayer() != null) {
++			getPlayer().getPlayerStatistics().produced(material);
++		}
++
+ 		IWorkerRequestBuilding producer = building;
+ 		if (producer != null && MatchConstants.clock() != null && getPlayer() != null) {
+ 			ShortPoint2D buildingPosition = producer.getPosition();
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/other/AttackableMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/other/AttackableMovable.java
+index f21252ba3..c5387b4c1 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/other/AttackableMovable.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/movable/other/AttackableMovable.java
+@@ -27,8 +27,19 @@ public class AttackableMovable extends Movable implements IAttackableMovable {
+ 	public void receiveHit(float hitStrength, ShortPoint2D attackerPos, IPlayer attackingPlayer) {
+ 		if(hasEffect(EEffectType.SHIELDED)) hitStrength *= EEffectType.SHIELDED_DAMAGE_FACTOR;
+ 
++		boolean wasAlive = health > 0;
+ 		this.health -= hitStrength;
+ 		if (health <= 0) {
++			if (wasAlive) {
++				// statistics: a unit lost by its owner and an enemy killed by the attacker
++				if (player != null) {
++					player.getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.UNITS_LOST);
++				}
++				if (attackingPlayer instanceof jsettlers.logic.player.Player && attackingPlayer != player) {
++					((jsettlers.logic.player.Player) attackingPlayer).getPlayerStatistics()
++							.count(jsettlers.common.player.statistics.EStatisticValue.ENEMIES_KILLED);
++				}
++			}
+ 			this.kill();
+ 		}
+ 
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java
+index a6565c3b4..2641a7ee1 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/EndgameStatistic.java
+@@ -64,6 +64,7 @@ public class EndgameStatistic implements IEndgameStatistic, Serializable {
+ 
+ 	public void incrementAmountOfProducedSoldiers() {
+ 		amountOfProducedSoldiers++;
++		player.getPlayerStatistics().count(jsettlers.common.player.statistics.EStatisticValue.SOLDIERS_PRODUCED);
+ 	}
+ 
+ 	public void incrementAmountOfProducedGold() {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/MannaInformation.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/MannaInformation.java
+index 6ae880d71..3c313dc1c 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/player/MannaInformation.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/MannaInformation.java
+@@ -42,6 +42,8 @@ public class MannaInformation implements Serializable, IMannaInformation {
+ 	private short   manna                          = 0;
+ 	private short   numberOfUpgradesExecuted       = 0;
+ 	private boolean isMannaIncreasableByBigTemples = true;
++	/** All mana produced since the start of the game (spent mana included). 0 in games saved before it existed, see readObject. */
++	private int     producedMannaTotal             = 0;
+ 
+ 	private final ECivilisation civilisation;
+ 
+@@ -51,11 +53,39 @@ public class MannaInformation implements Serializable, IMannaInformation {
+ 
+ 	public void increaseManna() {
+ 		totalManna = ++manna;
++		producedMannaTotal++;
++	}
++
++	private void readObject(java.io.ObjectInputStream ois) throws java.io.IOException, ClassNotFoundException {
++		ois.defaultReadObject();
++		if (producedMannaTotal == 0) {
++			producedMannaTotal = Math.max(totalManna, manna); // best guess for games saved by an older version
++		}
++	}
++
++	/** @return All mana produced since the start of the game, including the mana that has been spent. */
++	public int getProducedMannaTotal() {
++		return producedMannaTotal;
++	}
++
++	/** @return The number of spells cast since the start of the game. */
++	public int getSpellsCast() {
++		int sum = 0;
++		for (short count : spellUsedCount) {
++			sum += count;
++		}
++		return sum;
++	}
++
++	/** @return The number of soldier upgrades bought with mana. */
++	public int getUpgradesExecuted() {
++		return numberOfUpgradesExecuted;
+ 	}
+ 
+ 	public void increaseMannaByBigTemple() {
+ 		if (isMannaIncreasableByBigTemples) {
+ 			totalManna = manna += 8;
++			producedMannaTotal += 8;
+ 		}
+ 	}
+ 
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
+index 68d683d2f..367f68a71 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/Player.java
+@@ -52,6 +52,8 @@ public class Player implements Serializable, IMessenger, IInGamePlayer, IOffersC
+ 	private final BedInformation bedInformation = new BedInformation();
+ 	/** Statistics of the produced materials. Is <code>null</code> in games that were saved before this statistic existed. */
+ 	private ProductionStatistics productionStatistics;
++	/** Statistics for the statistics window. Is <code>null</code> in games that were saved before this statistic existed. */
++	private PlayerStatistics playerStatistics;
+ 
+ 	private EWinState winState;
+ 	private ECivilisation civilisation;
+@@ -123,6 +125,14 @@ public class Player implements Serializable, IMessenger, IInGamePlayer, IOffersC
+ 		return productionStatistics;
+ 	}
+ 
++	@Override
++	public synchronized PlayerStatistics getPlayerStatistics() {
++		if (playerStatistics == null) {
++			playerStatistics = new PlayerStatistics();
++		}
++		return playerStatistics;
++	}
++
+ 	public TradeManager getLandTradeManager() {
+ 		return landTradeManager;
+ 	}
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerStatistics.java b/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerStatistics.java
+new file mode 100644
+index 000000000..bee89dfc1
+--- /dev/null
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/player/PlayerStatistics.java
+@@ -0,0 +1,169 @@
++package jsettlers.logic.player;
++
++import java.io.IOException;
++import java.io.ObjectInputStream;
++import java.io.Serializable;
++import java.util.ArrayList;
++import java.util.Arrays;
++
++import jsettlers.common.material.EMaterialType;
++import jsettlers.common.movable.EMovableType;
++import jsettlers.common.player.statistics.EProductionGroup;
++import jsettlers.common.player.statistics.EStatisticValue;
++import jsettlers.common.player.statistics.IPlayerStatistics;
++import jsettlers.logic.buildings.Building;
++import jsettlers.logic.movable.MovableManager;
++import jsettlers.logic.movable.interfaces.ILogicMovable;
++
++/**
++ * The statistics of one player for the statistics window (during the game and after it).
++ * <p>
++ * Events (produced goods, trained soldiers, lost buildings, ...) are counted when they happen. Every few seconds the counters and the state of the
++ * player (territory, buildings, settlers, army, mana) are copied to the current values ({@link #collect}), and every {@link #SAMPLE_SECONDS} seconds of
++ * game time the current values are kept as one point of the history.
++ */
++public class PlayerStatistics implements IPlayerStatistics, Serializable {
++	private static final long serialVersionUID = 1L;
++	private static final int VALUE_COUNT = EStatisticValue.VALUES.length;
++
++	private int[] counters = new int[VALUE_COUNT];
++	private int[] produced = new int[EMaterialType.NUMBER_OF_MATERIALS];
++	private final ArrayList<int[]> samples = new ArrayList<>();
++	private int[] current = new int[VALUE_COUNT];
++	private int[] maximum = new int[VALUE_COUNT];
++	private long currentTime = 0;
++
++	private void readObject(ObjectInputStream ois) throws IOException, ClassNotFoundException {
++		ois.defaultReadObject();
++		// saved games of an older version may know fewer values or materials
++		counters = grow(counters, VALUE_COUNT);
++		current = grow(current, VALUE_COUNT);
++		maximum = grow(maximum, VALUE_COUNT);
++		produced = grow(produced, EMaterialType.NUMBER_OF_MATERIALS);
++	}
++
++	private static int[] grow(int[] array, int length) {
++		return array != null && array.length >= length ? array : Arrays.copyOf(array != null ? array : new int[0], length);
++	}
++
++	/** Counts one event (e.g. a trained soldier or a lost building). */
++	public synchronized void count(EStatisticValue value) {
++		counters[value.ordinal()]++;
++	}
++
++	/** Counts one item produced by a building of the player. */
++	public synchronized void produced(EMaterialType material) {
++		if (material == null || material.ordinal >= produced.length || material.ordinal < 0) {
++			return;
++		}
++		EProductionGroup group = EProductionGroup.of(material);
++		if (group == null) {
++			return;
++		}
++		produced[material.ordinal]++;
++		counters[group.value.ordinal()]++;
++		counters[EStatisticValue.PRODUCTION_VALUE.ordinal()] += EProductionGroup.valueOf(material);
++	}
++
++	private synchronized void update(long time, int territory, int buildings, int settlers, int army, MannaInformation manna) {
++		int[] values = Arrays.copyOf(counters, VALUE_COUNT);
++		values[EStatisticValue.TERRITORY.ordinal()] = territory;
++		values[EStatisticValue.BUILDINGS.ordinal()] = buildings;
++		values[EStatisticValue.SETTLERS.ordinal()] = settlers;
++		values[EStatisticValue.ARMY.ordinal()] = army;
++		if (manna != null) {
++			values[EStatisticValue.MANA_PRODUCED.ordinal()] = manna.getProducedMannaTotal();
++			values[EStatisticValue.MANA.ordinal()] = manna.getAmountOfManna();
++			values[EStatisticValue.SPELLS_CAST.ordinal()] = manna.getSpellsCast();
++			values[EStatisticValue.UPGRADES.ordinal()] = manna.getUpgradesExecuted();
++		}
++		current = values;
++		currentTime = time;
++		for (int i = 0; i < VALUE_COUNT; i++) {
++			maximum[i] = Math.max(maximum[i], values[i]);
++		}
++		// one point of the history every SAMPLE_SECONDS; missing points (e.g. a game saved by an older version) get the current values
++		long sampleIndex = time / (SAMPLE_SECONDS * 1000L);
++		while (samples.size() <= sampleIndex) {
++			samples.add(values.clone());
++		}
++	}
++
++	@Override
++	public synchronized int[] getSeries(EStatisticValue value) {
++		int index = value.ordinal();
++		int[] series = new int[samples.size() + 1];
++		for (int i = 0; i < samples.size(); i++) {
++			int[] sample = samples.get(i);
++			series[i] = index < sample.length ? sample[index] : 0;
++		}
++		series[samples.size()] = current[index];
++		return series;
++	}
++
++	@Override
++	public synchronized int getCurrent(EStatisticValue value) {
++		return current[value.ordinal()];
++	}
++
++	@Override
++	public synchronized int getMaximum(EStatisticValue value) {
++		return maximum[value.ordinal()];
++	}
++
++	@Override
++	public synchronized long getCurrentTime() {
++		return currentTime;
++	}
++
++	@Override
++	public synchronized int getProduced(EMaterialType material) {
++		return material.ordinal >= 0 && material.ordinal < produced.length ? produced[material.ordinal] : 0;
++	}
++
++	/**
++	 * Updates the current values of all players. Called every few seconds by the game logic.
++	 *
++	 * @param players
++	 *            All players (elements may be <code>null</code>).
++	 * @param territory
++	 *            The number of positions owned by every player (index = player id).
++	 * @param time
++	 *            The current game time in milliseconds.
++	 */
++	public static void collect(Player[] players, int[] territory, long time) {
++		int count = players.length;
++		int[] buildings = new int[count];
++		int[] settlers = new int[count];
++		int[] army = new int[count];
++
++		for (Building building : Building.getAllBuildings()) {
++			Player player = building.getPlayer();
++			if (player != null && player.playerId >= 0 && player.playerId < count && building.isConstructionFinished() && !building.isDestroyed()) {
++				buildings[player.playerId]++;
++			}
++		}
++
++		for (ILogicMovable movable : MovableManager.getAllMovables()) {
++			Player player = movable.getPlayer();
++			if (player == null || player.playerId < 0 || player.playerId >= count || !movable.isAlive()) {
++				continue;
++			}
++			EMovableType type = movable.getMovableType();
++			if (type.isSoldier() || type == EMovableType.MAGE || type == EMovableType.CANNON) {
++				army[player.playerId]++;
++			}
++			if (!type.isShip() && type != EMovableType.CANNON && type != EMovableType.DONKEY) {
++				settlers[player.playerId]++;
++			}
++		}
++
++		for (Player player : players) {
++			if (player != null) {
++				int id = player.playerId;
++				player.getPlayerStatistics().update(time, id < territory.length ? territory[id] : 0, buildings[id], settlers[id], army[id],
++						player.getMannaInformation());
++			}
++		}
++	}
++}
+diff --git a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/statspanel/EndgameStatsPanel.java b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/statspanel/EndgameStatsPanel.java
+index 298ba121c..695d47c71 100644
+--- a/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/statspanel/EndgameStatsPanel.java
++++ b/jsettlers.main.swing/src/main/java/jsettlers/main/swing/menu/statspanel/EndgameStatsPanel.java
+@@ -15,32 +15,88 @@
+ package jsettlers.main.swing.menu.statspanel;
+ 
+ import java.awt.BorderLayout;
+-import java.util.Arrays;
++import java.awt.Graphics;
++import java.awt.Graphics2D;
++import java.awt.event.MouseAdapter;
++import java.awt.event.MouseEvent;
+ 
+ import javax.swing.JButton;
++import javax.swing.JComponent;
+ import javax.swing.JPanel;
+-import javax.swing.JTable;
+ import javax.swing.SwingUtilities;
+-import javax.swing.table.DefaultTableModel;
+ 
+ import jsettlers.common.menu.IStartedGame;
+-import jsettlers.common.player.IEndgameStatistic;
+ import jsettlers.common.player.IInGamePlayer;
+ import jsettlers.graphics.localization.Labels;
++import jsettlers.graphics.statistics.StatisticsView;
+ import jsettlers.main.swing.JSettlersFrame;
+ import jsettlers.main.swing.lookandfeel.ELFStyle;
+ import jsettlers.main.swing.lookandfeel.components.BackgroundPanel;
+ 
++/**
++ * The statistics shown after a game: the same content as the statistics window of the game (see {@link StatisticsView}), painted on the
++ * background of the menu screen, with a button back to the main menu.
++ */
+ public class EndgameStatsPanel extends BackgroundPanel {
+-	private JTable statsTable = new JTable();
++	private static final long serialVersionUID = 1L;
++
++	private final StatisticsView view = new StatisticsView(false);
++
++	/** Paints the statistics and passes the mouse to them. */
++	private final class StatisticsComponent extends JComponent {
++		private static final long serialVersionUID = 1L;
++
++		StatisticsComponent() {
++			MouseAdapter mouse = new MouseAdapter() {
++				@Override
++				public void mousePressed(MouseEvent e) {
++					// the press is used, not the click: a click is lost if the mouse moves a little between press and release (trackpad)
++					if (e.getButton() != MouseEvent.BUTTON1) {
++						return;
++					}
++					view.hover(e.getX(), e.getY());
++					if (view.click(e.getX(), e.getY()) != StatisticsView.CLICK_NONE) {
++						repaint();
++					}
++				}
++
++				@Override
++				public void mouseMoved(MouseEvent e) {
++					if (view.hover(e.getX(), e.getY())) {
++						repaint();
++					}
++				}
++
++				@Override
++				public void mouseExited(MouseEvent e) {
++					if (view.hover(-1, -1)) {
++						repaint();
++					}
++				}
++			};
++			addMouseListener(mouse);
++			addMouseMotionListener(mouse);
++		}
++
++		@Override
++		protected void paintComponent(Graphics g) {
++			Graphics2D g2 = (Graphics2D) g.create();
++			try {
++				// the size of the texts follows the size of the screen; the view makes them smaller if the content does not fit
++				float fontSize = Math.max(12f, Math.min(18f, getHeight() / 34f));
++				view.paint(g2, getWidth(), getHeight(), fontSize);
++			} finally {
++				g2.dispose();
++			}
++		}
++	}
+ 
+ 	public EndgameStatsPanel(JSettlersFrame settlersFrame) {
+ 		JPanel mainPane = new JPanel();
+-		mainPane.setLayout(new BorderLayout());
++		mainPane.setOpaque(false);
++		mainPane.setLayout(new BorderLayout(0, 10));
+ 
+-		statsTable.setEnabled(false);
+-		statsTable.putClientProperty(ELFStyle.KEY, ELFStyle.TABLE);
+-		mainPane.add(statsTable, BorderLayout.NORTH);
++		mainPane.add(new StatisticsComponent(), BorderLayout.CENTER);
+ 
+ 		JButton exit = new JButton(Labels.getString("stats-panel-exit"));
+ 		exit.putClientProperty(ELFStyle.KEY, ELFStyle.BUTTON_STONE);
+@@ -51,39 +107,9 @@ public class EndgameStatsPanel extends BackgroundPanel {
+ 		SwingUtilities.updateComponentTreeUI(this);
+ 	}
+ 
+-	// not static: the texts must follow a change of the language (the panel is created again then)
+-	private final String[] columns = new String[] {
+-			Labels.getString("stats-panel-name"),
+-			Labels.getString("stats-panel-team"),
+-			Labels.getString("stats-panel-manna"),
+-			Labels.getString("stats-panel-gold"),
+-			Labels.getString("stats-panel-soldiers"),
+-	};
+-
+ 	public void setGame(IStartedGame game) {
+-		IInGamePlayer[] players = game.getAllInGamePlayers();
+-		String[][] values = new String[players.length+1][];
+-		values[0] = columns;
+-		for(int i = 0; i != players.length; i++) values[i+1] = getPlayerRow(players[i]);
+-
+-		statsTable.setModel(new DefaultTableModel(values, columns));
+-	}
+-
+-	private String[] getPlayerRow(IInGamePlayer player) {
+-		String[] row = new String[5];
+-		if(player == null) {
+-			Arrays.fill(row, "");
+-			return row;
+-		}
+-
+-		IEndgameStatistic igs = player.getEndgameStatistic();
+-
+-		row[0] = igs.getName();
+-		row[1] = "" + igs.getTeam();
+-		row[2] = "" + igs.getAmountOfProducedMana();
+-		row[3] = "" + igs.getAmountOfProducedGold();
+-		row[4] = "" + igs.getAmountOfProducedSoldiers();
+-
+-		return row;
++		IInGamePlayer local = game.getInGamePlayer();
++		view.setPlayers(game.getAllInGamePlayers(), local != null ? local.getPlayerId() : -1);
++		repaint();
+ 	}
+ }
+PATCH_EOF
+PATCH_NAMES="01-lan-multiplayer-broadcast 02-endgame-player-names 03-gifts-of-the-gods-spell 04-soldiers-ignore-far-civilians 05-font-quality-and-size 06-building-cost-tooltip 07-tooltip-position 08-in-game-messages 09-messages-layout-and-settings-file 10-game-speed-and-fps-limit 11-amazon-storage-shadow 12-language-selection-czech 13-thief-fixes 14-zoom-indicator 15-control-groups 16-peacetime 17-hd-graphics 18-smithy-output 19-auto-work-area 20-convert-specialists-to-bearers 21-faster-growth 22-settler-messages-and-tool-demand 23-lobby-colors-and-positions 24-lan-load-game 25-shared-player 26-save-game-improvements 27-ingame-chat 28-lobby-peace-time-and-layout 29-fix-black-terrain 30-construction-workers 31-settlers-info-in-buildings 32-peace-time-thieves 33-find-building-from-menu 34-lobby-slots-available 35-quit-key-saves-game 36-workers-real-count 37-gunpowder-maker-cannon-hall 38-cannon-hall-icons 39-cannon-hall-worker 40-gunpowder-worker 41-gunpowder-worker-fallback 42-gunpowder-old-saves 43-cannon-ammo-production 44-cannon-hall-orders 45-cannon-hall-fixes 46-cannon-units 47-cannon-hall-hangar 48-cannon-ammo-and-controls 49-cannon-selection-and-log 50-cannon-hall-left-edge 51-cannon-attack-on-towers 52-material-counts-display 53-building-counts-refresh 54-goods-overview-own-territory-only 55-map-decorations 56-swamp-bubbles 57-production-statistics 58-cannon-no-auto-target 59-unit-spacing 60-tab-tooltips 61-cannon-load-from-side 62-cannon-aim 63-cannon-wheels 64-construction-materials-row 65-stone-spell-placement 66-soldier-warning-full-search 67-game-statistics"
 for P in $PATCH_NAMES; do
 	git apply --check "$WORK/patches/$P.patch" || die "Patch $P cannot be applied - the source code has changed since the tested version."
 	git apply --whitespace=nowarn "$WORK/patches/$P.patch"
@@ -19368,6 +22509,11 @@ grep -q "tab_settlers_production" jsettlers.graphics/src/main/java/jsettlers/gra
 grep -q "findPlaceBesidePile" jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java || die "Patch 61 was not applied."
 grep -q "getAimDirection" jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java || die "Patch 62 was not applied."
 grep -q "drawCannonWheels" jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java || die "Patch 63 was not applied."
+grep -q "manyStacks" jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java || die "Patch 64 was not applied."
+grep -q "isStoneSummonable" jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java || die "Patch 65 was not applied."
+grep -q "emptySoldierSearches" jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java || die "Patch 66 was not applied."
+grep -q "toggleStatistics" jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java || die "Patch 67 was not applied."
+[[ -f go.graphics/src/main/java/go/graphics/text/NativeFont.java ]] || die "Patch 05 was not applied."
 
 # ---------------------------------------------------------------- compilation
 say "Compiling (the first run takes several minutes, dependencies are downloaded)"

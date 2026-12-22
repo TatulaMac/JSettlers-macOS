@@ -1,5 +1,5 @@
 diff --git a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
-index ed27bc63b..96d3d7f04 100644
+index 12b422b57..ce3aef9a7 100644
 --- a/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
 +++ b/jsettlers.common/src/main/java/jsettlers/common/mapobject/EMapObjectType.java
 @@ -37,6 +37,10 @@ public enum EMapObjectType {
@@ -194,7 +194,7 @@ index 8d00a76f9..88ac203b9 100644
  		imageMap = SettlerImageMap.getInstance();
  		imageProvider = ImageProvider.getInstance();
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
-index e6e06637f..014e24e61 100644
+index 0f55e1d4c..ad9c3c5f9 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 @@ -298,6 +298,8 @@ public final class MainGrid implements Serializable {

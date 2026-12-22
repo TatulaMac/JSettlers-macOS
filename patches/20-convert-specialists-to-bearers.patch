@@ -44,7 +44,7 @@ index 59a721d5f..0cdeccd73 100644
  
  	protected String getText() {
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 263bb2cbb..ba7c4b285 100644
+index 5ed88c1c6..be81af342 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -329,13 +329,13 @@ kill = Zabít

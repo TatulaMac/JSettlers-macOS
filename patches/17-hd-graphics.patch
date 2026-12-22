@@ -1899,10 +1899,10 @@ index 2cecfc854..cbbbda473 100644
  			}
  		}
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 2e57b608e..6788bb81f 100644
+index 58aeee689..5ed88c1c6 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-@@ -618,3 +618,11 @@ error-rendering = Došlo k chybě :/\nNahlašte prosím tuto chybu na GitHubu\nP
+@@ -620,3 +620,11 @@ error-rendering = Došlo k chybě :/\nNahlašte prosím tuto chybu na GitHubu\nP
  
  flatpak-title=Vyberte složku s originální hrou
  flatpak-description=JSettlers ke spuštění potřebuje soubory s grafikou a zvukem z instalace Settlers 3.\nPokud kopii nevlastníte, přečtěte si README na naší stránce GitHub.\nChcete-li pokračovat, musíte nyní vybrat složku s takovou instalací.
@@ -1915,10 +1915,10 @@ index 2e57b608e..6788bb81f 100644
 +hd-graphics-preparing = Zvětšuji původní grafiku (jen poprvé) ...
 +hd-graphics-remaining = zbývá asi %d min
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 1c1c85c37..7bcff886b 100644
+index 0c29f3e81..82b004014 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-@@ -623,4 +623,12 @@ errordlg-start-failed = Unexpected Error occurred:
+@@ -625,4 +625,12 @@ errordlg-start-failed = Unexpected Error occurred:
  error-rendering = An error has occured :/\nPlease report this bug on GitHub\nTake note of the "Found a bug?" section in the readme\n(github.com/paulwedeck/settlers-remake)\n\n%s
  
  flatpak-title=Select original game directory

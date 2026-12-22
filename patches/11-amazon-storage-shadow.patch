@@ -1,5 +1,5 @@
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
-index 10cc924..8f25f5b 100644
+index 10cc924b9..8f25f5b22 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
 @@ -1321,6 +1321,8 @@ public class MapObjectDrawer {

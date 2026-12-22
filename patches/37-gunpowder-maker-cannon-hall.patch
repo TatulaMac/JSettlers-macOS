@@ -348,7 +348,7 @@ index 8f25f5b22..47a4364e7 100644
  				int metalHeight = context.getHeight(position.x, position.y);
  
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 56f93c4dc..6a76a4c09 100644
+index 11c5dba77..f91d1362e 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -57,6 +57,8 @@ building_BEEKEEPING    = Včelín
@@ -374,7 +374,7 @@ index e9e15c254..b63f1d455 100644
  # manna
  soldier_SWORDSMAN = Schwertkämpfer
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 63c977cfd..86b4c3ac3 100644
+index 0a97ed9cd..5539c0a7a 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -63,6 +63,8 @@ building_BEEKEEPING    = Beekeeping

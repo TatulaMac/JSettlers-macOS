@@ -26,7 +26,7 @@ index 9be91a0d8..bc1ca31f9 100644
  
  	private final UIPanel panel;
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index c4c2fca2d..d3f5ec8c1 100644
+index 6810c1481..46d7ecca5 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -403,6 +403,7 @@ movable_SAWMILLER = Pilař
@@ -50,7 +50,7 @@ index d1442c33a..d153a7026 100644
  movable_FISHERMAN = Fischer
  movable_FARMER = Bauer
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index ee59f4e5b..f92b8fcaf 100644
+index 4b84f90f2..599e1a5d9 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -409,6 +409,7 @@ movable_SAWMILLER = Sawmiller

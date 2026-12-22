@@ -1,5 +1,5 @@
 diff --git a/jsettlers.network/src/main/java/jsettlers/network/server/lan/LanServerBroadcastThread.java b/jsettlers.network/src/main/java/jsettlers/network/server/lan/LanServerBroadcastThread.java
-index b4e6d4d..65f0eb3 100644
+index b4e6d4d40..65f0eb33a 100644
 --- a/jsettlers.network/src/main/java/jsettlers/network/server/lan/LanServerBroadcastThread.java
 +++ b/jsettlers.network/src/main/java/jsettlers/network/server/lan/LanServerBroadcastThread.java
 @@ -17,8 +17,15 @@ package jsettlers.network.server.lan;

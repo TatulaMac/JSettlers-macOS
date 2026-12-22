@@ -1,3 +1,82 @@
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+index 88ac203b9..b228a2e2a 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/draw/MapObjectDrawer.java
+@@ -1804,7 +1804,8 @@ public class MapObjectDrawer {
+ 	}
+ 
+ 	public void drawMoveToMarker(ShortPoint2D moveToMarker, float progress) {
+-		drawByProgress(moveToMarker.x, moveToMarker.y, 0, MARKER_FILE, MOVE_TO_MARKER_SEQUENCE, progress, 1);
++		// drawn above the buildings: a click on the picture of a building (e.g. to send cannons to a tower) shows the marker on it, not hidden behind it
++		drawByProgress(moveToMarker.x, moveToMarker.y, MOVABLE_SELECTION_MARKER_Z, MARKER_FILE, MOVE_TO_MARKER_SEQUENCE, progress, 1);
+ 	}
+ 
+ 	public void drawGotoMarker(ShortPoint2D gotoMarker, Image image) {
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+index ad9c3c5f9..c4de073d4 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
+@@ -147,6 +147,8 @@ import jsettlers.logic.player.PlayerSetting;
+  * @author Andreas Eberle
+  */
+ public final class MainGrid implements Serializable {
++	/** Clicks on the picture of a tower: number of rows below the click that are searched for the tower (a castle is about this high). */
++	private static final int CLICK_ROWS_BELOW = 24;
+ 	private static final long serialVersionUID = 3824511313693431424L;
+ 
+ 	final String mapId;
+@@ -1738,6 +1740,13 @@ public final class MainGrid implements Serializable {
+ 
+ 		@Override
+ 		public ICannonTarget getEnemyCannonTargetInArea(ShortPoint2D centerPos, IPlayer player, int minRadius, int maxRadius) {
++			if (minRadius == 0) {
++				// the player clicked somewhere on the picture of the tower: find the tower below that place first
++				ICannonTarget clicked = getEnemyCannonTargetBelowClick(centerPos, player);
++				if (clicked != null) {
++					return clicked;
++				}
++			}
+ 			int minDistance = Integer.MAX_VALUE;
+ 			ICannonTarget result = null;
+ 
+@@ -1762,6 +1771,37 @@ public final class MainGrid implements Serializable {
+ 			return result;
+ 		}
+ 
++		/**
++		 * The picture of a tower or a castle is drawn high above its position on the map, so a click on the picture is a position far behind the
++		 * building. This looks at the positions below the click on the screen (the same column of the screen, up to {@link #CLICK_ROWS_BELOW} rows
++		 * further down) for an enemy tower that a cannon can shoot at.
++		 */
++		private ICannonTarget getEnemyCannonTargetBelowClick(ShortPoint2D click, IPlayer player) {
++			for (int dy = 0; dy <= CLICK_ROWS_BELOW; dy++) {
++				int y = click.y + dy;
++				// one row further down on the map is half a position to the right on the screen
++				int centerX = click.x + (dy + (click.y & 1)) / 2;
++				for (int x = centerX - 1; x <= centerX + 1; x++) {
++					if (!isInBounds(x, y)) {
++						continue;
++					}
++					Building building = objectsGrid.getBuildingAt(x, y);
++					if (!(building instanceof OccupyingBuilding) || building.getDoor() == null) {
++						continue;
++					}
++					ShortPoint2D door = building.getDoor();
++					Object object = objectsGrid.getMapObjectAt(door.x, door.y, EMapObjectType.ATTACKABLE_TOWER);
++					if (object instanceof ICannonTarget) {
++						ICannonTarget target = (ICannonTarget) object;
++						if (target.canBeHitByCannon() && MovableGrid.isEnemy(player, target)) {
++							return target;
++						}
++					}
++				}
++			}
++			return null;
++		}
++
+ 		@Override
+ 		public void addCannonBallObject(ShortPoint2D shooterPos, IPlayer shooterPlayer, ShortPoint2D attackedPos, float launchDelay) {
+ 			mapObjectsManager.addCannonBallObject(attackedPos, shooterPos, shooterPlayer, launchDelay);
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java b/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java
 index c9436148d..301afc180 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/movable/specialist/CannonMovable.java

@@ -161,7 +161,7 @@ index 778cfd2cf..2494d2247 100644
  				add(Panel.box(descLabel, 30, 20f), 42f, 5f);
  				add(Panel.box(percentButton, 40, 20), 77, 5);
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
-index 12ed49ef6..d9c051c51 100644
+index 12ed49ef6..1d9ce4ac4 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
 @@ -28,6 +28,7 @@ import jsettlers.common.images.OriginalImageLink;

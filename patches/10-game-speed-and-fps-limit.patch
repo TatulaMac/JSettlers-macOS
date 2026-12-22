@@ -1,5 +1,5 @@
 diff --git a/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/JOGLContextCreator.java b/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/JOGLContextCreator.java
-index 748f9b7..b49aaba 100644
+index 748f9b76b..b49aaba2d 100644
 --- a/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/JOGLContextCreator.java
 +++ b/go.graphics.swing/src/main/java/go/graphics/swing/contextcreator/JOGLContextCreator.java
 @@ -14,6 +14,10 @@
@@ -86,7 +86,7 @@ index 748f9b7..b49aaba 100644
  	}
  
 diff --git a/jsettlers.network/src/main/java/jsettlers/network/synchronic/timer/NetworkTimer.java b/jsettlers.network/src/main/java/jsettlers/network/synchronic/timer/NetworkTimer.java
-index f973bd6..2df6ae8 100644
+index f973bd6f0..2df6ae869 100644
 --- a/jsettlers.network/src/main/java/jsettlers/network/synchronic/timer/NetworkTimer.java
 +++ b/jsettlers.network/src/main/java/jsettlers/network/synchronic/timer/NetworkTimer.java
 @@ -60,6 +60,8 @@ public final class NetworkTimer extends TimerTask implements INetworkClientClock

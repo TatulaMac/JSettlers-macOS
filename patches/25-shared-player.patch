@@ -1,6 +1,6 @@
 diff --git a/jsettlers.common/src/main/java/jsettlers/common/menu/SharedPlayers.java b/jsettlers.common/src/main/java/jsettlers/common/menu/SharedPlayers.java
 new file mode 100644
-index 000000000..460036c81
+index 000000000..942fa312c
 --- /dev/null
 +++ b/jsettlers.common/src/main/java/jsettlers/common/menu/SharedPlayers.java
 @@ -0,0 +1,53 @@
@@ -58,7 +58,7 @@ index 000000000..460036c81
 +	}
 +}
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 344f557b0..f56f45d41 100644
+index 344f557b0..6a82b1173 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -566,6 +566,7 @@ join-game-panel-player-type = Typ
@@ -70,7 +70,7 @@ index 344f557b0..f56f45d41 100644
  
  stats-panel-exit = Další
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 9dab50058..84004a547 100644
+index 9dab50058..3882c11b3 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -572,6 +572,7 @@ join-game-panel-player-type = Type

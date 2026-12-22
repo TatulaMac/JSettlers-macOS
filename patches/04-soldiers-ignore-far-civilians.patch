@@ -1,5 +1,5 @@
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/constants/Constants.java b/jsettlers.logic/src/main/java/jsettlers/logic/constants/Constants.java
-index bb3445a..a4183dc 100644
+index bb3445a5a..a4183dc66 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/constants/Constants.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/constants/Constants.java
 @@ -56,6 +56,12 @@ public final class Constants {
@@ -16,7 +16,7 @@ index bb3445a..a4183dc 100644
  
  	public static final short PIKEMAN_ATTACK_RADIUS = 2;
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
-index e8a6b18..1cfd28c 100644
+index e8a6b185a..1cfd28c65 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/map/grid/MainGrid.java
 @@ -1578,15 +1578,22 @@ public final class MainGrid implements Serializable {

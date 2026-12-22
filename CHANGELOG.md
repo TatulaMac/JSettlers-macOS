@@ -4,6 +4,59 @@ All notable changes of **JSettlers macOS** compared to upstream
 [settlers-remake](https://github.com/paulwedeck/settlers-remake) are listed here, newest version first.
 The version numbers are specific to this macOS build; upstream does not number its versions (it only shows the git commit).
 
+## [0.6.8-alpha] - Game statistics with a score, native font, fixes for construction sites, the stone spell, soldiers and cannons
+
+Same upstream base as before ([PR #92](https://github.com/paulwedeck/settlers-remake/pull/92), commit `47d1d4e`). New patches: `64-construction-materials-row.patch`,
+`65-stone-spell-placement.patch`, `66-soldier-warning-full-search.patch`, `67-game-statistics.patch`. Changed patches: `05-font-quality-and-size.patch`
+(native font in the whole game) and `58-cannon-no-auto-target.patch` (choosing the target of the cannons). The other patches only have new line numbers.
+
+**Compatibility:** the game logic changed (statistics, stone spell, soldier search), so **all players of a LAN game must use 0.6.8-alpha**. Saved games of
+older versions can still be loaded (the new statistics start in them at the moment of loading); saved games made with 0.6.8-alpha should not be loaded
+by older versions.
+
+### Added
+- **Game statistics with a score** (patch 67): the old end-of-game statistics were sparse and partly wrong (for example the mana counter went back to the
+  current stock after every spell). They are replaced by new statistics:
+  - **During the game:** the game menu (the computer button) has a new button **Statistics**, directly above **Save game**. It opens a window over the map
+    with the score of every player (total, economy, settlement, army, mana, state) and a graph of the total score during the game. The window keeps clear of
+    the left panel; a right click inside it or the Statistics button closes it, and the map cannot be moved or clicked through the window.
+  - **At the end of the game:** the statistics fill the whole screen on the normal menu background, with the tabs **Overview**, **Economy**, **Settlement**,
+    **Army** and **Mana and spells**. Every tab shows a table of all players and graphs over the whole game (also when a value stayed at zero); one click
+    switches the tab. The button at the bottom goes back to the main menu.
+  - **Values:** produced goods by groups (wood and stone, food and drinks, coal, ores and sulfur, iron, tools and weapons, gold and gems; every good is in one
+    group only), territory, buildings, settlers, buildings built and lost, current army, trained soldiers, cannons, lost units, killed enemies, conquered
+    towers, destroyed enemy buildings, produced and available mana, spells cast and soldier upgrades. The values are recorded every 10 seconds (one point
+    of the graphs every 30 seconds) and saved with the game.
+  - **Score:** it has no upper limit; the points are added up. Economy: every produced good by its value (raw material 1 point, processed goods 2 to 3, iron,
+    tools and weapons 4 to 5, gold and gems 6). Settlement: 1 point for 10 positions of territory, 15 for a building, 5 for a settler. Army: 15 for a
+    trained soldier, 40 for a cannon, 20 for a killed enemy, 150 for a conquered tower, 40 for a destroyed enemy building, 5 for every unit of the current
+    army. Mana: 8 for a produced mana, 40 for a spell, 60 for a soldier upgrade. The explanation is shown in the window (English and Czech). The economic part
+    is prepared for a later economic game mode.
+  - The game menu was rearranged: game speed and music at the top, then **Statistics**, **Save game**, **Quit** and **Cancel** one below the other with the
+    same spacing.
+
+### Changed
+- **Native font in the whole game** (patch 05): all texts (in the game, in the statistics and in the menus) use the native font of macOS, rendered in the
+  real pixel size, so they are sharp on Retina screens and have smooth edges. Sizes and colors are unchanged (the in-game texts are still 50 % bigger,
+  setting `font-scale`).
+- **Material of a construction site** (patch 64): a building under construction shows every material only once with its number (e.g. *planks 12, stones 15*).
+  Before, big buildings (e.g. the big residence of the Egyptians, the big temple, the castle) sometimes showed the same material several times (*planks,
+  stones, stones, stones*) and the row grew out of the panel. Buildings that need more than 5 different materials show them in rows of 5.
+- **Summon Stone** (Asian spell, patch 65): the stones are placed only on free flat ground (grass, earth, desert, sand, flattened ground). Before, the spell
+  placed stones almost everywhere, also on mountains (where they blocked the mines), in water and on trees. Now no stone is placed on mountains, in water,
+  rivers, swamps or snow, on roads, trees, fields, vines, rice, beehives, buildings, construction sites, flags, piles of goods or other stones, on units, or right
+  next to a building or another obstacle (so a stone never closes a passage or the door of a building). The spell is still available to the same nation as before.
+- **Message "no soldier available"** (patch 66): the message that a tower cannot be occupied because no soldier is available appears only after the whole
+  search area around the tower was searched twice without a result (about 17 seconds). Before, it often appeared and a soldier from far away came a moment later.
+
+### Fixed
+- **Choosing the target of the cannons** (patch 58): with cannons selected, a two-finger click on an enemy tower, big tower or castle was accepted only on a
+  few positions of the building (about 1 click in 40 worked); the cannons drove to the building without shooting and were destroyed. Now a click anywhere on
+  the picture of the building is accepted, and the red cross that marks the target is drawn over the building, so it is always visible.
+
+### Known problems
+- Cannons can still overlap a little when they are very close (see 0.6.7-alpha); this will be tuned further.
+
 ## [0.6.7-alpha] - Resources and statistics, map decorations, better cannon control
 
 Same upstream base as before ([PR #92](https://github.com/paulwedeck/settlers-remake/pull/92), commit `47d1d4e`). New patches: `52-material-counts-display.patch`,

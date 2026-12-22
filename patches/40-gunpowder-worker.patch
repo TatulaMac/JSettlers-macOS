@@ -38,7 +38,7 @@ index 6b06018ed..748e0d692 100644
  
  	private int calculateMovableCount(ISettlerInformation settlerInformation, Set<EMovableType> movableTypes) {
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
-index 6a76a4c09..c4c2fca2d 100644
+index f91d1362e..6810c1481 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_cs.properties
 @@ -402,6 +402,7 @@ movable_STONECUTTER = Kameník
@@ -62,7 +62,7 @@ index b63f1d455..d1442c33a 100644
  movable_FISHERMAN = Fischer
  movable_FARMER = Bauer
 diff --git a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
-index 86b4c3ac3..ee59f4e5b 100644
+index 5539c0a7a..4b84f90f2 100644
 --- a/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 +++ b/jsettlers.graphics/src/main/resources/jsettlers/graphics/localization/labels_en.properties
 @@ -408,6 +408,7 @@ movable_STONECUTTER = Stonecutter

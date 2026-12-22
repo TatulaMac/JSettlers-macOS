@@ -1,5 +1,5 @@
 diff --git a/go.graphics/src/main/java/go/graphics/Tweaks.java b/go.graphics/src/main/java/go/graphics/Tweaks.java
-index 20dc681..50ff443 100644
+index 20dc68197..50ff4431a 100644
 --- a/go.graphics/src/main/java/go/graphics/Tweaks.java
 +++ b/go.graphics/src/main/java/go/graphics/Tweaks.java
 @@ -2,8 +2,12 @@ package go.graphics;
@@ -71,7 +71,7 @@ index 20dc681..50ff443 100644
  		} catch (NumberFormatException ignored) {
  		}
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
-index 2d680b6..53ce710 100644
+index 74208c013..dc6999f65 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/MapContent.java
 @@ -164,7 +164,7 @@ public final class MapContent implements RegionContent, IMapInterfaceListener, A
@@ -93,7 +93,7 @@ index 2d680b6..53ce710 100644
  	}
  
 diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
-index 7b18afe..c33bda9 100644
+index 7b18afe1d..c33bda95f 100644
 --- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
 +++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/OriginalControls.java
 @@ -183,7 +183,8 @@ public class OriginalControls implements IControls {
@@ -107,7 +107,7 @@ index 7b18afe..c33bda9 100644
  
  	@Override
 diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
-index d81dc28..3b73e13 100644
+index d81dc280a..3b73e13d5 100644
 --- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
 +++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
 @@ -67,8 +67,8 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,

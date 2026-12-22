@@ -1,0 +1,101 @@
+diff --git a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+index fb54ca5a2..3092ac3a1 100644
+--- a/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
++++ b/jsettlers.logic/src/main/java/jsettlers/logic/buildings/military/occupying/OccupyingBuilding.java
+@@ -18,13 +18,16 @@ import java.io.Serializable;
+ import java.util.Arrays;
+ import java.util.Comparator;
+ import java.util.EnumMap;
++import java.util.EnumSet;
+ import java.util.LinkedList;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Set;
+ 
+ import jsettlers.algorithms.path.IPathCalculatable;
+ import jsettlers.algorithms.path.Path;
+ import jsettlers.algorithms.path.dijkstra.DijkstraAlgorithm.DijkstraContinuableRequest;
++import jsettlers.common.material.ESearchType;
+ import jsettlers.common.CommonConstants;
+ import jsettlers.common.buildings.BuildingVariant;
+ import jsettlers.common.buildings.EBuildingType;
+@@ -83,6 +86,13 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 	private static final int NO_SOLDIER_WARNING_TICKS = 10;
+ 	/** The warning is repeated after this many timer periods (2 minutes) while the building is still empty. */
+ 	private static final int NO_SOLDIER_WARNING_REPEAT_TICKS = 240;
++	/**
++	 * Every timer period the search for soldiers looks at 6 more rings around the building (see DijkstraAlgorithm), so this many searches without a result
++	 * have looked at the whole search radius once.
++	 */
++	private static final int SOLDIER_SEARCH_ROUNDS_PER_SWEEP = (Constants.TOWER_SEARCH_SOLDIERS_RADIUS + 5) / 6;
++	/** The player is only told that no soldier is available after the whole search radius was searched this many times without any result. */
++	private static final int NO_SOLDIER_WARNING_SWEEPS = 2;
+ 
+ 	private final LinkedList<OccupierPlace> emptyPlaces = new LinkedList<>();
+ 	private final SoldierRequests searchedSoldiers = new SoldierRequests();
+@@ -95,6 +105,9 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 
+ 	private boolean occupiedArea;
+ 	private int unoccupiedTicks = 0;
++	/** Number of searches for a soldier in a row that found nothing (reset when a soldier is found or the searched kinds of soldiers change). */
++	private int emptySoldierSearches = 0;
++	private transient Set<ESearchType> lastSearchedTypes = null;
+ 	private float doorHealth = 50f;
+ 
+ 	/**
+@@ -182,6 +195,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 
+ 	private void resetSoldierSearch() {
+ 		dijkstraRequest = null;
++		emptySoldierSearches = 0;
+ 		searchedSoldiers.clear();
+ 		emptyPlaces.clear();
+ 		comingSoldiers.clear();
+@@ -216,12 +230,16 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 		}
+ 		if (sortedOccupiers.isEmpty() && comingSoldiers.isEmpty() && !searchedSoldiers.isEmpty()) {
+ 			unoccupiedTicks++;
+-			if (unoccupiedTicks == NO_SOLDIER_WARNING_TICKS
+-					|| (unoccupiedTicks > NO_SOLDIER_WARNING_TICKS && (unoccupiedTicks - NO_SOLDIER_WARNING_TICKS) % NO_SOLDIER_WARNING_REPEAT_TICKS == 0)) {
++			// The search for soldiers is spread over many timer periods; the message is only shown when the whole search radius has been searched
++			// (twice) without finding anybody, so it is not followed by a soldier arriving from far away a moment later.
++			int searchesNeeded = Math.max(NO_SOLDIER_WARNING_TICKS, NO_SOLDIER_WARNING_SWEEPS * SOLDIER_SEARCH_ROUNDS_PER_SWEEP);
++			if (emptySoldierSearches == searchesNeeded
++					|| (emptySoldierSearches > searchesNeeded && (emptySoldierSearches - searchesNeeded) % NO_SOLDIER_WARNING_REPEAT_TICKS == 0)) {
+ 				getPlayer().showMessage(SimpleMessage.noSoldierAvailable(this));
+ 			}
+ 		} else {
+ 			unoccupiedTicks = 0;
++			emptySoldierSearches = 0;
+ 		}
+ 	}
+ 
+@@ -284,10 +302,18 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 				dijkstraRequest = new DijkstraContinuableRequest(this, super.pos.x, super.pos.y, (short) 1, Constants.TOWER_SEARCH_SOLDIERS_RADIUS);
+ 			}
+ 
+-			dijkstraRequest.setSearchTypes(searchedSoldiers.getRequestedSearchTypes());
++			Set<ESearchType> searchedTypes = searchedSoldiers.getRequestedSearchTypes();
++			if (lastSearchedTypes == null || !lastSearchedTypes.equals(searchedTypes)) {
++				// the search starts again from the building when the wanted kinds of soldiers change
++				lastSearchedTypes = EnumSet.copyOf(searchedTypes);
++				emptySoldierSearches = 0;
++			}
++			dijkstraRequest.setSearchTypes(searchedTypes);
+ 
+ 			Path path = super.grid.getDijkstra().find(dijkstraRequest);
+-			if (path != null) {
++			if (path == null) {
++				emptySoldierSearches++;
++			} else {
+ 				ILogicMovable soldierMovable = super.grid.getMovable(path.getTargetPosition());
+ 				if (soldierMovable instanceof ISoldierMovable) {
+ 					ISoldierMovable soldier = (ISoldierMovable)soldierMovable;
+@@ -295,6 +321,7 @@ public class OccupyingBuilding extends Building implements IBuilding.IOccupied,
+ 						SoldierRequest soldierRequest = searchedSoldiers.removeOne(soldier.getMovableType().getSoldierType());
+ 						comingSoldiers.put(soldier, soldierRequest);
+ 						dijkstraRequest.reset();
++						emptySoldierSearches = 0;
+ 					} // else soldier wasn't able to take the job to go to this building
+ 				} // else { soldier wasn't at the position
+ 			}

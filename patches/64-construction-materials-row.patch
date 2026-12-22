@@ -1,0 +1,88 @@
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+index 331c74ccc..91068bf1f 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingSelectionContent.java
+@@ -643,11 +643,13 @@ public class BuildingSelectionContent extends AbstractSelectionContent {
+ 		// otherwise the buttons of the requested and the offered materials overlap.
+ 		boolean smithy = building.getBuildingVariant().getType() == EBuildingType.TOOLSMITH
+ 				|| building.getBuildingVariant().getType() == EBuildingType.WEAPONSMITH;
++		// Every building with more than 5 buttons gets rows of 5 (before, such a row was wider than the panel and the buttons reached out of the menu).
++		boolean manyStacks = stacks.size() > SMITHY_BUTTONS_PER_ROW;
+ 		int perRow = Integer.MAX_VALUE;
+-		if (smithy) {
++		if (smithy || manyStacks) {
+ 			perRow = SMITHY_BUTTONS_PER_ROW;
+ 		}
+-		if (stacks.size() > 3 && (smithy || stacks.size() <= SMITHY_BUTTONS_PER_ROW)) {
++		if (stacks.size() > 3) {
+ 			int inRow = Math.min(stacks.size(), SMITHY_BUTTONS_PER_ROW);
+ 			buttonSpace = (1 - inRow * buttonWidth) / (inRow + 1);
+ 		}
+diff --git a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingState.java b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingState.java
+index 72d2a9304..8764d808a 100644
+--- a/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingState.java
++++ b/jsettlers.graphics/src/main/java/jsettlers/graphics/map/controls/original/panel/selection/BuildingState.java
+@@ -226,7 +226,7 @@ public class BuildingState {
+ 	public BuildingState(IBuilding building) {
+ 		priority = building.getPriority();
+ 		supportedPriorities = building.getSupportedPriorities();
+-		construction = building.getStateProgress() < 1;
++		construction = isConstructionSite(building);
+ 		occupierStates = computeOccupierStates(building);
+ 		availableSoldiers = computeAvailableSoldiers(building);
+ 		stockStates = computeStockStates(building);
+@@ -237,15 +237,42 @@ public class BuildingState {
+ 				stackStates.add(newState);
+ 			}
+ 		}
+-		mergeConstructionStacks(building);
++		if (construction) {
++			mergeConstructionStacks(building);
++		}
+ 		isSeaTrading = building instanceof IBuilding.ITrading && ((IBuilding.ITrading) building).isSeaTrading();
+ 		isDockyard = building.getBuildingVariant().isVariantOf(EBuildingType.DOCKYARD);
+ 		isWorkingDockyard = (building instanceof IBuilding.IShipConstruction && ((IBuilding.IShipConstruction) building).getOrderedShipType() != null);
+ 	}
+ 
+-	private void mergeConstructionStacks(IBuilding building) {
+-		if(building.getStateProgress() >= 0.99f) return;
++	/**
++	 * Checks whether the building is still a construction site. The progress of the construction is not enough: it reaches 100 % already while the
++	 * builders are still working on the last material, and in that time the panel showed every single stack of the construction (e.g. wood, stone,
++	 * stone, stone for a big house) instead of one entry per material. So a building also counts as construction site as long as its stacks are
++	 * exactly the stacks of the construction.
++	 */
++	private static boolean isConstructionSite(IBuilding building) {
++		if (building.getStateProgress() < 1) {
++			return true;
++		}
++		ConstructionStack[] constructionStacks = building.getBuildingVariant().getConstructionStacks();
++		List<IBuildingMaterial> materials = building.getMaterials();
++		if (materials == null || materials.isEmpty() || constructionStacks == null || materials.size() != constructionStacks.length) {
++			return false;
++		}
++		int i = 0;
++		for (IBuildingMaterial material : materials) {
++			if (material.isOffering() || material.getMaterialType() != constructionStacks[i++].getMaterialType()) {
++				return false;
++			}
++		}
++		return true;
++	}
+ 
++	/**
++	 * Shows one entry per material of the construction (delivered / required) instead of one entry per stack.
++	 */
++	private void mergeConstructionStacks(IBuilding building) {
+ 		Map<EMaterialType, Integer> requiredBuildingMaterials = new HashMap<>();
+ 		for(ConstructionStack stack : building.getBuildingVariant().getConstructionStacks()) {
+ 			requiredBuildingMaterials.compute(stack.getMaterialType(), (k, v) -> (v != null ? v : 0) + stack.requiredForBuild());
+@@ -364,7 +391,7 @@ public class BuildingState {
+ 		return building.getPriority() == priority
+ 				&& Arrays.equals(supportedPriorities,
+ 						building.getSupportedPriorities())
+-				&& construction == (building.getStateProgress() < 1)
++				&& construction == isConstructionSite(building)
+ 				&& hasSameStacks(building)
+ 				&& hasSameOccupiers(building)
+ 				&& hasSameAvailableSoldiers(building)
